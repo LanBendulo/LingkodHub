@@ -16,6 +16,13 @@ const ProviderProfile = () => {
     memberSince: '2024',
     languages: ['English', 'Filipino'],
     workingHours: 'Mon-Sat: 8:00 AM - 6:00 PM',
+    contactInfo: {
+      mobileNumber: '+63 912 345 6789',
+      email: 'juandelacruz@lingkodhub.com',
+      businessAddress: 'Door 12, Matina Crossing',
+      barangay: 'Barangay Matina',
+      city: 'Davao City',
+    },
     serviceAreas: ['Matina', 'Bajada', 'Talomo', 'Buhangin', 'Toril'],
     verifications: [
       { label: 'Verified Provider', verified: true },
@@ -287,6 +294,69 @@ const ProviderProfile = () => {
                     <div className="about-detail-value">{enhancedProvider.languages.join(', ')}</div>
                   </div>
                 </div>
+              </div>
+            </div>
+
+            {/* Contact Information Section */}
+            <div className="section-card">
+              <h2 className="section-title">
+                <i className="bi bi-telephone-fill"></i>
+                Contact Information
+              </h2>
+              
+              <div className="contact-info-list">
+                <div className="contact-info-item">
+                  <i className="bi bi-phone-fill"></i>
+                  <div className="contact-info-content">
+                    <div className="contact-info-label">Mobile Number</div>
+                    <div className="contact-info-value">{enhancedProvider.contactInfo.mobileNumber}</div>
+                  </div>
+                </div>
+                
+                <div className="contact-info-item">
+                  <i className="bi bi-envelope-fill"></i>
+                  <div className="contact-info-content">
+                    <div className="contact-info-label">Email Address</div>
+                    <div className="contact-info-value">{enhancedProvider.contactInfo.email}</div>
+                  </div>
+                </div>
+                
+                <div className="contact-info-item">
+                  <i className="bi bi-geo-alt-fill"></i>
+                  <div className="contact-info-content">
+                    <div className="contact-info-label">Business Address</div>
+                    <div className="contact-info-value">{enhancedProvider.contactInfo.businessAddress}</div>
+                  </div>
+                </div>
+                
+                <div className="contact-info-item">
+                  <i className="bi bi-pin-map-fill"></i>
+                  <div className="contact-info-content">
+                    <div className="contact-info-label">Barangay</div>
+                    <div className="contact-info-value">{enhancedProvider.contactInfo.barangay}</div>
+                  </div>
+                </div>
+                
+                <div className="contact-info-item">
+                  <i className="bi bi-building"></i>
+                  <div className="contact-info-content">
+                    <div className="contact-info-label">City</div>
+                    <div className="contact-info-value">{enhancedProvider.contactInfo.city}</div>
+                  </div>
+                </div>
+                
+                <div className="contact-info-item">
+                  <i className="bi bi-clock"></i>
+                  <div className="contact-info-content">
+                    <div className="contact-info-label">Working Hours</div>
+                    <div className="contact-info-value">{enhancedProvider.workingHours}</div>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="contact-info-notice">
+                <i className="bi bi-info-circle"></i>
+                <span>Contact information will only be visible after a booking is confirmed in the production system.</span>
               </div>
             </div>
 

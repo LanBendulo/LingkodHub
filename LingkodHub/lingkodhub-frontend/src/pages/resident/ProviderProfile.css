@@ -540,6 +540,81 @@
 }
 
 /* ========================================
+   CONTACT INFORMATION
+   ======================================== */
+
+.contact-info-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.contact-info-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1rem;
+  background: #f8fafc;
+  border-radius: 0.625rem;
+  border: 1px solid #e2e8f0;
+  transition: all 0.2s;
+}
+
+.contact-info-item:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+.contact-info-item > i {
+  font-size: 1.375rem;
+  color: #2563eb;
+  margin-top: 0.125rem;
+  flex-shrink: 0;
+}
+
+.contact-info-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.contact-info-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.375rem;
+}
+
+.contact-info-value {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #0f172a;
+  word-wrap: break-word;
+}
+
+.contact-info-notice {
+  display: flex;
+  align-items: start;
+  gap: 0.625rem;
+  padding: 1rem;
+  background: rgba(37, 99, 235, 0.05);
+  border: 1px solid rgba(37, 99, 235, 0.15);
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+  color: #2563eb;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.contact-info-notice i {
+  font-size: 1rem;
+  margin-top: 0.125rem;
+  flex-shrink: 0;
+}
+
+/* ========================================
    SKILLS & CERTIFICATIONS - COMPACT
    ======================================== */
 
