@@ -1,17 +1,11 @@
-/* Provider Profile - LingkodHub Design System */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-
-* {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-}
-
 /* ========================================
-   CONTAINER
+   PROVIDER PROFILE - MARKETPLACE DESIGN
    ======================================== */
 
-.provider-profile-container {
-  /* No max-width constraint - use full content area like Admin Dashboard */
-  width: 100%;
+.provider-profile-page {
+  min-height: 100vh;
+  background: #fafbfc;
+  padding: 2rem 0 4rem;
 }
 
 /* ========================================
@@ -375,20 +369,91 @@
 .service-card-body {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 1rem;
   margin-bottom: 1.25rem;
+}
+
+.service-description {
+  font-size: 0.875rem;
+  color: #64748b;
+  line-height: 1.6;
+  margin: 0 0 0.5rem 0;
+}
+
+.service-pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.875rem;
+  padding: 1rem;
+  background: #f8fafc;
+  border-radius: 0.625rem;
+  border: 1px solid #e2e8f0;
+}
+
+.pricing-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.pricing-label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.pricing-value {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.pricing-value.provider {
+  color: #2563eb;
+}
+
+.pricing-value.average {
+  color: #64748b;
+}
+
+.service-details-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
 .service-detail {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.75rem;
+  background: white;
+  border-radius: 0.5rem;
+  border: 1px solid #e2e8f0;
 }
 
-.detail-label {
-  font-size: 0.875rem;
+.service-detail i {
+  color: #2563eb;
+  font-size: 1rem;
+  margin-top: 0.125rem;
+  flex-shrink: 0;
+}
+
+.service-detail .detail-label {
+  font-size: 0.75rem;
   color: #64748b;
-  font-weight: 500;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.125rem;
+}
+
+.service-detail .detail-value {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #0f172a;
 }
 
 .detail-price {

@@ -14,8 +14,8 @@ const ResidentDashboard = () => {
 
   const recentActivity = [
     { id: 1, type: 'confirmed', title: 'Booking Confirmed', subtitle: 'Plumbing Service - June 25', time: '2 hours ago', icon: 'bi-check-circle', color: 'primary' },
-    { id: 2, type: 'review', title: 'Review Submitted', subtitle: '5 stars for Cleaning Service', time: '1 day ago', icon: 'bi-star-fill', color: 'warning' },
-    { id: 3, type: 'pending', title: 'Awaiting Response', subtitle: 'Carpentry booking request', time: '2 days ago', icon: 'bi-hourglass-split', color: 'warning' },
+    { id: 2, type: 'review', title: 'Review Submitted', subtitle: '5 stars for House Cleaning Service', time: '1 day ago', icon: 'bi-star-fill', color: 'warning' },
+    { id: 3, type: 'pending', title: 'Awaiting Response', subtitle: 'Air Conditioner Cleaning booking request', time: '2 days ago', icon: 'bi-hourglass-split', color: 'warning' },
     { id: 4, type: 'completed', title: 'Service Completed', subtitle: 'Electrical Repair - Paid ₱2,500', time: '3 days ago', icon: 'bi-check-circle', color: 'success' },
   ];
 

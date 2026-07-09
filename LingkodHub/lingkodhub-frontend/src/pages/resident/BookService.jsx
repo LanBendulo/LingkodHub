@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import ResidentLayout from '../../layouts/ResidentLayout';
+import MarketplaceLayout from '../../layouts/MarketplaceLayout';
 import { sortedBarangays, findBarangayByName, DAVAO_CITY } from '../../data/davaoCityBarangays';
 import './BookService.css';
 
@@ -32,8 +32,11 @@ const BookService = () => {
       category: 'Plumbing',
       icon: 'bi-droplet-fill',
       providerPrice: 370,
-      suggestedPrice: 350,
-      estimatedDuration: '1-2 hours',
+      averagePrice: 450,
+      minimumPrice: 300,
+      maximumPrice: 650,
+      estimatedDuration: '45–60 mins',
+      description: 'Professional repair of leaking pipes, faucets, and fixtures. Includes inspection, diagnosis, and repair of water leaks.',
       pricingLabel: 'Fair Pricing',
     },
     
@@ -173,7 +176,7 @@ const BookService = () => {
 
   if (showSuccess) {
     return (
-      <ResidentLayout>
+      <MarketplaceLayout showSearch={false}>
         <div className="booking-success-container">
           <div className="booking-success-card">
             <div className="success-icon-large">
@@ -248,7 +251,7 @@ const BookService = () => {
             </div>
           </div>
         </div>
-      </ResidentLayout>
+      </MarketplaceLayout>
     );
   }
 
@@ -261,11 +264,20 @@ const BookService = () => {
   const pricingBadge = getPricingBadge(bookingData.service.pricingLabel);
 
   return (
-    <ResidentLayout>
-      <div className="booking-container">
-        <div className="booking-card">
-          {/* Header */}
-          <div className="booking-header">
+    <MarketplaceLayout showSearch={false}>
+      <div className="booking-page">
+        <div className="marketplace-container">
+          {/* Breadcrumb */}
+          <div className="breadcrumb-nav">
+            <i className="bi bi-house-door"></i>
+            <i className="bi bi-chevron-right"></i>
+            <span className="breadcrumb-link" onClick={() => navigate('/resident/dashboard')}>Home</span>
+            <i className="bi bi-chevron-right"></i>
+            <span>Book Service</span>
+          </div>
+
+          {/* Page Header */}
+          <div className="booking-page-header">
             <button 
               className="btn-back-header"
               onClick={() => navigate(-1)}
@@ -273,7 +285,7 @@ const BookService = () => {
               <i className="bi bi-arrow-left"></i>
             </button>
             <div>
-              <h2 className="booking-title">Book Service</h2>
+              <h1 className="booking-title">Book Service</h1>
               <p className="booking-subtitle">Complete your booking in 3 easy steps</p>
             </div>
           </div>
@@ -303,92 +315,72 @@ const BookService = () => {
             ))}
           </div>
 
-          <form onSubmit={handleSubmit}>
+          {/* 2-Column Layout: Form (70%) + Summary (30%) */}
+          <div className="booking-layout-grid">
+            {/* LEFT COLUMN - Booking Form */}
+            <div className="booking-form-column">
+              <form id="booking-form" onSubmit={handleSubmit} className="booking-form-card">
             {/* Step 1: Service Details */}
             {currentStep === 1 && (
               <div className="booking-step">
                 <h3 className="step-title">Service Details</h3>
                 <p className="step-description">Review the service and provider information</p>
 
-                {/* Provider Card */}
-                <div className="provider-info-card">
-                  <div className="provider-header-info">
-                    <img 
-                      src={bookingData.provider.avatar} 
-                      alt={bookingData.provider.name}
-                      className="provider-avatar-large"
-                    />
-                    <div className="provider-details">
-                      <div className="provider-name-row">
-                        <h4>{bookingData.provider.name}</h4>
-                        {bookingData.provider.verified && (
-                          <span className="verified-badge">
-                            <i className="bi bi-patch-check-fill"></i> Verified
-                          </span>
-                        )}
-                      </div>
-                      <div className="provider-meta-row">
-                        <div className="rating-display">
-                          <i className="bi bi-star-fill"></i>
-                          <span className="rating-value">{bookingData.provider.rating}</span>
-                          <span className="rating-count">({bookingData.provider.reviews} reviews)</span>
-                        </div>
-                        <div className="jobs-completed">
-                          <i className="bi bi-check-circle"></i>
-                          {bookingData.provider.completedJobs} completed jobs
-                        </div>
-                      </div>
+                {/* Provider Card - Compact */}
+                <div className="provider-info-card-compact">
+                  <img 
+                    src={bookingData.provider.avatar} 
+                    alt={bookingData.provider.name}
+                    className="provider-avatar-compact"
+                  />
+                  <div className="provider-info-details">
+                    <div className="provider-name-verified">
+                      <h4>{bookingData.provider.name}</h4>
+                      {bookingData.provider.verified && (
+                        <i className="bi bi-patch-check-fill verified-icon-blue"></i>
+                      )}
+                    </div>
+                    <div className="provider-meta-compact">
+                      <span className="rating-compact">
+                        <i className="bi bi-star-fill"></i> {bookingData.provider.rating}
+                      </span>
+                      <span className="meta-dot">•</span>
+                      <span className="jobs-compact">{bookingData.provider.completedJobs} jobs</span>
                     </div>
                   </div>
                 </div>
 
-                {/* Service Card */}
-                <div className="service-info-card">
-                  <div className="service-header-row">
-                    <div className="service-icon-wrapper">
+                {/* Service Info - Compact */}
+                <div className="service-info-summary">
+                  <div className="service-summary-row">
+                    <div className="service-icon-compact">
                       <i className={`bi ${bookingData.service.icon}`}></i>
                     </div>
                     <div>
-                      <div className="service-category">{bookingData.service.category}</div>
-                      <h4 className="service-name">{bookingData.service.name}</h4>
+                      <div className="service-category-small">{bookingData.service.category}</div>
+                      <h4 className="service-name-compact">{bookingData.service.name}</h4>
                     </div>
                   </div>
+                  <div className="service-meta-row">
+                    <span className="duration-chip">
+                      <i className="bi bi-clock"></i> {bookingData.service.estimatedDuration}
+                    </span>
+                    <span 
+                      className="pricing-chip"
+                      style={{ 
+                        color: pricingBadge.color,
+                        background: pricingBadge.bg 
+                      }}
+                    >
+                      <i className={`bi ${pricingBadge.icon}`}></i>
+                      {bookingData.service.pricingLabel}
+                    </span>
+                  </div>
+                </div>
 
-                  <div className="service-details-grid">
-                    <div className="service-detail-item">
-                      <span className="detail-label">Provider Starting Price</span>
-                      <span className="detail-value price">₱{bookingData.service.providerPrice}</span>
-                    </div>
-                    <div className="service-detail-item">
-                      <span className="detail-label">Platform Suggested Price</span>
-                      <span className="detail-value price suggested">₱{bookingData.service.suggestedPrice}</span>
-                    </div>
-                    <div className="service-detail-item">
-                      <span className="detail-label">Estimated Duration</span>
-                      <span className="detail-value">{bookingData.service.estimatedDuration}</span>
-                    </div>
-                    <div className="service-detail-item">
-                      <span className="detail-label">Pricing</span>
-                      <span 
-                        className="pricing-badge"
-                        style={{ 
-                          color: pricingBadge.color,
-                          background: pricingBadge.bg 
-                        }}
-                      >
-                        <i className={`bi ${pricingBadge.icon}`}></i>
-                        {bookingData.service.pricingLabel}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="pricing-notice">
-                    <i className="bi bi-info-circle"></i>
-                    <div>
-                      <strong>Pricing Notice</strong>
-                      <p>This provider's pricing is within the normal market range. Final cost may vary based on job complexity.</p>
-                    </div>
-                  </div>
+                <div className="info-notice-compact">
+                  <i className="bi bi-info-circle"></i>
+                  <p>Review the provider and service details. The summary on the right shows the estimated pricing.</p>
                 </div>
               </div>
             )}
@@ -678,18 +670,36 @@ const BookService = () => {
                 {/* Pricing Summary */}
                 <div className="pricing-summary-card">
                   <h4 className="pricing-summary-title">Pricing Summary</h4>
-                  <div className="pricing-row">
-                    <span>Platform Suggested Price:</span>
-                    <span className="price-value">₱{bookingData.service.suggestedPrice}</span>
+                  
+                  <div className="pricing-comparison-grid">
+                    <div className="pricing-row-large">
+                      <span>Provider Price:</span>
+                      <span className="price-value-large">₱{bookingData.service.providerPrice}</span>
+                    </div>
+                    <div className="pricing-row">
+                      <span>Platform Average:</span>
+                      <span className="price-value">₱{bookingData.service.averagePrice}</span>
+                    </div>
+                    <div className="pricing-row">
+                      <span>Typical Price Range:</span>
+                      <span className="price-value-range">₱{bookingData.service.minimumPrice}–₱{bookingData.service.maximumPrice}</span>
+                    </div>
+                    <div className="pricing-row">
+                      <span>Estimated Duration:</span>
+                      <span>{bookingData.service.estimatedDuration}</span>
+                    </div>
                   </div>
-                  <div className="pricing-row">
-                    <span>Provider Starting Price:</span>
-                    <span className="price-value">₱{bookingData.service.providerPrice}</span>
-                  </div>
-                  <div className="pricing-row">
-                    <span>Estimated Duration:</span>
-                    <span>{bookingData.service.estimatedDuration}</span>
-                  </div>
+                  
+                  {bookingData.service.providerPrice > bookingData.service.maximumPrice && (
+                    <div className="pricing-warning">
+                      <i className="bi bi-exclamation-triangle-fill"></i>
+                      <div>
+                        <strong>Price Alert</strong>
+                        <p>This provider's price is above the typical market price for this service in Davao City. You can still proceed with booking.</p>
+                      </div>
+                    </div>
+                  )}
+                  
                   <div className="pricing-notice-small">
                     <i className="bi bi-info-circle"></i>
                     Final price will be confirmed by the provider based on actual work required
@@ -697,51 +707,171 @@ const BookService = () => {
                 </div>
               </div>
             )}
-            
-            {/* Navigation Buttons */}
-            <div className="booking-actions">
-              {currentStep > 1 && (
-                <button
-                  type="button"
-                  className="btn btn-back"
-                  onClick={handleBack}
-                >
-                  <i className="bi bi-arrow-left"></i> Back
-                </button>
-              )}
-              
-              {currentStep < 3 ? (
-                <button
-                  type="button"
-                  className="btn btn-next"
-                  onClick={handleNext}
-                >
-                  Continue <i className="bi bi-arrow-right"></i>
-                </button>
-              ) : (
-                <button
-                  type="submit"
-                  className="btn btn-submit"
-                  disabled={loading}
-                >
-                  {loading ? (
-                    <>
-                      <span className="spinner-border spinner-border-sm me-2"></span>
-                      Submitting...
-                    </>
-                  ) : (
-                    <>
-                      <i className="bi bi-check-circle me-2"></i>
-                      Confirm Booking
-                    </>
-                  )}
-                </button>
-              )}
+              </form>
+
+              {/* Navigation Buttons */}
+              <div className="booking-form-actions">
+                {currentStep > 1 && (
+                  <button
+                    type="button"
+                    className="btn btn-back"
+                    onClick={handleBack}
+                  >
+                    <i className="bi bi-arrow-left"></i> Back
+                  </button>
+                )}
+                
+                {currentStep < 3 ? (
+                  <button
+                    type="button"
+                    className="btn btn-next"
+                    onClick={handleNext}
+                  >
+                    Continue <i className="bi bi-arrow-right"></i>
+                  </button>
+                ) : (
+                  <button
+                    type="submit"
+                    form="booking-form"
+                    className="btn btn-submit"
+                    disabled={loading}
+                    onClick={handleSubmit}
+                  >
+                    {loading ? (
+                      <>
+                        <span className="spinner-border spinner-border-sm me-2"></span>
+                        Submitting...
+                      </>
+                    ) : (
+                      <>
+                        <i className="bi bi-check-circle me-2"></i>
+                        Confirm Booking
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
             </div>
-          </form>
+
+            {/* RIGHT COLUMN - Booking Summary (Sticky) */}
+            <div className="booking-summary-column">
+              <div className="booking-summary-card sticky-summary">
+                <h3 className="summary-title">Booking Summary</h3>
+
+                {/* Provider Section */}
+                <div className="summary-section">
+                  <div className="summary-provider">
+                    <img 
+                      src={bookingData.provider.avatar} 
+                      alt={bookingData.provider.name}
+                      className="summary-provider-avatar"
+                    />
+                    <div>
+                      <div className="summary-provider-name">
+                        {bookingData.provider.name}
+                        {bookingData.provider.verified && (
+                          <i className="bi bi-patch-check-fill verified-icon-blue"></i>
+                        )}
+                      </div>
+                      <div className="summary-provider-rating">
+                        <i className="bi bi-star-fill"></i> {bookingData.provider.rating} ({bookingData.provider.reviews})
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="summary-divider"></div>
+
+                {/* Service Section */}
+                <div className="summary-section">
+                  <div className="summary-label">Service</div>
+                  <div className="summary-value">{bookingData.service.name}</div>
+                  <div className="summary-meta">{bookingData.service.category}</div>
+                </div>
+
+                {/* Date & Time (only show if filled) */}
+                {bookingData.preferredDate && (
+                  <>
+                    <div className="summary-divider"></div>
+                    <div className="summary-section">
+                      <div className="summary-label">Date & Time</div>
+                      <div className="summary-value">{bookingData.preferredDate}</div>
+                      {bookingData.preferredTime && (
+                        <div className="summary-meta">{bookingData.preferredTime}</div>
+                      )}
+                    </div>
+                  </>
+                )}
+
+                {/* Address (only show if filled) */}
+                {bookingData.barangay && (
+                  <>
+                    <div className="summary-divider"></div>
+                    <div className="summary-section">
+                      <div className="summary-label">Service Location</div>
+                      <div className="summary-value-small">
+                        {bookingData.houseNo && `${bookingData.houseNo} `}
+                        {bookingData.street && `${bookingData.street}, `}
+                        {bookingData.barangay}
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                <div className="summary-divider"></div>
+
+                {/* Pricing Section - Enhanced */}
+                <div className="summary-section">
+                  <div className="summary-pricing-header">
+                    <i className="bi bi-tag-fill"></i>
+                    <span className="summary-label">Pricing Details</span>
+                  </div>
+                  
+                  <div className="summary-price-comparison">
+                    <div className="summary-price-row-main">
+                      <span className="summary-label-bold">Provider Price</span>
+                      <span className="summary-price-large">₱{bookingData.service.providerPrice}</span>
+                    </div>
+                    <div className="summary-price-row-secondary">
+                      <span className="summary-label-small">Platform Average</span>
+                      <span className="summary-price-small">₱{bookingData.service.averagePrice}</span>
+                    </div>
+                    <div className="summary-price-row-secondary">
+                      <span className="summary-label-small">Typical Range</span>
+                      <span className="summary-price-small">₱{bookingData.service.minimumPrice}–₱{bookingData.service.maximumPrice}</span>
+                    </div>
+                    <div className="summary-price-row-secondary">
+                      <span className="summary-label-small">Est. Duration</span>
+                      <span className="summary-value-small">{bookingData.service.estimatedDuration}</span>
+                    </div>
+                  </div>
+                  
+                  {bookingData.service.providerPrice > bookingData.service.maximumPrice && (
+                    <div className="summary-price-alert">
+                      <i className="bi bi-exclamation-triangle-fill"></i>
+                      <span>Price above market average</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="summary-divider-thick"></div>
+
+                {/* Total */}
+                <div className="summary-total">
+                  <span>Estimated Total</span>
+                  <span className="total-amount">₱{bookingData.service.providerPrice}</span>
+                </div>
+
+                <div className="summary-notice">
+                  <i className="bi bi-info-circle"></i>
+                  <span>Final price will be confirmed by the provider</span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
-    </ResidentLayout>
+    </MarketplaceLayout>
   );
 };
 

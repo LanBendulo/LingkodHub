@@ -104,8 +104,8 @@ const ProviderManagement = () => {
             <option>All Services</option>
             <option>Plumbing</option>
             <option>Electrical</option>
-            <option>Cleaning</option>
-            <option>Carpentry</option>
+            <option>House Cleaning</option>
+            <option>Air Conditioner Cleaning</option>
           </select>
           <button className="action-button quaternary" style={{
             display: 'flex',

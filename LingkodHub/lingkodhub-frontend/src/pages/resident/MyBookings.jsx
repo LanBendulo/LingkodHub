@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import ResidentLayout from '../../layouts/ResidentLayout';
+import MarketplaceLayout from '../../layouts/MarketplaceLayout';
 import './MyBookings.css';
 
 const MyBookings = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState('newest');
 
   // Mock booking data
   const mockBookings = [
@@ -120,9 +122,9 @@ const MyBookings = () => {
   ];
 
   const tabs = [
-    { id: 'all', label: 'All Bookings', icon: 'bi-list-ul' },
+    { id: 'all', label: 'All', icon: 'bi-list-ul' },
+    { id: 'confirmed', label: 'Upcoming', icon: 'bi-calendar-check' },
     { id: 'pending', label: 'Pending', icon: 'bi-clock-history' },
-    { id: 'confirmed', label: 'Confirmed', icon: 'bi-check-circle' },
     { id: 'in-progress', label: 'In Progress', icon: 'bi-arrow-repeat' },
     { id: 'completed', label: 'Completed', icon: 'bi-check-all' },
     { id: 'cancelled', label: 'Cancelled', icon: 'bi-x-circle' },
@@ -130,18 +132,41 @@ const MyBookings = () => {
 
   const getStatusBadge = (status) => {
     const badges = {
-      pending: { label: 'Pending Approval', color: '#fbbf24', bg: 'rgba(251, 191, 36, 0.1)', icon: 'bi-clock-history' },
-      confirmed: { label: 'Confirmed', color: '#2563eb', bg: 'rgba(37, 99, 235, 0.1)', icon: 'bi-check-circle-fill' },
-      'in-progress': { label: 'In Progress', color: '#8b5cf6', bg: 'rgba(139, 92, 246, 0.1)', icon: 'bi-arrow-repeat' },
-      completed: { label: 'Completed', color: '#10b981', bg: 'rgba(16, 185, 129, 0.1)', icon: 'bi-check-all' },
-      cancelled: { label: 'Cancelled', color: '#dc2626', bg: 'rgba(220, 38, 38, 0.1)', icon: 'bi-x-circle-fill' },
+      pending: { label: 'Pending', color: '#fbbf24', bg: '#fef3c7', icon: 'bi-clock-history' },
+      confirmed: { label: 'Confirmed', color: '#2563eb', bg: '#dbeafe', icon: 'bi-check-circle-fill' },
+      'in-progress': { label: 'In Progress', color: '#f97316', bg: '#ffedd5', icon: 'bi-arrow-repeat' },
+      completed: { label: 'Completed', color: '#10b981', bg: '#d1fae5', icon: 'bi-check-all' },
+      cancelled: { label: 'Cancelled', color: '#dc2626', bg: '#fee2e2', icon: 'bi-x-circle-fill' },
     };
     return badges[status] || badges.pending;
   };
 
-  const filteredBookings = activeTab === 'all' 
+  // Filter and search
+  let filteredBookings = activeTab === 'all' 
     ? mockBookings 
     : mockBookings.filter(booking => booking.status === activeTab);
+
+  // Apply search
+  if (searchQuery.trim()) {
+    filteredBookings = filteredBookings.filter(booking =>
+      booking.provider.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      booking.service.name.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }
+
+  // Apply sorting
+  filteredBookings = [...filteredBookings].sort((a, b) => {
+    if (sortBy === 'newest') {
+      return new Date(b.createdAt) - new Date(a.createdAt);
+    } else if (sortBy === 'oldest') {
+      return new Date(a.createdAt) - new Date(b.createdAt);
+    } else if (sortBy === 'price-high') {
+      return b.price - a.price;
+    } else if (sortBy === 'price-low') {
+      return a.price - b.price;
+    }
+    return 0;
+  });
 
   const getBookingCount = (tabId) => {
     if (tabId === 'all') return mockBookings.length;
@@ -158,205 +183,204 @@ const MyBookings = () => {
   };
 
   return (
-    <ResidentLayout>
-      <div className="my-bookings-container">
-        {/* Header */}
-        <div className="bookings-header">
-          <div>
-            <div className="breadcrumb-nav">
-              <i className="bi bi-house-door"></i>
-              <i className="bi bi-chevron-right"></i>
-              <span>My Bookings</span>
+    <MarketplaceLayout showSearch={false}>
+      <div className="my-bookings-page">
+        <div className="marketplace-container">
+          {/* Compact Page Header */}
+          <div className="page-header-compact">
+            <div>
+              <h1>My Bookings</h1>
+              <p>Manage your scheduled and completed home services.</p>
             </div>
-            <h1 className="bookings-title">My Bookings</h1>
-            <p className="bookings-subtitle">Manage and track all your service bookings</p>
           </div>
-          <button className="btn-new-booking" onClick={() => navigate('/resident/find-services')}>
-            <i className="bi bi-plus-circle"></i>
-            New Booking
-          </button>
-        </div>
 
-        {/* Stats Cards */}
-        <div className="bookings-stats">
-          <div className="stat-card">
-            <div className="stat-icon pending">
-              <i className="bi bi-clock-history"></i>
+          {/* Summary Chips */}
+          <div className="summary-chips">
+            <div className="summary-chip confirmed" onClick={() => setActiveTab('confirmed')}>
+              <span className="chip-label">Upcoming</span>
+              <span className="chip-value">{getBookingCount('confirmed')}</span>
             </div>
-            <div className="stat-content">
-              <div className="stat-value">{getBookingCount('pending')}</div>
-              <div className="stat-label">Pending</div>
+            <div className="summary-chip completed" onClick={() => setActiveTab('completed')}>
+              <span className="chip-label">Completed</span>
+              <span className="chip-value">{getBookingCount('completed')}</span>
             </div>
-          </div>
-          <div className="stat-card">
-            <div className="stat-icon confirmed">
-              <i className="bi bi-check-circle"></i>
+            <div className="summary-chip pending" onClick={() => setActiveTab('pending')}>
+              <span className="chip-label">Pending</span>
+              <span className="chip-value">{getBookingCount('pending')}</span>
             </div>
-            <div className="stat-content">
-              <div className="stat-value">{getBookingCount('confirmed')}</div>
-              <div className="stat-label">Confirmed</div>
-            </div>
-          </div>
-          <div className="stat-card">
-            <div className="stat-icon in-progress">
-              <i className="bi bi-arrow-repeat"></i>
-            </div>
-            <div className="stat-content">
-              <div className="stat-value">{getBookingCount('in-progress')}</div>
-              <div className="stat-label">In Progress</div>
+            <div className="summary-chip cancelled" onClick={() => setActiveTab('cancelled')}>
+              <span className="chip-label">Cancelled</span>
+              <span className="chip-value">{getBookingCount('cancelled')}</span>
             </div>
           </div>
-          <div className="stat-card">
-            <div className="stat-icon completed">
-              <i className="bi bi-check-all"></i>
-            </div>
-            <div className="stat-content">
-              <div className="stat-value">{getBookingCount('completed')}</div>
-              <div className="stat-label">Completed</div>
-            </div>
-          </div>
-        </div>
 
-        {/* Tabs */}
-        <div className="bookings-tabs">
-          {tabs.map(tab => (
-            <button
-              key={tab.id}
-              className={`tab-button ${activeTab === tab.id ? 'active' : ''}`}
-              onClick={() => setActiveTab(tab.id)}
-            >
-              <i className={tab.icon}></i>
-              <span>{tab.label}</span>
-              <span className="tab-count">{getBookingCount(tab.id)}</span>
-            </button>
-          ))}
-        </div>
-
-        {/* Bookings List */}
-        <div className="bookings-list">
-          {filteredBookings.length === 0 ? (
-            <div className="empty-state">
-              <div className="empty-icon">
-                <i className="bi bi-calendar-x"></i>
-              </div>
-              <h3>No bookings found</h3>
-              <p>You don't have any {activeTab !== 'all' ? activeTab : ''} bookings yet.</p>
-              <button className="btn-primary" onClick={() => navigate('/resident/find-services')}>
-                <i className="bi bi-search"></i>
-                Find Services
+          {/* Status Tabs */}
+          <div className="status-tabs">
+            {tabs.map(tab => (
+              <button
+                key={tab.id}
+                className={`status-tab ${activeTab === tab.id ? 'active' : ''}`}
+                onClick={() => setActiveTab(tab.id)}
+              >
+                {tab.label}
               </button>
+            ))}
+          </div>
+
+          {/* Search and Filter Row */}
+          <div className="search-filter-row">
+            <div className="search-box-bookings">
+              <i className="bi bi-search"></i>
+              <input
+                type="text"
+                placeholder="Search bookings..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
             </div>
-          ) : (
-            filteredBookings.map(booking => {
-              const statusBadge = getStatusBadge(booking.status);
-              return (
-                <div key={booking.id} className="booking-card">
-                  <div className="booking-card-header">
-                    <div className="booking-id">
-                      <i className="bi bi-receipt"></i>
-                      {booking.id}
-                    </div>
-                    <div className="booking-status" style={{ color: statusBadge.color, background: statusBadge.bg }}>
-                      <i className={statusBadge.icon}></i>
-                      {statusBadge.label}
-                    </div>
-                  </div>
+            <select 
+              className="sort-dropdown"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+            >
+              <option value="newest">Newest</option>
+              <option value="oldest">Oldest</option>
+              <option value="price-high">Price: High to Low</option>
+              <option value="price-low">Price: Low to High</option>
+            </select>
+          </div>
 
-                  <div className="booking-card-body">
-                    <div className="booking-provider">
-                      <img 
-                        src={booking.provider.avatar} 
-                        alt={booking.provider.name}
-                        className="provider-avatar"
-                      />
-                      <div className="provider-info">
-                        <div className="provider-name-row">
-                          <h4>{booking.provider.name}</h4>
-                          {booking.provider.verified && (
-                            <span className="verified-badge-small">
-                              <i className="bi bi-patch-check-fill"></i>
-                            </span>
-                          )}
+          {/* Bookings List */}
+          <div className="bookings-container">
+            {filteredBookings.length === 0 ? (
+              <div className="empty-state-modern">
+                <div className="empty-illustration">
+                  <i className="bi bi-calendar-x"></i>
+                </div>
+                <h3>No bookings yet</h3>
+                <p>Book your first service to get started.</p>
+                <button className="btn-explore" onClick={() => navigate('/resident/find-services')}>
+                  <i className="bi bi-search"></i>
+                  Explore Services
+                </button>
+              </div>
+            ) : (
+              filteredBookings.map(booking => {
+                const statusBadge = getStatusBadge(booking.status);
+                return (
+                  <div key={booking.id} className="booking-card-modern">
+                    {/* Card Header with Provider Info */}
+                    <div className="booking-header">
+                      <div className="provider-section">
+                        <img 
+                          src={booking.provider.avatar} 
+                          alt={booking.provider.name}
+                          className="provider-avatar-modern"
+                        />
+                        <div className="provider-details">
+                          <div className="provider-name-row">
+                            <h3>{booking.provider.owner}</h3>
+                            {booking.provider.verified && (
+                              <i className="bi bi-patch-check-fill verified-icon"></i>
+                            )}
+                          </div>
+                          <div className="provider-rating-row">
+                            <i className="bi bi-star-fill"></i>
+                            <span>{booking.provider.rating}</span>
+                          </div>
                         </div>
-                        <div className="provider-rating">
-                          <i className="bi bi-star-fill"></i>
-                          <span>{booking.provider.rating}</span>
-                        </div>
+                      </div>
+                      <div 
+                        className="status-badge-modern" 
+                        style={{ color: statusBadge.color, background: statusBadge.bg }}
+                      >
+                        <i className={statusBadge.icon}></i>
+                        {statusBadge.label}
                       </div>
                     </div>
 
-                    <div className="booking-details-grid">
-                      <div className="booking-detail">
-                        <div className="detail-icon service">
-                          <i className={booking.service.icon}></i>
+                    {/* Card Body with Booking Details */}
+                    <div className="booking-body">
+                      <div className="booking-info-grid">
+                        <div className="info-item">
+                          <div className="info-label">
+                            <i className="bi bi-briefcase"></i>
+                            Service
+                          </div>
+                          <div className="info-value">{booking.service.name}</div>
                         </div>
-                        <div>
-                          <div className="detail-label">Service</div>
-                          <div className="detail-value">{booking.service.name}</div>
+
+                        <div className="info-item">
+                          <div className="info-label">
+                            <i className="bi bi-calendar3"></i>
+                            Date
+                          </div>
+                          <div className="info-value">{formatDate(booking.date)}</div>
+                        </div>
+
+                        <div className="info-item">
+                          <div className="info-label">
+                            <i className="bi bi-clock"></i>
+                            Time
+                          </div>
+                          <div className="info-value">{booking.time}</div>
+                        </div>
+
+                        <div className="info-item">
+                          <div className="info-label">
+                            <i className="bi bi-geo-alt"></i>
+                            Location
+                          </div>
+                          <div className="info-value">{booking.address.split(',')[0]}</div>
                         </div>
                       </div>
 
-                      <div className="booking-detail">
-                        <div className="detail-icon date">
-                          <i className="bi bi-calendar-event"></i>
-                        </div>
-                        <div>
-                          <div className="detail-label">Date & Time</div>
-                          <div className="detail-value">{formatDate(booking.date)} • {booking.time}</div>
-                        </div>
+                      <div className="booking-price-row">
+                        <span className="price-label">Price</span>
+                        <span className="price-value">₱{booking.price}</span>
                       </div>
 
-                      <div className="booking-detail">
-                        <div className="detail-icon location">
-                          <i className="bi bi-geo-alt-fill"></i>
+                      {booking.status === 'cancelled' && booking.cancelReason && (
+                        <div className="cancel-info">
+                          <i className="bi bi-info-circle"></i>
+                          <span>Cancelled: {booking.cancelReason}</span>
                         </div>
-                        <div>
-                          <div className="detail-label">Location</div>
-                          <div className="detail-value">{booking.address}</div>
-                        </div>
-                      </div>
-
-                      <div className="booking-detail">
-                        <div className="detail-icon price">
-                          <i className="bi bi-cash-coin"></i>
-                        </div>
-                        <div>
-                          <div className="detail-label">Price</div>
-                          <div className="detail-value price">₱{booking.price}</div>
-                        </div>
-                      </div>
+                      )}
                     </div>
 
-                    {booking.status === 'cancelled' && booking.cancelReason && (
-                      <div className="cancel-reason">
-                        <i className="bi bi-info-circle"></i>
-                        <span>Reason: {booking.cancelReason}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="booking-card-footer">
-                    <div className="booking-meta">
-                      <i className="bi bi-clock"></i>
-                      Booked on {formatDate(booking.createdAt)}
-                    </div>
-                    <div className="booking-actions">
+                    {/* Card Footer with Actions */}
+                    <div className="booking-footer">
                       <button 
-                        className="btn-view-details"
+                        className="btn-action primary"
                         onClick={() => handleViewDetails(booking.id)}
                       >
                         View Details
-                        <i className="bi bi-arrow-right"></i>
                       </button>
+                      {booking.status === 'confirmed' && (
+                        <>
+                          <button className="btn-action secondary">
+                            <i className="bi bi-chat-dots"></i>
+                            Message Provider
+                          </button>
+                          <button className="btn-action danger">
+                            Cancel Booking
+                          </button>
+                        </>
+                      )}
+                      {booking.status === 'pending' && (
+                        <button className="btn-action danger">
+                          Cancel Request
+                        </button>
+                      )}
                     </div>
                   </div>
-                </div>
-              );
-            })
-          )}
+                );
+              })
+            )}
+          </div>
         </div>
       </div>
-    </ResidentLayout>
+    </MarketplaceLayout>
   );
 };
 

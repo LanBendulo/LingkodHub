@@ -5,10 +5,10 @@ import './ProviderPages.css';
 
 const ServicesManagement = () => {
   const [services, setServices] = useState([
-    { id: 1, name: 'Plumbing', rate: 350, active: true, bookings: 45, rating: 4.8, icon: 'bi-droplet' },
-    { id: 2, name: 'Electrical', rate: 400, active: true, bookings: 38, rating: 4.9, icon: 'bi-lightning-charge' },
-    { id: 3, name: 'AC Repair', rate: 450, active: false, bookings: 22, rating: 4.7, icon: 'bi-wind' },
-    { id: 4, name: 'Carpentry', rate: 380, active: true, bookings: 31, rating: 4.6, icon: 'bi-hammer' },
+    { id: 1, name: 'Plumbing', rate: 350, active: true, bookings: 45, rating: 4.8, icon: 'bi-droplet-fill' },
+    { id: 2, name: 'Electrical', rate: 400, active: true, bookings: 38, rating: 4.9, icon: 'bi-lightning-charge-fill' },
+    { id: 3, name: 'House Cleaning', rate: 800, active: true, bookings: 52, rating: 4.9, icon: 'bi-house-fill' },
+    { id: 4, name: 'Air Conditioner Cleaning', rate: 600, active: true, bookings: 31, rating: 4.7, icon: 'bi-snow' },
   ]);
 
   const activeServices = services.filter(s => s.active).length;

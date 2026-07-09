@@ -9,6 +9,7 @@ import RegisterProvider from './pages/public/RegisterProvider';
 import ForgotPassword from './pages/public/ForgotPassword';
 
 // Resident Pages
+import ResidentHome from './pages/resident/ResidentHome';
 import ResidentDashboard from './pages/resident/ResidentDashboard';
 import FindServices from './pages/resident/FindServices';
 import ProviderDirectory from './pages/resident/ProviderDirectory';
@@ -55,7 +56,7 @@ function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
 
         {/* Resident Routes */}
-        <Route path="/resident/dashboard" element={<ResidentDashboard />} />
+        <Route path="/resident/dashboard" element={<ResidentHome />} />
         <Route path="/resident/find-services" element={<FindServices />} />
         <Route path="/resident/providers" element={<ProviderDirectory />} />
         <Route path="/resident/provider/:id" element={<ProviderProfile />} />

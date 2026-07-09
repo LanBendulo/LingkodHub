@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from 'react-router-dom';
-import ResidentLayout from '../../layouts/ResidentLayout';
+import MarketplaceLayout from '../../layouts/MarketplaceLayout';
 import { mockProviders } from '../../data/mockData';
 import './ProviderProfile.css';
 
@@ -24,10 +24,50 @@ const ProviderProfile = () => {
       { label: 'Background Checked', verified: false },
     ],
     servicesDetailed: [
-      { name: 'Leak Repair', category: 'Plumbing', icon: 'bi-droplet-fill', price: 350, duration: '30-60 mins' },
-      { name: 'Pipe Installation', category: 'Plumbing', icon: 'bi-droplet-fill', price: 450, duration: '1-2 hours' },
-      { name: 'Drain Unclogging', category: 'Plumbing', icon: 'bi-droplet-fill', price: 300, duration: '30-45 mins' },
-      { name: 'Faucet Replacement', category: 'Plumbing', icon: 'bi-droplet-fill', price: 250, duration: '30 mins' },
+      { 
+        name: 'Leak Repair', 
+        category: 'Plumbing', 
+        icon: 'bi-droplet-fill', 
+        price: 370, 
+        averagePrice: 450,
+        minimumPrice: 300,
+        maximumPrice: 650,
+        duration: '45–60 mins',
+        description: 'Professional repair of leaking pipes, faucets, and fixtures. Includes inspection, diagnosis, and repair of water leaks.'
+      },
+      { 
+        name: 'Pipe Installation', 
+        category: 'Plumbing', 
+        icon: 'bi-droplet-fill', 
+        price: 950, 
+        averagePrice: 1050,
+        minimumPrice: 650,
+        maximumPrice: 1500,
+        duration: '2–3 hours',
+        description: 'Replacement of damaged or corroded pipes. Includes cutting, fitting, and installation of new pipes.'
+      },
+      { 
+        name: 'Drain Unclogging', 
+        category: 'Plumbing', 
+        icon: 'bi-droplet-fill', 
+        price: 600, 
+        averagePrice: 620,
+        minimumPrice: 400,
+        maximumPrice: 850,
+        duration: '1–2 hours',
+        description: 'Professional drain cleaning and unclogging service. Removes blockages from kitchen, bathroom, and floor drains.'
+      },
+      { 
+        name: 'Faucet Replacement', 
+        category: 'Plumbing', 
+        icon: 'bi-droplet-fill', 
+        price: 350, 
+        averagePrice: 380,
+        minimumPrice: 250,
+        maximumPrice: 550,
+        duration: '30–45 mins',
+        description: 'Repair or replacement of faulty faucets, handles, and valves. Fixes drips, leaks, and water flow issues.'
+      },
     ],
   };
 
@@ -50,9 +90,12 @@ const ProviderProfile = () => {
           category: service.category,
           icon: service.icon,
           providerPrice: service.price,
-          suggestedPrice: Math.round(service.price * 0.95),
+          averagePrice: service.averagePrice,
+          minimumPrice: service.minimumPrice,
+          maximumPrice: service.maximumPrice,
           estimatedDuration: service.duration,
-          pricingLabel: 'Fair Pricing',
+          description: service.description,
+          pricingLabel: service.price > service.maximumPrice ? 'Above Market' : service.price > service.averagePrice ? 'Premium Pricing' : 'Fair Pricing',
         },
       },
     });
@@ -77,15 +120,17 @@ const ProviderProfile = () => {
   };
 
   return (
-    <ResidentLayout>
-      {/* Breadcrumb */}
-      <div className="breadcrumb-nav">
-          <i className="bi bi-house-door"></i>
-          <i className="bi bi-chevron-right"></i>
-          <span className="breadcrumb-link" onClick={() => navigate('/resident/providers')}>Providers</span>
-          <i className="bi bi-chevron-right"></i>
-          <span>{provider.name}</span>
-        </div>
+    <MarketplaceLayout showSearch={false}>
+      <div className="provider-profile-page">
+        <div className="marketplace-container">
+          {/* Breadcrumb */}
+          <div className="breadcrumb-nav">
+            <i className="bi bi-house-door"></i>
+            <i className="bi bi-chevron-right"></i>
+            <span className="breadcrumb-link" onClick={() => navigate('/resident/providers')}>Providers</span>
+            <i className="bi bi-chevron-right"></i>
+            <span>{provider.name}</span>
+          </div>
 
         {/* Header Card - Full Width */}
         <div className="provider-header-card">
@@ -181,13 +226,30 @@ const ProviderProfile = () => {
                       </div>
                     </div>
                     <div className="service-card-body">
-                      <div className="service-detail">
-                        <span className="detail-label">Starting at</span>
-                        <span className="detail-price">₱{service.price}</span>
+                      <p className="service-description">{service.description}</p>
+                      
+                      <div className="service-pricing-grid">
+                        <div className="pricing-item">
+                          <span className="pricing-label">Provider Price</span>
+                          <span className="pricing-value provider">₱{service.price}</span>
+                        </div>
+                        <div className="pricing-item">
+                          <span className="pricing-label">Platform Average</span>
+                          <span className="pricing-value average">₱{service.averagePrice}</span>
+                        </div>
                       </div>
-                      <div className="service-detail">
-                        <span className="detail-label">Duration</span>
-                        <span className="detail-duration">{service.duration}</span>
+                      
+                      <div className="service-details-row">
+                        <div className="service-detail">
+                          <i className="bi bi-clock"></i>
+                          <span className="detail-label">Estimated Duration</span>
+                          <span className="detail-value">{service.duration}</span>
+                        </div>
+                        <div className="service-detail">
+                          <i className="bi bi-graph-up-arrow"></i>
+                          <span className="detail-label">Typical Range</span>
+                          <span className="detail-value">₱{service.minimumPrice}–₱{service.maximumPrice}</span>
+                        </div>
                       </div>
                     </div>
                     <button 
@@ -428,8 +490,10 @@ const ProviderProfile = () => {
             </div>
           </div>
         </div>
-      {/* End of provider-profile-grid */}
-    </ResidentLayout>
+        {/* End of provider-profile-grid */}
+        </div>
+      </div>
+    </MarketplaceLayout>
   );
 };
 

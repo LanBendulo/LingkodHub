@@ -17,8 +17,8 @@ const ProviderAnalytics = () => {
   const servicePerformance = [
     { service: 'Plumbing', bookings: 145, revenue: 50750, rating: 4.8, growth: 22 },
     { service: 'Electrical', bookings: 128, revenue: 51200, rating: 4.9, growth: 18 },
-    { service: 'AC Repair', bookings: 98, revenue: 44100, rating: 4.7, growth: 15 },
-    { service: 'Carpentry', bookings: 87, revenue: 33060, rating: 4.6, growth: 12 },
+    { service: 'House Cleaning', bookings: 98, revenue: 78400, rating: 4.9, growth: 20 },
+    { service: 'Air Conditioner Cleaning', bookings: 87, revenue: 52200, rating: 4.7, growth: 15 },
   ];
 
   const totalEarnings = 125500;

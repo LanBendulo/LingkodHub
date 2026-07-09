@@ -5,9 +5,9 @@ const ProviderReviews = () => {
   const reviews = [
     { id: 1, client: 'John Dela Cruz', rating: 5, comment: 'Excellent service! Very professional and efficient. Fixed my plumbing issue quickly.', date: '2026-06-20', service: 'Plumbing', verified: true },
     { id: 2, client: 'Maria Santos', rating: 4, comment: 'Very professional and punctual. Great work quality. Will definitely book again!', date: '2026-06-18', service: 'Electrical', verified: true },
-    { id: 3, client: 'Pedro Reyes', rating: 5, comment: 'Highly recommended! Expert work and reasonable rates. Very satisfied.', date: '2026-06-15', service: 'AC Repair', verified: true },
-    { id: 4, client: 'Ana Lopez', rating: 5, comment: 'Amazing work! Professional attitude and quality service.', date: '2026-06-12', service: 'Plumbing', verified: false },
-    { id: 5, client: 'Carlos Mendoza', rating: 4, comment: 'Good service, arrived on time and completed the job well.', date: '2026-06-10', service: 'Carpentry', verified: true },
+    { id: 3, client: 'Pedro Reyes', rating: 5, comment: 'Highly recommended! Expert work and reasonable rates. Very satisfied.', date: '2026-06-15', service: 'Air Conditioner Cleaning', verified: true },
+    { id: 4, client: 'Ana Lopez', rating: 5, comment: 'Amazing work! Professional attitude and quality service.', date: '2026-06-12', service: 'House Cleaning', verified: false },
+    { id: 5, client: 'Carlos Mendoza', rating: 4, comment: 'Good service, arrived on time and completed the job well.', date: '2026-06-10', service: 'Plumbing', verified: true },
   ];
 
   const averageRating = 4.8;
