@@ -33,8 +33,6 @@ const AdminLayout = ({ children }) => {
     {
       title: 'ANALYTICS',
       items: [
-        { path: '/admin/service-trends', label: 'Service Trends', icon: 'bi-graph-up' },
-        { path: '/admin/barangay-insights', label: 'Barangay Insights', icon: 'bi-geo-alt' },
         { path: '/admin/reports', label: 'Reports', icon: 'bi-file-earmark-bar-graph' },
       ]
     },
