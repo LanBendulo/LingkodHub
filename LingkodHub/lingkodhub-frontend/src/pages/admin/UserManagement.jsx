@@ -177,8 +177,8 @@ const UserManagement = () => {
                     <button className="action-btn" title="Edit User">
                       <i className="bi bi-pencil"></i>
                     </button>
-                    <button className="action-btn action-btn-danger" title="Delete User">
-                      <i className="bi bi-trash"></i>
+                    <button className="action-btn action-btn-warning" title="Archive User">
+                      <i className="bi bi-archive"></i>
                     </button>
                   </div>
                 </td>
