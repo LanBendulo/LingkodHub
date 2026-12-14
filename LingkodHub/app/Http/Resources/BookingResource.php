@@ -1,0 +1,137 @@
+<?php
+
+namespace App\Http\Resources;
+
+use App\Models\Booking;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
+
+/**
+ * A booking, shaped for whoever is looking at it (resident, provider or admin).
+ *
+ * Until the provider accepts, each side sees only the other's first name and last
+ * initial and the barangay; full names, phone numbers and the street address are
+ * shown once the booking is confirmed. Photos are private and get short-lived links.
+ *
+ * @mixin \App\Models\Booking
+ */
+class BookingResource extends JsonResource
+{
+    private const PHOTO_LINK_MINUTES = 30;
+
+    public function toArray(Request $request): array
+    {
+        $viewer = $request->user()?->role;
+        $isAdmin = $viewer === 'admin';
+        $showContact = $isAdmin || $this->contactVisible();
+
+        $providerService = $this->providerService;
+        $service = $providerService->service;
+        $provider = $providerService->provider;
+        $providerOwner = $provider->user;
+        $residentUser = $this->resident->user;
+        $total = (float) $this->total_amount;
+        $fee = (float) $this->platform_fee;
+
+        return [
+            'id' => $this->id,
+            'reference' => $this->reference(),
+            'status' => $this->status,
+            'date' => $this->booking_date->format('Y-m-d'),
+            'time' => substr($this->booking_time, 0, 5),
+            'barangay' => $this->barangay?->name,
+            // Residents always see their own address; providers once they have accepted.
+            'address' => ($showContact || $viewer === 'resident') ? $this->address : null,
+            'contactVisible' => $showContact,
+            'notes' => $this->notes,
+            'cancelReason' => $this->cancel_reason,
+            'servicePrice' => round($total - $fee, 2),
+            'platformFee' => $fee,
+            'totalAmount' => $total,
+            'createdAt' => $this->created_at?->toIso8601String(),
+            'updatedAt' => $this->updated_at?->toIso8601String(),
+            'service' => [
+                'id' => $providerService->id,
+                'serviceId' => $service->id,
+                'name' => $service->name,
+                'category' => $service->category?->name,
+                'categoryIcon' => $service->category?->icon,
+                'description' => $service->description,
+                'estimatedDuration' => $service->estimated_duration,
+                'minPrice' => (float) $service->min_price,
+                'maxPrice' => (float) $service->max_price,
+                'basePrice' => (float) $service->base_price,
+            ],
+            'provider' => [
+                'id' => $provider->id,
+                'businessName' => $provider->business_name,
+                'ownerName' => $this->personName($providerOwner, $showContact),
+                'photo' => ($provider->logo ?: $providerOwner->profile_photo) ? '/storage/'.($provider->logo ?: $providerOwner->profile_photo) : null,
+                'isVerified' => $provider->verification_status === 'approved',
+                'averageRating' => (float) $provider->average_rating,
+                'totalReviews' => $provider->total_reviews,
+                'phone' => $showContact ? ($provider->business_phone ?: $providerOwner->phone) : null,
+            ],
+            'resident' => [
+                'name' => $this->personName($residentUser, $showContact),
+                'photo' => $residentUser->profile_photo ? '/storage/'.$residentUser->profile_photo : null,
+                'phone' => $showContact ? $residentUser->phone : null,
+                'email' => $isAdmin ? $residentUser->email : null,
+            ],
+            'payment' => $this->payment ? [
+                'method' => $this->payment->payment_method,
+                'status' => $this->payment->status,
+                'paidAt' => $this->payment->paid_at?->toIso8601String(),
+            ] : null,
+            'images' => $this->whenLoaded('images', fn () => $this->images->map(fn ($image) => [
+                'id' => $image->id,
+                'stage' => $image->stage,
+                'url' => $this->photoUrl($image->image_path),
+            ])->values()),
+            'history' => $this->whenLoaded('history', fn () => $this->history->map(fn ($entry) => [
+                'status' => $entry->status,
+                'remarks' => $entry->remarks,
+                'by' => $entry->changedBy?->role,
+                'at' => $entry->created_at?->toIso8601String(),
+            ])->values()),
+            'can' => $this->allowedActions($viewer),
+        ];
+    }
+
+    /** What the viewer may do next, so the pages only show buttons that will work. */
+    private function allowedActions(?string $viewer): array
+    {
+        $status = $this->status;
+        $today = now(Booking::TIMEZONE)->toDateString();
+
+        return match ($viewer) {
+            'resident' => [
+                'cancel' => in_array($status, [Booking::STATUS_PENDING, Booking::STATUS_CONFIRMED], true),
+            ],
+            'provider' => [
+                'accept' => $status === Booking::STATUS_PENDING,
+                'decline' => $status === Booking::STATUS_PENDING,
+                'start' => $status === Booking::STATUS_CONFIRMED && $this->booking_date->format('Y-m-d') <= $today,
+                'complete' => $status === Booking::STATUS_IN_PROGRESS,
+                'cancel' => $status === Booking::STATUS_CONFIRMED,
+            ],
+            default => [],
+        };
+    }
+
+    private function personName($user, bool $full): string
+    {
+        return $full
+            ? trim("{$user->first_name} {$user->last_name}")
+            : trim($user->first_name.' '.mb_substr($user->last_name, 0, 1).'.');
+    }
+
+    private function photoUrl(string $path): string
+    {
+        $url = Storage::disk('local')->temporaryUrl($path, now()->addMinutes(self::PHOTO_LINK_MINUTES));
+        $parts = parse_url($url);
+
+        return $parts['path'].(isset($parts['query']) ? '?'.$parts['query'] : '');
+    }
+}

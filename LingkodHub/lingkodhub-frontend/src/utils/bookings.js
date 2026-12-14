@@ -1,0 +1,74 @@
+// Helpers for showing bookings from the /api/bookings endpoints.
+import { formatTime } from './providers';
+
+export const STATUS_META = {
+  pending: { label: 'Pending', longLabel: 'Waiting for provider', color: '#d97706', bg: '#fef3c7', icon: 'bi-clock-history' },
+  confirmed: { label: 'Confirmed', longLabel: 'Confirmed', color: '#2563eb', bg: '#dbeafe', icon: 'bi-check-circle-fill' },
+  scheduled: { label: 'Scheduled', longLabel: 'Scheduled', color: '#7c3aed', bg: '#ede9fe', icon: 'bi-calendar-check' },
+  'in-progress': { label: 'In Progress', longLabel: 'Service in progress', color: '#ea580c', bg: '#ffedd5', icon: 'bi-arrow-repeat' },
+  completed: { label: 'Completed', longLabel: 'Completed', color: '#059669', bg: '#d1fae5', icon: 'bi-check-all' },
+  cancelled: { label: 'Cancelled', longLabel: 'Cancelled', color: '#dc2626', bg: '#fee2e2', icon: 'bi-x-circle-fill' },
+  declined: { label: 'Declined', longLabel: 'Declined by provider', color: '#dc2626', bg: '#fee2e2', icon: 'bi-x-circle-fill' },
+};
+
+export const statusMeta = (status) => STATUS_META[status] ?? STATUS_META.pending;
+
+export const PAYMENT_METHODS = [
+  { id: 'cash', label: 'Cash', icon: 'bi-cash-coin', hint: 'Pay the provider when the job is done' },
+  { id: 'gcash', label: 'GCash', icon: 'bi-phone', hint: 'Pay the provider by GCash' },
+  { id: 'maya', label: 'Maya', icon: 'bi-wallet2', hint: 'Pay the provider by Maya' },
+];
+
+export const paymentLabel = (method) => PAYMENT_METHODS.find((m) => m.id === method)?.label ?? method;
+
+/** "2026-12-16" -> "Wed, Dec 16, 2026" (read as a calendar date, not shifted by time zone). */
+export const formatBookingDate = (date, options = { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) => {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString('en-PH', options);
+};
+
+export const formatBookingTime = (time) => formatTime(time);
+
+export const formatDateTime = (iso) =>
+  new Date(iso).toLocaleString('en-PH', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+/** Today's date in Davao City as "YYYY-MM-DD" (the server checks dates in this time zone too). */
+export const todayInDavao = () =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+
+const HISTORY_LABELS = {
+  pending: 'Booking requested',
+  confirmed: 'Provider accepted',
+  scheduled: 'Scheduled',
+  'in-progress': 'Service started',
+  completed: 'Service completed',
+  cancelled: 'Booking cancelled',
+  declined: 'Provider declined',
+};
+
+const NORMAL_STEPS = ['pending', 'confirmed', 'in-progress', 'completed'];
+
+/**
+ * Timeline for the details pages: what has happened (with times), then the steps still to come.
+ * Returns [{ key, label, at, remarks, by, done }].
+ */
+export const buildTimeline = (booking) => {
+  const happened = (booking.history ?? []).map((entry, index) => ({
+    key: `h${index}`,
+    label: HISTORY_LABELS[entry.status] ?? entry.status,
+    at: entry.at,
+    remarks: entry.remarks,
+    by: entry.by,
+    done: true,
+  }));
+  if (['cancelled', 'declined', 'completed'].includes(booking.status)) return happened;
+
+  const reached = (booking.history ?? []).map((entry) => entry.status);
+  const upcoming = NORMAL_STEPS.filter((step) => !reached.includes(step)).map((step) => ({
+    key: `u-${step}`,
+    label: HISTORY_LABELS[step],
+    at: null,
+    done: false,
+  }));
+  return [...happened, ...upcoming];
+};

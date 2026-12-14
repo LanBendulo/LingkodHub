@@ -1,327 +1,252 @@
-import { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import ProviderLayout from '../../layouts/ProviderLayout';
-import { mockBookingsProvider } from '../../data/providerMockData';
+import api, { getErrorMessage } from '../../api/client';
+import { useBooking } from '../../hooks/useBooking';
+import { initials, peso } from '../../utils/providers';
+import {
+  buildTimeline, formatBookingDate, formatBookingTime, formatDateTime, paymentLabel, statusMeta,
+} from '../../utils/bookings';
 import './ProviderWorkflow.css';
+
+// What each action button does. `reason`: a text box is shown (and required) for this action.
+const ACTIONS = {
+  accept: {
+    title: 'Accept Booking Request', button: 'Accept Booking', icon: 'bi-check-circle', style: 'btn-modal-primary',
+    note: "The resident will see your phone number, and you'll see their full address and phone number.",
+  },
+  decline: {
+    title: 'Decline Booking Request', button: 'Decline Booking', icon: 'bi-x-circle', style: 'btn-modal-danger',
+    reason: 'Please tell the resident why (e.g., fully booked that day, outside my service area).', warning: true,
+  },
+  start: {
+    title: 'Start Service', button: 'Start Service', icon: 'bi-play-circle', style: 'btn-modal-primary',
+    note: 'The booking status will change to "In Progress". The resident can no longer cancel it.',
+  },
+  complete: {
+    title: 'Complete Service', button: 'Complete Service', icon: 'bi-check-circle', style: 'btn-modal-primary',
+    note: 'The booking will be moved to your completed jobs.',
+  },
+  cancel: {
+    title: 'Cancel Confirmed Booking', button: 'Cancel Booking', icon: 'bi-x-circle', style: 'btn-modal-danger',
+    reason: 'Please tell the resident why you need to cancel.', warning: true,
+  },
+};
+
+const Row = ({ label, children }) => (
+  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginBottom: '0.75rem' }}>
+    <span style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#64748b' }}>{label}</span>
+    <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#0f172a', textAlign: 'right' }}>{children}</span>
+  </div>
+);
 
 const BookingDetailsProvider = () => {
   const navigate = useNavigate();
   const { bookingId } = useParams();
-  
-  const [booking, setBooking] = useState(null);
-  const [showAcceptModal, setShowAcceptModal] = useState(false);
-  const [showDeclineModal, setShowDeclineModal] = useState(false);
-  const [showStartModal, setShowStartModal] = useState(false);
-  const [showCompleteModal, setShowCompleteModal] = useState(false);
-  const [declineReason, setDeclineReason] = useState('');
+  const { booking, error, notFound, setBooking, reload } = useBooking(`/provider/bookings/${bookingId}`);
 
-  useEffect(() => {
-    // Load from localStorage or use mock data
-    const savedBookings = localStorage.getItem('provider_bookings');
-    const bookings = savedBookings ? JSON.parse(savedBookings) : mockBookingsProvider;
-    const foundBooking = bookings.find(b => b.id === bookingId);
-    
-    if (foundBooking) {
-      setBooking(foundBooking);
-    } else {
-      navigate('/provider/requests');
-    }
-  }, [bookingId, navigate]);
+  const [action, setAction] = useState(null); // key of ACTIONS while its modal is open
+  const [reason, setReason] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [actionError, setActionError] = useState('');
+  const [notice, setNotice] = useState('');
 
-  const updateBookingStatus = (newStatus, additionalData = {}) => {
-    const savedBookings = localStorage.getItem('provider_bookings');
-    const bookings = savedBookings ? JSON.parse(savedBookings) : mockBookingsProvider;
-    
-    const updatedBookings = bookings.map(b =>
-      b.id === bookingId
-        ? {
-            ...b,
-            status: newStatus,
-            updatedAt: new Date().toISOString(),
-            ...additionalData,
-          }
-        : b
-    );
-    
-    localStorage.setItem('provider_bookings', JSON.stringify(updatedBookings));
-    setBooking(updatedBookings.find(b => b.id === bookingId));
-  };
+  const openAction = (key) => { setAction(key); setReason(''); setActionError(''); };
+  const closeAction = () => { if (!submitting) setAction(null); };
 
-  const handleAccept = () => {
-    updateBookingStatus('confirmed', {
-      confirmedAt: new Date().toISOString(),
-    });
-    setShowAcceptModal(false);
-    setTimeout(() => {
-      navigate('/provider/requests?tab=confirmed');
-    }, 500);
-  };
-
-  const handleDecline = () => {
-    if (!declineReason.trim()) {
-      alert('Please provide a reason for declining');
+  const runAction = async () => {
+    const config = ACTIONS[action];
+    if (config.reason && !reason.trim()) {
+      setActionError(config.reason);
       return;
     }
-    
-    updateBookingStatus('declined', {
-      declinedAt: new Date().toISOString(),
-      declinedReason: declineReason,
-    });
-    setShowDeclineModal(false);
-    setTimeout(() => {
-      navigate('/provider/requests?tab=declined');
-    }, 500);
-  };
-
-  const handleStartService = () => {
-    updateBookingStatus('in-progress', {
-      startedAt: new Date().toISOString(),
-    });
-    setShowStartModal(false);
-    setTimeout(() => {
-      navigate(`/provider/service-in-progress/${bookingId}`);
-    }, 500);
-  };
-
-  const handleCompleteService = () => {
-    updateBookingStatus('completed', {
-      completedAt: new Date().toISOString(),
-    });
-    setShowCompleteModal(false);
-    setTimeout(() => {
-      navigate('/provider/requests?tab=completed');
-    }, 500);
-  };
-
-  const isToday = (dateString) => {
-    const today = new Date().toISOString().split('T')[0];
-    return dateString === today;
+    setSubmitting(true);
+    setActionError('');
+    try {
+      const { data } = await api.post(`/provider/bookings/${bookingId}/${action}`, config.reason ? { reason: reason.trim() } : {});
+      setBooking(data.data);
+      setNotice(data.message);
+      setAction(null);
+    } catch (err) {
+      setActionError(getErrorMessage(err));
+      if (err.response?.status === 409) reload(); // it changed in the meantime: show the current state
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (!booking) {
     return (
       <ProviderLayout>
-        <div className="text-center py-5">
-          <div className="spinner-border text-primary" role="status">
-            <span className="visually-hidden">Loading...</span>
-          </div>
+        <div className="detail-card-provider" style={{ textAlign: 'center', padding: '3rem 1.5rem' }}>
+          {notFound ? (
+            <>
+              <h3 className="detail-card-title" style={{ justifyContent: 'center' }}>Booking not found</h3>
+              <Link to="/provider/requests">Back to Booking Requests</Link>
+            </>
+          ) : (
+            <p style={{ margin: 0, color: error ? '#dc2626' : '#64748b' }}>{error || 'Loading booking…'}</p>
+          )}
         </div>
       </ProviderLayout>
     );
   }
 
+  const badge = statusMeta(booking.status);
+  const can = booking.can ?? {};
+  const timeline = buildTimeline(booking);
+  const today = booking.status === 'confirmed' && !can.start;
+  const mapsQuery = booking.address ? `${booking.address}, ${booking.barangay}, Davao City` : null;
+
   return (
     <ProviderLayout>
-      {/* Page Header */}
       <div className="page-header">
         <div>
           <div className="breadcrumb-nav">
             <i className="bi bi-house-door"></i>
-            <span>Booking Requests</span>
+            <span className="breadcrumb-link" style={{ cursor: 'pointer' }} onClick={() => navigate('/provider/requests')}>Booking Requests</span>
             <i className="bi bi-chevron-right"></i>
-            <span>{booking.id}</span>
+            <span>{booking.reference}</span>
           </div>
           <h1 className="page-title">Booking Details</h1>
           <p className="page-subtitle">Review booking request and take action</p>
         </div>
-        <button 
-          className="action-btn"
-          onClick={() => navigate('/provider/requests')}
-        >
+        <button type="button" className="action-btn" style={{ width: 'auto', padding: '0 0.875rem' }} onClick={() => navigate('/provider/requests')}>
           <i className="bi bi-arrow-left me-2"></i>
           Back to Requests
         </button>
       </div>
 
+      {notice && (
+        <div className="modal-success" style={{ marginBottom: '1rem' }}>
+          <i className="bi bi-check-circle"></i>
+          <span>{notice}</span>
+        </div>
+      )}
+      {['cancelled', 'declined'].includes(booking.status) && booking.cancelReason && (
+        <div className="modal-warning" style={{ marginBottom: '1rem' }}>
+          <i className="bi bi-info-circle"></i>
+          <span>{booking.status === 'declined' ? 'Declined' : 'Cancelled'}: {booking.cancelReason}</span>
+        </div>
+      )}
+
       <div className="provider-detail-grid">
-        {/* Main Content */}
         <div className="provider-detail-main">
-          {/* Resident Information */}
+          {/* Resident */}
           <div className="detail-card-provider">
             <h3 className="detail-card-title">
               <i className="bi bi-person-circle"></i>
               Resident Information
             </h3>
             <div className="booking-resident">
-              <img 
-                src={booking.resident.avatar} 
-                alt={booking.resident.name}
-                className="resident-avatar-booking"
-              />
+              {booking.resident.photo ? (
+                <img src={booking.resident.photo} alt={booking.resident.name} className="resident-avatar-booking" />
+              ) : (
+                <div className="resident-avatar-booking" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#e0e7ff', color: '#3730a3', fontWeight: 700 }}>
+                  {initials(booking.resident.name)}
+                </div>
+              )}
               <div className="resident-info-booking">
                 <h4 className="resident-name-booking">{booking.resident.name}</h4>
                 <div className="resident-contact-row">
-                  <div className="contact-info-item">
-                    <i className="bi bi-telephone-fill"></i>
-                    {booking.resident.phone}
-                  </div>
-                  <div className="contact-info-item">
-                    <i className="bi bi-envelope-fill"></i>
-                    {booking.resident.email}
-                  </div>
+                  {booking.resident.phone ? (
+                    <a className="contact-info-item" href={`tel:${booking.resident.phone}`}>
+                      <i className="bi bi-telephone-fill"></i>
+                      {booking.resident.phone}
+                    </a>
+                  ) : (
+                    <div className="contact-info-item" style={{ color: '#94a3b8' }}>
+                      <i className="bi bi-shield-lock"></i>
+                      Full name, phone number and address are shown after you accept
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Service Details */}
+          {/* Service */}
           <div className="detail-card-provider">
             <h3 className="detail-card-title">
               <i className="bi bi-tools"></i>
               Service Details
             </h3>
             <div className="booking-details-grid">
-              <div className="booking-detail-item">
-                <div className="detail-icon-wrapper detail-icon-service">
-                  <i className={`bi ${booking.service.icon}`}></i>
+              {[
+                [booking.service.categoryIcon || 'bi-tools', 'Service', booking.service.name, 'detail-icon-service'],
+                ['bi-tag-fill', 'Category', booking.service.category, 'detail-icon-service'],
+                ['bi-calendar-event', 'Date', formatBookingDate(booking.date), 'detail-icon-date'],
+                ['bi-clock', 'Time', formatBookingTime(booking.time), 'detail-icon-date'],
+                ['bi-hourglass-split', 'Duration', booking.service.estimatedDuration, 'detail-icon-service'],
+                ['bi-wallet2', 'Payment', `${paymentLabel(booking.payment?.method)}${booking.payment?.status === 'paid' ? ' · Paid' : ''}`, 'detail-icon-price'],
+              ].map(([icon, label, value, iconClass]) => (
+                <div key={label} className="booking-detail-item">
+                  <div className={`detail-icon-wrapper ${iconClass}`}>
+                    <i className={`bi ${icon}`}></i>
+                  </div>
+                  <div className="detail-content">
+                    <div className="detail-label">{label}</div>
+                    <div className="detail-value">{value}</div>
+                  </div>
                 </div>
-                <div className="detail-content">
-                  <div className="detail-label">Service</div>
-                  <div className="detail-value">{booking.service.name}</div>
-                </div>
-              </div>
-
-              <div className="booking-detail-item">
-                <div className="detail-icon-wrapper detail-icon-service">
-                  <i className="bi bi-tag-fill"></i>
-                </div>
-                <div className="detail-content">
-                  <div className="detail-label">Category</div>
-                  <div className="detail-value">{booking.service.category}</div>
-                </div>
-              </div>
-
-              <div className="booking-detail-item">
-                <div className="detail-icon-wrapper detail-icon-date">
-                  <i className="bi bi-calendar-event"></i>
-                </div>
-                <div className="detail-content">
-                  <div className="detail-label">Date</div>
-                  <div className="detail-value">{booking.date}</div>
-                </div>
-              </div>
-
-              <div className="booking-detail-item">
-                <div className="detail-icon-wrapper detail-icon-date">
-                  <i className="bi bi-clock"></i>
-                </div>
-                <div className="detail-content">
-                  <div className="detail-label">Time</div>
-                  <div className="detail-value">{booking.time}</div>
-                </div>
-              </div>
-
-              <div className="booking-detail-item">
-                <div className="detail-icon-wrapper detail-icon-service">
-                  <i className="bi bi-hourglass-split"></i>
-                </div>
-                <div className="detail-content">
-                  <div className="detail-label">Duration</div>
-                  <div className="detail-value">{booking.pricing.duration}</div>
-                </div>
-              </div>
+              ))}
             </div>
           </div>
 
-          {/* Problem Description */}
+          {/* Problem */}
           <div className="detail-card-provider">
             <h3 className="detail-card-title">
               <i className="bi bi-chat-left-text"></i>
               Problem Description
             </h3>
-            <p style={{ 
-              fontSize: '0.9375rem', 
-              color: '#0f172a', 
-              lineHeight: '1.7',
-              margin: 0 
-            }}>
-              {booking.problemDescription}
+            <p style={{ fontSize: '0.9375rem', color: '#0f172a', lineHeight: '1.7', margin: 0, whiteSpace: 'pre-line' }}>
+              {booking.notes}
             </p>
           </div>
 
-          {/* Service Location */}
+          {/* Location */}
           <div className="detail-card-provider">
             <h3 className="detail-card-title">
               <i className="bi bi-geo-alt"></i>
               Service Location
             </h3>
-            <div style={{ 
-              padding: '1.25rem',
-              background: 'linear-gradient(135deg, #f8fafc 0%, #ffffff 100%)',
-              border: '1px solid #f1f5f9',
-              borderRadius: '0.625rem'
-            }}>
-              <div style={{ 
-                fontSize: '1.0625rem', 
-                fontWeight: '700', 
-                color: '#0f172a',
-                marginBottom: '0.5rem',
-                letterSpacing: '-0.01em'
-              }}>
-                {booking.address.full}
+            <div style={{ padding: '1.25rem', background: 'linear-gradient(135deg, #f8fafc 0%, #ffffff 100%)', border: '1px solid #f1f5f9', borderRadius: '0.625rem' }}>
+              <div style={{ fontSize: '1.0625rem', fontWeight: '700', color: '#0f172a', marginBottom: '0.5rem' }}>
+                {booking.address ? `${booking.address}, ${booking.barangay}` : `Barangay ${booking.barangay}`}
               </div>
-              <div style={{ 
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
-                gap: '0.75rem',
-                marginTop: '1rem'
-              }}>
-                <div>
-                  <div style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: '0.25rem' }}>House No.</div>
-                  <div style={{ fontSize: '0.875rem', fontWeight: '600', color: '#0f172a' }}>{booking.address.house}</div>
-                </div>
-                <div>
-                  <div style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: '0.25rem' }}>Street</div>
-                  <div style={{ fontSize: '0.875rem', fontWeight: '600', color: '#0f172a' }}>{booking.address.street}</div>
-                </div>
-                <div>
-                  <div style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: '0.25rem' }}>Barangay</div>
-                  <div style={{ fontSize: '0.875rem', fontWeight: '600', color: '#0f172a' }}>{booking.address.barangay}</div>
-                </div>
-                <div>
-                  <div style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: '0.25rem' }}>City</div>
-                  <div style={{ fontSize: '0.875rem', fontWeight: '600', color: '#0f172a' }}>{booking.address.city}</div>
-                </div>
+              <div style={{ fontSize: '0.875rem', color: '#64748b' }}>
+                Davao City
+                {!booking.address && ' · The street address is shown after you accept.'}
               </div>
-              <button 
-                className="btn-booking-action btn-view-details"
-                style={{ width: '100%', marginTop: '1rem' }}
-                onClick={() => window.open(`https://www.google.com/maps/search/${encodeURIComponent(booking.address.full)}`, '_blank')}
-              >
-                <i className="bi bi-map me-2"></i>
-                Get Directions
-              </button>
+              {mapsQuery && (
+                <button
+                  type="button"
+                  className="btn-booking-action btn-view-details"
+                  style={{ width: '100%', marginTop: '1rem' }}
+                  onClick={() => window.open(`https://www.google.com/maps/search/${encodeURIComponent(mapsQuery)}`, '_blank', 'noopener')}
+                >
+                  <i className="bi bi-map me-2"></i>
+                  Get Directions
+                </button>
+              )}
             </div>
           </div>
 
-          {/* Uploaded Photos */}
-          {booking.images && booking.images.length > 0 && (
+          {booking.images?.length > 0 && (
             <div className="detail-card-provider">
               <h3 className="detail-card-title">
                 <i className="bi bi-images"></i>
                 Uploaded Photos ({booking.images.length})
               </h3>
-              <div style={{ 
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
-                gap: '1rem'
-              }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '1rem' }}>
                 {booking.images.map((image, index) => (
-                  <img 
-                    key={index}
-                    src={image}
-                    alt={`Photo ${index + 1}`}
-                    style={{
-                      width: '100%',
-                      height: '200px',
-                      objectFit: 'cover',
-                      borderRadius: '0.625rem',
-                      border: '2px solid #e2e8f0',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s'
-                    }}
-                    onClick={() => window.open(image, '_blank')}
-                  />
+                  <a key={image.id} href={image.url} target="_blank" rel="noreferrer">
+                    <img
+                      src={image.url}
+                      alt={`Photo ${index + 1}`}
+                      style={{ width: '100%', height: '200px', objectFit: 'cover', borderRadius: '0.625rem', border: '2px solid #e2e8f0' }}
+                    />
+                  </a>
                 ))}
               </div>
             </div>
@@ -330,406 +255,150 @@ const BookingDetailsProvider = () => {
 
         {/* Sidebar */}
         <div className="provider-detail-sidebar sticky-sidebar-provider">
-          {/* Booking Summary */}
           <div className="detail-card-provider">
             <h3 className="detail-card-title">
               <i className="bi bi-clipboard-check"></i>
               Booking Summary
             </h3>
-            
+
             <div style={{ marginBottom: '1.5rem' }}>
-              <div style={{ 
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: '0.75rem'
-              }}>
-                <span style={{ fontSize: '0.8125rem', fontWeight: '600', color: '#64748b' }}>
-                  Booking ID
-                </span>
-                <span style={{ fontSize: '0.875rem', fontWeight: '700', color: '#0f172a' }}>
-                  {booking.id}
-                </span>
-              </div>
-              
-              <div style={{ 
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: '0.75rem'
-              }}>
-                <span style={{ fontSize: '0.8125rem', fontWeight: '600', color: '#64748b' }}>
-                  Status
-                </span>
-                <span className={`booking-status-badge status-${booking.status}`}>
-                  {booking.status.toUpperCase()}
-                </span>
-              </div>
-              
-              <div style={{ 
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: '0.75rem'
-              }}>
-                <span style={{ fontSize: '0.8125rem', fontWeight: '600', color: '#64748b' }}>
-                  Date & Time
-                </span>
-                <span style={{ fontSize: '0.875rem', fontWeight: '700', color: '#0f172a' }}>
-                  {booking.date}<br />{booking.time}
-                </span>
-              </div>
-              
-              <div style={{ 
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center'
-              }}>
-                <span style={{ fontSize: '0.8125rem', fontWeight: '600', color: '#64748b' }}>
-                  Requested
-                </span>
-                <span style={{ fontSize: '0.875rem', fontWeight: '600', color: '#64748b' }}>
-                  {new Date(booking.createdAt).toLocaleDateString()}
-                </span>
-              </div>
+              <Row label="Booking ID">{booking.reference}</Row>
+              <Row label="Status">
+                <span className="booking-status-badge" style={{ color: badge.color, background: badge.bg }}>{badge.label}</span>
+              </Row>
+              <Row label="Date & Time">{formatBookingDate(booking.date)}<br />{formatBookingTime(booking.time)}</Row>
+              <Row label="Requested">{formatDateTime(booking.createdAt)}</Row>
             </div>
 
-            {/* Pricing */}
-            <div style={{
-              padding: '1.25rem',
-              background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.05) 0%, rgba(59, 130, 246, 0.02) 100%)',
-              borderRadius: '0.625rem',
-              border: '1px solid rgba(37, 99, 235, 0.1)',
-              marginBottom: '1.5rem'
-            }}>
+            <div style={{ padding: '1.25rem', background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.05) 0%, rgba(59, 130, 246, 0.02) 100%)', borderRadius: '0.625rem', border: '1px solid rgba(37, 99, 235, 0.1)', marginBottom: '1.5rem' }}>
               <div style={{ marginBottom: '0.75rem' }}>
-                <div style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: '0.375rem' }}>
-                  Platform Suggested
-                </div>
-                <div style={{ fontSize: '1.125rem', fontWeight: '700', color: '#64748b' }}>
-                  ₱{booking.pricing.suggested}
+                <div style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: '0.375rem' }}>Typical Range</div>
+                <div style={{ fontSize: '1rem', fontWeight: '700', color: '#64748b' }}>
+                  {peso(booking.service.minPrice)}–{peso(booking.service.maxPrice)}
                 </div>
               </div>
               <div>
-                <div style={{ fontSize: '0.75rem', color: '#2563eb', marginBottom: '0.375rem' }}>
-                  Your Starting Price
-                </div>
+                <div style={{ fontSize: '0.75rem', color: '#2563eb', marginBottom: '0.375rem' }}>Your Price (locked in)</div>
                 <div style={{ fontSize: '1.75rem', fontWeight: '800', color: '#2563eb', letterSpacing: '-0.03em' }}>
-                  ₱{booking.pricing.provider}
+                  {peso(booking.servicePrice)}
                 </div>
-              </div>
-              <div style={{ 
-                fontSize: '0.75rem',
-                color: '#64748b',
-                marginTop: '0.75rem',
-                paddingTop: '0.75rem',
-                borderTop: '1px solid rgba(37, 99, 235, 0.1)'
-              }}>
-                <i className="bi bi-info-circle me-1"></i>
-                Final price may vary based on actual work
               </div>
             </div>
 
-            {/* Action Buttons */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem' }}>
-              {booking.status === 'pending' && (
-                <>
-                  <button 
-                    className="btn-booking-action btn-accept-booking"
-                    style={{ width: '100%', justifyContent: 'center' }}
-                    onClick={() => setShowAcceptModal(true)}
-                  >
-                    <i className="bi bi-check-circle me-2"></i>
-                    Accept Booking
-                  </button>
-                  <button 
-                    className="btn-booking-action btn-decline-booking"
-                    style={{ width: '100%', justifyContent: 'center' }}
-                    onClick={() => setShowDeclineModal(true)}
-                  >
-                    <i className="bi bi-x-circle me-2"></i>
-                    Decline Booking
-                  </button>
-                </>
+              {can.accept && (
+                <button type="button" className="btn-booking-action btn-accept-booking" style={{ width: '100%', justifyContent: 'center' }} onClick={() => openAction('accept')}>
+                  <i className="bi bi-check-circle me-2"></i>
+                  Accept Booking
+                </button>
               )}
-
-              {booking.status === 'confirmed' && isToday(booking.date) && (
-                <button 
-                  className="btn-booking-action btn-start-service"
-                  style={{ width: '100%', justifyContent: 'center' }}
-                  onClick={() => setShowStartModal(true)}
-                >
+              {can.decline && (
+                <button type="button" className="btn-booking-action btn-decline-booking" style={{ width: '100%', justifyContent: 'center' }} onClick={() => openAction('decline')}>
+                  <i className="bi bi-x-circle me-2"></i>
+                  Decline Booking
+                </button>
+              )}
+              {can.start && (
+                <button type="button" className="btn-booking-action btn-start-service" style={{ width: '100%', justifyContent: 'center' }} onClick={() => openAction('start')}>
                   <i className="bi bi-play-circle me-2"></i>
                   Start Service
                 </button>
               )}
-
-              {booking.status === 'in-progress' && (
-                <button 
+              {today && (
+                <p style={{ fontSize: '0.8125rem', color: '#64748b', margin: 0, textAlign: 'center' }}>
+                  You can start this job on {formatBookingDate(booking.date)}.
+                </p>
+              )}
+              {can.complete && (
+                <button
+                  type="button"
                   className="btn-booking-action btn-accept-booking"
                   style={{ width: '100%', justifyContent: 'center', background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' }}
-                  onClick={() => setShowCompleteModal(true)}
+                  onClick={() => openAction('complete')}
                 >
                   <i className="bi bi-check-circle me-2"></i>
                   Complete Service
                 </button>
               )}
-
-              <button 
-                className="btn-booking-action btn-view-details"
-                style={{ width: '100%', justifyContent: 'center' }}
-                onClick={() => window.open(`tel:${booking.resident.phone}`)}
-              >
-                <i className="bi bi-telephone me-2"></i>
-                Call Resident
-              </button>
-
-              <button 
-                className="btn-booking-action btn-view-details"
-                style={{ width: '100%', justifyContent: 'center', background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' }}
-                onClick={() => alert('Message feature - Frontend only demo')}
-              >
-                <i className="bi bi-chat-dots me-2"></i>
-                Send Message
-              </button>
+              {booking.resident.phone && (
+                <a className="btn-booking-action btn-view-details" style={{ width: '100%', justifyContent: 'center', textDecoration: 'none' }} href={`tel:${booking.resident.phone}`}>
+                  <i className="bi bi-telephone me-2"></i>
+                  Call Resident
+                </a>
+              )}
+              {can.cancel && (
+                <button type="button" className="btn-booking-action btn-decline-booking" style={{ width: '100%', justifyContent: 'center' }} onClick={() => openAction('cancel')}>
+                  <i className="bi bi-x-octagon me-2"></i>
+                  Cancel Booking
+                </button>
+              )}
             </div>
           </div>
 
-          {/* Booking Timeline */}
-          {(booking.status === 'confirmed' || booking.status === 'in-progress' || booking.status === 'completed') && (
-            <div className="detail-card-provider">
-              <h3 className="detail-card-title">
-                <i className="bi bi-clock-history"></i>
-                Timeline
-              </h3>
-              <div className="timeline-container">
-                <div className="timeline-item-provider active">
+          <div className="detail-card-provider">
+            <h3 className="detail-card-title">
+              <i className="bi bi-clock-history"></i>
+              Timeline
+            </h3>
+            <div className="timeline-container">
+              {timeline.map((item) => (
+                <div key={item.key} className={`timeline-item-provider ${item.done ? 'active' : 'pending'}`}>
                   <div className="timeline-dot-provider">
-                    <i className="bi bi-check"></i>
+                    <i className={`bi ${item.done ? 'bi-check' : 'bi-clock'}`}></i>
                   </div>
                   <div className="timeline-content-provider">
-                    <div className="timeline-label-provider">Booking Requested</div>
-                    <div className="timeline-time-provider">
-                      {new Date(booking.createdAt).toLocaleString()}
-                    </div>
+                    <div className="timeline-label-provider">{item.label}</div>
+                    {item.at && <div className="timeline-time-provider">{formatDateTime(item.at)}</div>}
+                    {item.remarks && <div className="timeline-time-provider">“{item.remarks}”</div>}
                   </div>
                 </div>
-
-                {booking.confirmedAt && (
-                  <div className="timeline-item-provider active">
-                    <div className="timeline-dot-provider">
-                      <i className="bi bi-check"></i>
-                    </div>
-                    <div className="timeline-content-provider">
-                      <div className="timeline-label-provider">Booking Confirmed</div>
-                      <div className="timeline-time-provider">
-                        {new Date(booking.confirmedAt).toLocaleString()}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {booking.startedAt && (
-                  <div className="timeline-item-provider active">
-                    <div className="timeline-dot-provider">
-                      <i className="bi bi-check"></i>
-                    </div>
-                    <div className="timeline-content-provider">
-                      <div className="timeline-label-provider">Service Started</div>
-                      <div className="timeline-time-provider">
-                        {new Date(booking.startedAt).toLocaleString()}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {booking.completedAt && (
-                  <div className="timeline-item-provider active">
-                    <div className="timeline-dot-provider">
-                      <i className="bi bi-check"></i>
-                    </div>
-                    <div className="timeline-content-provider">
-                      <div className="timeline-label-provider">Service Completed</div>
-                      <div className="timeline-time-provider">
-                        {new Date(booking.completedAt).toLocaleString()}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {booking.status === 'confirmed' && !booking.startedAt && (
-                  <div className="timeline-item-provider pending">
-                    <div className="timeline-dot-provider">
-                      <i className="bi bi-clock"></i>
-                    </div>
-                    <div className="timeline-content-provider">
-                      <div className="timeline-label-provider">Awaiting Service</div>
-                      <div className="timeline-time-provider">
-                        {booking.date} at {booking.time}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {booking.status === 'in-progress' && (
-                  <div className="timeline-item-provider pending">
-                    <div className="timeline-dot-provider">
-                      <i className="bi bi-hourglass-split"></i>
-                    </div>
-                    <div className="timeline-content-provider">
-                      <div className="timeline-label-provider">In Progress</div>
-                      <div className="timeline-time-provider">Service ongoing</div>
-                    </div>
-                  </div>
-                )}
-              </div>
+              ))}
             </div>
-          )}
+          </div>
         </div>
       </div>
 
-      {/* Accept Modal */}
-      {showAcceptModal && (
-        <div className="modal-overlay-provider" onClick={() => setShowAcceptModal(false)}>
-          <div className="modal-content-provider" onClick={(e) => e.stopPropagation()}>
+      {action && (
+        <div className="modal-overlay-provider" onClick={closeAction}>
+          <div className="modal-content-provider" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
             <div className="modal-header-provider">
-              <h3 className="modal-title-provider">Accept Booking Request</h3>
-              <button className="modal-close-btn" onClick={() => setShowAcceptModal(false)}>
+              <h3 className="modal-title-provider">{ACTIONS[action].title}</h3>
+              <button type="button" className="modal-close-btn" onClick={closeAction} disabled={submitting}>
                 <i className="bi bi-x"></i>
               </button>
             </div>
             <div className="modal-body-provider">
-              <p>
-                Are you sure you want to accept this booking request from <strong>{booking.resident.name}</strong>?
-              </p>
-              <p style={{ marginBottom: 0 }}>
-                <strong>Service:</strong> {booking.service.name}<br />
-                <strong>Date:</strong> {booking.date} at {booking.time}<br />
-                <strong>Price:</strong> ₱{booking.pricing.provider}
-              </p>
-              <div className="modal-success">
-                <i className="bi bi-info-circle"></i>
-                <span>The resident will be notified and the booking will be confirmed.</span>
-              </div>
-            </div>
-            <div className="modal-footer-provider">
-              <button className="btn-modal-secondary" onClick={() => setShowAcceptModal(false)}>
-                Cancel
-              </button>
-              <button className="btn-modal-primary" onClick={handleAccept}>
-                <i className="bi bi-check-circle"></i>
-                Accept Booking
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Decline Modal */}
-      {showDeclineModal && (
-        <div className="modal-overlay-provider" onClick={() => setShowDeclineModal(false)}>
-          <div className="modal-content-provider" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header-provider">
-              <h3 className="modal-title-provider">Decline Booking Request</h3>
-              <button className="modal-close-btn" onClick={() => setShowDeclineModal(false)}>
-                <i className="bi bi-x"></i>
-              </button>
-            </div>
-            <div className="modal-body-provider">
-              <p>Please provide a reason for declining this booking request:</p>
-              <textarea
-                className="form-input-enhanced"
-                value={declineReason}
-                onChange={(e) => setDeclineReason(e.target.value)}
-                placeholder="e.g., Schedule conflict, unavailable materials, etc."
-                rows="4"
-                style={{ width: '100%', marginTop: '0.5rem' }}
-              />
-              <div className="modal-warning">
-                <i className="bi bi-exclamation-triangle"></i>
-                <span>The resident will be notified of your decision.</span>
-              </div>
-            </div>
-            <div className="modal-footer-provider">
-              <button className="btn-modal-secondary" onClick={() => setShowDeclineModal(false)}>
-                Cancel
-              </button>
-              <button className="btn-modal-danger" onClick={handleDecline}>
-                <i className="bi bi-x-circle"></i>
-                Decline Booking
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Start Service Modal */}
-      {showStartModal && (
-        <div className="modal-overlay-provider" onClick={() => setShowStartModal(false)}>
-          <div className="modal-content-provider" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header-provider">
-              <h3 className="modal-title-provider">Start Service</h3>
-              <button className="modal-close-btn" onClick={() => setShowStartModal(false)}>
-                <i className="bi bi-x"></i>
-              </button>
-            </div>
-            <div className="modal-body-provider">
-              <p>
-                Are you ready to start the service for <strong>{booking.resident.name}</strong>?
-              </p>
-              <p style={{ marginBottom: 0 }}>
-                <strong>Service:</strong> {booking.service.name}<br />
-                <strong>Location:</strong> {booking.address.barangay}
-              </p>
-              <div className="modal-success">
-                <i className="bi bi-info-circle"></i>
-                <span>The booking status will change to "In Progress".</span>
-              </div>
-            </div>
-            <div className="modal-footer-provider">
-              <button className="btn-modal-secondary" onClick={() => setShowStartModal(false)}>
-                Cancel
-              </button>
-              <button className="btn-modal-primary" onClick={handleStartService}>
-                <i className="bi bi-play-circle"></i>
-                Start Service
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Complete Service Modal */}
-      {showCompleteModal && (
-        <div className="modal-overlay-provider" onClick={() => setShowCompleteModal(false)}>
-          <div className="modal-content-provider" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header-provider">
-              <h3 className="modal-title-provider">Complete Service</h3>
-              <button className="modal-close-btn" onClick={() => setShowCompleteModal(false)}>
-                <i className="bi bi-x"></i>
-              </button>
-            </div>
-            <div className="modal-body-provider">
-              <p>
-                Mark this service as completed?
-              </p>
-              <p style={{ marginBottom: 0 }}>
-                <strong>Service:</strong> {booking.service.name}<br />
+              <p style={{ marginBottom: ACTIONS[action].reason ? '0.5rem' : 0 }}>
                 <strong>Resident:</strong> {booking.resident.name}<br />
-                <strong>Amount:</strong> ₱{booking.pricing.provider}
+                <strong>Service:</strong> {booking.service.name}<br />
+                <strong>Date:</strong> {formatBookingDate(booking.date)} at {formatBookingTime(booking.time)}<br />
+                <strong>Price:</strong> {peso(booking.servicePrice)}
               </p>
-              <div className="modal-success">
-                <i className="bi bi-check-circle"></i>
-                <span>The booking will be moved to completed jobs.</span>
+              {ACTIONS[action].reason && (
+                <textarea
+                  className="form-input-enhanced"
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  placeholder={ACTIONS[action].reason}
+                  rows="4"
+                  maxLength={500}
+                  aria-label="Reason"
+                  style={{ width: '100%', marginTop: '0.5rem' }}
+                />
+              )}
+              <div className={ACTIONS[action].warning ? 'modal-warning' : 'modal-success'}>
+                <i className={`bi ${ACTIONS[action].warning ? 'bi-exclamation-triangle' : 'bi-info-circle'}`}></i>
+                <span>{ACTIONS[action].note ?? 'The resident will see your reason on their booking.'}</span>
               </div>
+              {actionError && <p style={{ color: '#dc2626', margin: '0.75rem 0 0' }}>{actionError}</p>}
             </div>
             <div className="modal-footer-provider">
-              <button className="btn-modal-secondary" onClick={() => setShowCompleteModal(false)}>
-                Cancel
+              <button type="button" className="btn-modal-secondary" onClick={closeAction} disabled={submitting}>
+                Back
               </button>
-              <button className="btn-modal-primary" onClick={handleCompleteService}>
-                <i className="bi bi-check-circle"></i>
-                Complete Service
+              <button type="button" className={ACTIONS[action].style} onClick={runAction} disabled={submitting}>
+                <i className={`bi ${ACTIONS[action].icon}`}></i>
+                {submitting ? 'Saving…' : ACTIONS[action].button}
               </button>
             </div>
           </div>
