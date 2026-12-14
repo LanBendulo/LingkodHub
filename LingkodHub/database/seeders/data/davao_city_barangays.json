@@ -1,0 +1,662 @@
+[
+  {
+    "name": "1-A (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "2-A (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "3-A (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "4-A (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "5-A (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "6-A (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "7-A (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "8-A (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "9-A (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "10-A (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "11-B (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "12-B (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "13-B (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "14-B (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "15-B (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "16-B (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "17-B (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "18-B (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "19-B (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "20-B (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "21-C (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "22-C (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "23-C (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "24-C (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "25-C (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "26-C (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "27-C (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "28-C (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "29-C (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "30-C (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "31-D (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "32-D (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "33-D (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "34-D (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "35-D (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "36-D (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "37-D (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "38-D (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "39-D (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "40-D (Poblacion)",
+    "district": "Poblacion District"
+  },
+  {
+    "name": "Agdao Proper",
+    "district": "Agdao District"
+  },
+  {
+    "name": "Angalan",
+    "district": "Agdao District"
+  },
+  {
+    "name": "Biao Escuela",
+    "district": "Agdao District"
+  },
+  {
+    "name": "Biao Guianga",
+    "district": "Agdao District"
+  },
+  {
+    "name": "Biao Joaquin",
+    "district": "Agdao District"
+  },
+  {
+    "name": "Bucana",
+    "district": "Agdao District"
+  },
+  {
+    "name": "Catalunan Grande",
+    "district": "Agdao District"
+  },
+  {
+    "name": "Catalunan Pequeño",
+    "district": "Agdao District"
+  },
+  {
+    "name": "Lubogan",
+    "district": "Agdao District"
+  },
+  {
+    "name": "Magtuod",
+    "district": "Agdao District"
+  },
+  {
+    "name": "Mandug",
+    "district": "Agdao District"
+  },
+  {
+    "name": "Matina Aplaya",
+    "district": "Agdao District"
+  },
+  {
+    "name": "Matina Biao",
+    "district": "Agdao District"
+  },
+  {
+    "name": "Matina Crossing",
+    "district": "Agdao District"
+  },
+  {
+    "name": "Matina Pangi",
+    "district": "Agdao District"
+  },
+  {
+    "name": "Pampanga",
+    "district": "Agdao District"
+  },
+  {
+    "name": "Pangyan",
+    "district": "Agdao District"
+  },
+  {
+    "name": "Tigatto",
+    "district": "Agdao District"
+  },
+  {
+    "name": "Wilfredo Aquino",
+    "district": "Agdao District"
+  },
+  {
+    "name": "Buhangin Proper",
+    "district": "Buhangin District"
+  },
+  {
+    "name": "Cabantian",
+    "district": "Buhangin District"
+  },
+  {
+    "name": "Indangan",
+    "district": "Buhangin District"
+  },
+  {
+    "name": "Lizada",
+    "district": "Buhangin District"
+  },
+  {
+    "name": "Ma-a",
+    "district": "Buhangin District"
+  },
+  {
+    "name": "Sasa",
+    "district": "Buhangin District"
+  },
+  {
+    "name": "Bunawan Proper",
+    "district": "Bunawan District"
+  },
+  {
+    "name": "Lasang",
+    "district": "Bunawan District"
+  },
+  {
+    "name": "Magsaysay",
+    "district": "Bunawan District"
+  },
+  {
+    "name": "Panacan",
+    "district": "Bunawan District"
+  },
+  {
+    "name": "San Antonio",
+    "district": "Bunawan District"
+  },
+  {
+    "name": "Alejandra Navarro (Lasang)",
+    "district": "Calinan District"
+  },
+  {
+    "name": "Baguio",
+    "district": "Calinan District"
+  },
+  {
+    "name": "Calinan Proper",
+    "district": "Calinan District"
+  },
+  {
+    "name": "Camansi",
+    "district": "Calinan District"
+  },
+  {
+    "name": "Camamian",
+    "district": "Calinan District"
+  },
+  {
+    "name": "Dacudao",
+    "district": "Calinan District"
+  },
+  {
+    "name": "Dalag",
+    "district": "Calinan District"
+  },
+  {
+    "name": "Daliao",
+    "district": "Calinan District"
+  },
+  {
+    "name": "Dominga",
+    "district": "Calinan District"
+  },
+  {
+    "name": "Gumalang",
+    "district": "Calinan District"
+  },
+  {
+    "name": "Gumitan",
+    "district": "Calinan District"
+  },
+  {
+    "name": "Lacson",
+    "district": "Calinan District"
+  },
+  {
+    "name": "Lamanan",
+    "district": "Calinan District"
+  },
+  {
+    "name": "Malagos",
+    "district": "Calinan District"
+  },
+  {
+    "name": "Malamba",
+    "district": "Calinan District"
+  },
+  {
+    "name": "Pawa",
+    "district": "Calinan District"
+  },
+  {
+    "name": "Sirib",
+    "district": "Calinan District"
+  },
+  {
+    "name": "Subasta",
+    "district": "Calinan District"
+  },
+  {
+    "name": "Sumimao",
+    "district": "Calinan District"
+  },
+  {
+    "name": "Tamayong",
+    "district": "Calinan District"
+  },
+  {
+    "name": "Tamugan",
+    "district": "Calinan District"
+  },
+  {
+    "name": "Tawan-Tawan",
+    "district": "Calinan District"
+  },
+  {
+    "name": "Tibuloy",
+    "district": "Calinan District"
+  },
+  {
+    "name": "Tungkalan",
+    "district": "Calinan District"
+  },
+  {
+    "name": "Baganihan",
+    "district": "Marilog District"
+  },
+  {
+    "name": "Baracatan",
+    "district": "Marilog District"
+  },
+  {
+    "name": "Bululuyan",
+    "district": "Marilog District"
+  },
+  {
+    "name": "Datu Salumay",
+    "district": "Marilog District"
+  },
+  {
+    "name": "Magsaysay (Marilog)",
+    "district": "Marilog District"
+  },
+  {
+    "name": "Marilog Proper",
+    "district": "Marilog District"
+  },
+  {
+    "name": "Saloy",
+    "district": "Marilog District"
+  },
+  {
+    "name": "Santo Niño",
+    "district": "Marilog District"
+  },
+  {
+    "name": "Suawan",
+    "district": "Marilog District"
+  },
+  {
+    "name": "Tapak",
+    "district": "Marilog District"
+  },
+  {
+    "name": "Tugbok",
+    "district": "Marilog District"
+  },
+  {
+    "name": "Astorga",
+    "district": "Paquibato District"
+  },
+  {
+    "name": "Colosas",
+    "district": "Paquibato District"
+  },
+  {
+    "name": "Fatima (Benowang)",
+    "district": "Paquibato District"
+  },
+  {
+    "name": "Gatungan",
+    "district": "Paquibato District"
+  },
+  {
+    "name": "La Filipina",
+    "district": "Paquibato District"
+  },
+  {
+    "name": "Mabuhay",
+    "district": "Paquibato District"
+  },
+  {
+    "name": "Malabog",
+    "district": "Paquibato District"
+  },
+  {
+    "name": "Marapangi",
+    "district": "Paquibato District"
+  },
+  {
+    "name": "Paquibato Proper",
+    "district": "Paquibato District"
+  },
+  {
+    "name": "Paradise Embak",
+    "district": "Paquibato District"
+  },
+  {
+    "name": "Rafael Castillo",
+    "district": "Paquibato District"
+  },
+  {
+    "name": "Salapawan",
+    "district": "Paquibato District"
+  },
+  {
+    "name": "Santo Niño (Paquibato)",
+    "district": "Paquibato District"
+  },
+  {
+    "name": "Sibulan",
+    "district": "Paquibato District"
+  },
+  {
+    "name": "Tacunan",
+    "district": "Paquibato District"
+  },
+  {
+    "name": "Talagutong",
+    "district": "Paquibato District"
+  },
+  {
+    "name": "Taling",
+    "district": "Paquibato District"
+  },
+  {
+    "name": "Tambobong",
+    "district": "Paquibato District"
+  },
+  {
+    "name": "Tatay",
+    "district": "Paquibato District"
+  },
+  {
+    "name": "Acacia",
+    "district": "Talomo District"
+  },
+  {
+    "name": "Alambre",
+    "district": "Talomo District"
+  },
+  {
+    "name": "Alejandra Navarro",
+    "district": "Talomo District"
+  },
+  {
+    "name": "Baliok",
+    "district": "Talomo District"
+  },
+  {
+    "name": "Bangkas Heights",
+    "district": "Talomo District"
+  },
+  {
+    "name": "Bato",
+    "district": "Talomo District"
+  },
+  {
+    "name": "Bayanihan",
+    "district": "Talomo District"
+  },
+  {
+    "name": "Comunal",
+    "district": "Talomo District"
+  },
+  {
+    "name": "Crossing Bayabas",
+    "district": "Talomo District"
+  },
+  {
+    "name": "Dumoy",
+    "district": "Talomo District"
+  },
+  {
+    "name": "Inayangan",
+    "district": "Talomo District"
+  },
+  {
+    "name": "Kilate",
+    "district": "Talomo District"
+  },
+  {
+    "name": "Laging Handa",
+    "district": "Talomo District"
+  },
+  {
+    "name": "Leon Garcia Sr.",
+    "district": "Talomo District"
+  },
+  {
+    "name": "Mudiang",
+    "district": "Talomo District"
+  },
+  {
+    "name": "New Valencia",
+    "district": "Talomo District"
+  },
+  {
+    "name": "Shrine Hills",
+    "district": "Talomo District"
+  },
+  {
+    "name": "Talomo Proper",
+    "district": "Talomo District"
+  },
+  {
+    "name": "Talandang",
+    "district": "Talomo District"
+  },
+  {
+    "name": "Tibungco",
+    "district": "Talomo District"
+  },
+  {
+    "name": "Ubalde",
+    "district": "Talomo District"
+  },
+  {
+    "name": "Ulas",
+    "district": "Talomo District"
+  },
+  {
+    "name": "Vicente Hizon Sr.",
+    "district": "Talomo District"
+  },
+  {
+    "name": "Waan",
+    "district": "Talomo District"
+  },
+  {
+    "name": "Bato (Toril)",
+    "district": "Toril District"
+  },
+  {
+    "name": "Bayabas",
+    "district": "Toril District"
+  },
+  {
+    "name": "Carmen",
+    "district": "Toril District"
+  },
+  {
+    "name": "Eden",
+    "district": "Toril District"
+  },
+  {
+    "name": "Los Amigos",
+    "district": "Toril District"
+  },
+  {
+    "name": "Manuel Guianga",
+    "district": "Toril District"
+  },
+  {
+    "name": "Toril Proper",
+    "district": "Toril District"
+  },
+  {
+    "name": "Tungakalan",
+    "district": "Toril District"
+  },
+  {
+    "name": "Acacia (Tugbok)",
+    "district": "Tugbok District"
+  },
+  {
+    "name": "Bantol",
+    "district": "Tugbok District"
+  },
+  {
+    "name": "Baracatan (Tugbok)",
+    "district": "Tugbok District"
+  },
+  {
+    "name": "Daliaon Plantation",
+    "district": "Tugbok District"
+  },
+  {
+    "name": "Pampanga (Tugbok)",
+    "district": "Tugbok District"
+  },
+  {
+    "name": "San Isidro (Tugbok)",
+    "district": "Tugbok District"
+  },
+  {
+    "name": "Santo Niño (Tugbok)",
+    "district": "Tugbok District"
+  },
+  {
+    "name": "Tugbok Proper",
+    "district": "Tugbok District"
+  },
+  {
+    "name": "Wangan",
+    "district": "Tugbok District"
+  }
+]

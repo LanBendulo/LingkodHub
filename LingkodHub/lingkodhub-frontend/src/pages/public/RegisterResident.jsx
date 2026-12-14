@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { getErrorMessage } from '../../api/client';
 import PublicLayout from '../../layouts/PublicLayout';
 import { 
   sortedBarangays, 
@@ -10,8 +11,22 @@ import {
 } from '../../data/davaoCityBarangays';
 import './RegisterResident.css';
 
+// Server field name -> form field name, and the step that field is on.
+const SERVER_FIELDS = {
+  first_name: ['firstName', 1],
+  last_name: ['lastName', 1],
+  email: ['email', 1],
+  phone: ['phone', 1],
+  password: ['password', 1],
+  house_no: ['houseNo', 2],
+  street: ['street', 2],
+  barangay: ['barangay', 2],
+  postal_code: ['barangay', 2],
+  profile_photo: ['profilePhoto', 3],
+};
+
 const RegisterResident = () => {
-  const { register } = useAuth();
+  const { registerResident } = useAuth();
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(1);
   const [showPassword, setShowPassword] = useState(false);
@@ -201,26 +216,47 @@ const RegisterResident = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    // Only the final step creates the account (e.g. Enter on an earlier step does not).
+    if (currentStep !== 3) return;
     setLoading(true);
-    
-    // Simulate API call
-    setTimeout(async () => {
-      try {
-        await register({
-          name: `${formData.firstName} ${formData.lastName}`,
-          email: formData.email,
-          phone: formData.phone,
-          address: `${formData.houseNo} ${formData.street}, ${formData.barangay}, ${formData.city}, ${formData.province} ${formData.postalCode}`,
-          barangay: formData.barangay,
-          role: 'resident',
-        });
-        setShowSuccess(true);
-      } catch (err) {
-        setErrors({ submit: 'Registration failed. Please try again.' });
-      } finally {
-        setLoading(false);
+    setErrors({});
+
+    try {
+      await registerResident({
+        first_name: formData.firstName.trim(),
+        last_name: formData.lastName.trim(),
+        email: formData.email.trim(),
+        phone: formData.phone,
+        password: formData.password,
+        password_confirmation: formData.confirmPassword,
+        house_no: formData.houseNo.trim(),
+        street: formData.street.trim(),
+        barangay: formData.barangay,
+        postal_code: formData.postalCode,
+        profile_photo: formData.profilePhoto,
+      });
+      setShowSuccess(true);
+    } catch (err) {
+      const serverErrors = err.response?.status === 422 ? err.response.data.errors || {} : {};
+      const fieldErrors = {};
+      let firstStep = null;
+      Object.entries(serverErrors).forEach(([field, messages]) => {
+        const [formField, step] = SERVER_FIELDS[field] || [];
+        if (!formField) return;
+        fieldErrors[formField] = fieldErrors[formField] || messages[0];
+        firstStep = firstStep === null ? step : Math.min(firstStep, step);
+      });
+
+      if (firstStep !== null) {
+        // Go back to the step with the problem so the field error is visible.
+        setErrors(fieldErrors);
+        setCurrentStep(firstStep);
+      } else {
+        setErrors({ submit: getErrorMessage(err, 'Registration failed. Please try again.') });
       }
-    }, 1500);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const isStep1Valid = () => {
@@ -665,7 +701,10 @@ const RegisterResident = () => {
               )}
               
               {currentStep < 3 ? (
+                // Distinct keys stop React from reusing this button as the submit button,
+                // which would make the "Continue" click on step 2 submit the form.
                 <button
+                  key="next"
                   type="button"
                   className="btn btn-next"
                   onClick={handleNext}
@@ -675,6 +714,7 @@ const RegisterResident = () => {
                 </button>
               ) : (
                 <button
+                  key="submit"
                   type="submit"
                   className="btn btn-submit"
                   disabled={loading}

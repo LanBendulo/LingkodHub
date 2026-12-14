@@ -556,41 +556,52 @@
 </g>
 <g id="node10" class="node">
 <title>service_categories</title>
-<polygon fill="none" stroke="#444444" points="1187.41,-1439.83 1187.41,-1567.83 1328.2,-1567.83 1328.2,-1439.83 1187.41,-1439.83"/>
-<polygon fill="#cfe2f3" stroke="none" points="1188.41,-1548.83 1188.41,-1566.83 1327.2,-1566.83 1327.2,-1548.83 1188.41,-1548.83"/>
+<polygon fill="none" stroke="#444444" points="1175.76,-1403.83 1175.76,-1567.83 1339.84,-1567.83 1339.84,-1403.83 1175.76,-1403.83"/>
+<polygon fill="#cfe2f3" stroke="none" points="1176.76,-1548.83 1176.76,-1566.83 1338.84,-1566.83 1338.84,-1548.83 1176.76,-1548.83"/>
 <text xml:space="preserve" text-anchor="start" x="1205.46" y="-1555.83" font-family="DejaVu Sans" font-weight="bold" font-size="10.00">service_categories</text>
-<polygon fill="white" stroke="none" points="1188.41,-1530.83 1188.41,-1548.83 1206.47,-1548.83 1206.47,-1530.83 1188.41,-1530.83"/>
-<text xml:space="preserve" text-anchor="start" x="1191.41" y="-1538.43" font-family="DejaVu Sans" font-weight="bold" font-size="8.00">PK</text>
-<polygon fill="white" stroke="none" points="1206.47,-1530.83 1206.47,-1548.83 1269.1,-1548.83 1269.1,-1530.83 1206.47,-1530.83"/>
-<text xml:space="preserve" text-anchor="start" x="1209.47" y="-1535.83" font-family="DejaVu Sans" font-size="10.00">id</text>
-<polygon fill="white" stroke="none" points="1269.1,-1530.83 1269.1,-1548.83 1327.2,-1548.83 1327.2,-1530.83 1269.1,-1530.83"/>
-<text xml:space="preserve" text-anchor="start" x="1272.1" y="-1536.63" font-family="DejaVu Sans" font-size="8.00" fill="#555555">bigserial</text>
-<polygon fill="#fff2cc" stroke="none" points="1188.41,-1512.83 1188.41,-1530.83 1206.47,-1530.83 1206.47,-1512.83 1188.41,-1512.83"/>
-<text xml:space="preserve" text-anchor="start" x="1191.41" y="-1518.63" font-family="DejaVu Sans" font-size="8.00">UK</text>
-<polygon fill="#fff2cc" stroke="none" points="1206.47,-1512.83 1206.47,-1530.83 1269.1,-1530.83 1269.1,-1512.83 1206.47,-1512.83"/>
-<text xml:space="preserve" text-anchor="start" x="1209.47" y="-1517.83" font-family="DejaVu Sans" font-size="10.00">name</text>
-<polygon fill="#fff2cc" stroke="none" points="1269.1,-1512.83 1269.1,-1530.83 1327.2,-1530.83 1327.2,-1512.83 1269.1,-1512.83"/>
-<text xml:space="preserve" text-anchor="start" x="1272.1" y="-1518.63" font-family="DejaVu Sans" font-size="8.00" fill="#555555">varchar(100)</text>
-<polygon fill="white" stroke="none" points="1188.41,-1494.83 1188.41,-1512.83 1206.47,-1512.83 1206.47,-1494.83 1188.41,-1494.83"/>
-<polygon fill="white" stroke="none" points="1206.47,-1494.83 1206.47,-1512.83 1269.1,-1512.83 1269.1,-1494.83 1206.47,-1494.83"/>
-<text xml:space="preserve" text-anchor="start" x="1209.47" y="-1499.83" font-family="DejaVu Sans" font-size="10.00">icon</text>
-<polygon fill="white" stroke="none" points="1269.1,-1494.83 1269.1,-1512.83 1327.2,-1512.83 1327.2,-1494.83 1269.1,-1494.83"/>
-<text xml:space="preserve" text-anchor="start" x="1272.1" y="-1500.63" font-family="DejaVu Sans" font-size="8.00" fill="#555555">varchar(100)</text>
-<polygon fill="white" stroke="none" points="1188.41,-1476.83 1188.41,-1494.83 1206.47,-1494.83 1206.47,-1476.83 1188.41,-1476.83"/>
-<polygon fill="white" stroke="none" points="1206.47,-1476.83 1206.47,-1494.83 1269.1,-1494.83 1269.1,-1476.83 1206.47,-1476.83"/>
-<text xml:space="preserve" text-anchor="start" x="1209.47" y="-1481.83" font-family="DejaVu Sans" font-size="10.00">description</text>
-<polygon fill="white" stroke="none" points="1269.1,-1476.83 1269.1,-1494.83 1327.2,-1494.83 1327.2,-1476.83 1269.1,-1476.83"/>
-<text xml:space="preserve" text-anchor="start" x="1272.1" y="-1482.63" font-family="DejaVu Sans" font-size="8.00" fill="#555555">text NULL</text>
-<polygon fill="white" stroke="none" points="1188.41,-1458.83 1188.41,-1476.83 1206.47,-1476.83 1206.47,-1458.83 1188.41,-1458.83"/>
-<polygon fill="white" stroke="none" points="1206.47,-1458.83 1206.47,-1476.83 1269.1,-1476.83 1269.1,-1458.83 1206.47,-1458.83"/>
-<text xml:space="preserve" text-anchor="start" x="1209.47" y="-1463.83" font-family="DejaVu Sans" font-size="10.00">created_at</text>
-<polygon fill="white" stroke="none" points="1269.1,-1458.83 1269.1,-1476.83 1327.2,-1476.83 1327.2,-1458.83 1269.1,-1458.83"/>
-<text xml:space="preserve" text-anchor="start" x="1272.1" y="-1464.63" font-family="DejaVu Sans" font-size="8.00" fill="#555555">timestamp</text>
-<polygon fill="white" stroke="none" points="1188.41,-1440.83 1188.41,-1458.83 1206.47,-1458.83 1206.47,-1440.83 1188.41,-1440.83"/>
-<polygon fill="white" stroke="none" points="1206.47,-1440.83 1206.47,-1458.83 1269.1,-1458.83 1269.1,-1440.83 1206.47,-1440.83"/>
-<text xml:space="preserve" text-anchor="start" x="1209.47" y="-1445.83" font-family="DejaVu Sans" font-size="10.00">updated_at</text>
-<polygon fill="white" stroke="none" points="1269.1,-1440.83 1269.1,-1458.83 1327.2,-1458.83 1327.2,-1440.83 1269.1,-1440.83"/>
-<text xml:space="preserve" text-anchor="start" x="1272.1" y="-1446.63" font-family="DejaVu Sans" font-size="8.00" fill="#555555">timestamp</text>
+<polygon fill="white" stroke="none" points="1176.76,-1530.83 1176.76,-1548.83 1194.82,-1548.83 1194.82,-1530.83 1176.76,-1530.83"/>
+<text xml:space="preserve" text-anchor="start" x="1179.76" y="-1538.43" font-family="DejaVu Sans" font-weight="bold" font-size="8.00">PK</text>
+<polygon fill="white" stroke="none" points="1194.82,-1530.83 1194.82,-1548.83 1257.45,-1548.83 1257.45,-1530.83 1194.82,-1530.83"/>
+<text xml:space="preserve" text-anchor="start" x="1197.82" y="-1535.83" font-family="DejaVu Sans" font-size="10.00">id</text>
+<polygon fill="white" stroke="none" points="1257.45,-1530.83 1257.45,-1548.83 1338.84,-1548.83 1338.84,-1530.83 1257.45,-1530.83"/>
+<text xml:space="preserve" text-anchor="start" x="1260.45" y="-1536.63" font-family="DejaVu Sans" font-size="8.00" fill="#555555">bigserial</text>
+<polygon fill="#d9ead3" stroke="none" points="1176.76,-1512.83 1176.76,-1530.83 1194.82,-1530.83 1194.82,-1512.83 1176.76,-1512.83"/>
+<text xml:space="preserve" text-anchor="start" x="1179.76" y="-1518.63" font-family="DejaVu Sans" font-size="8.00">UK</text>
+<polygon fill="#d9ead3" stroke="none" points="1194.82,-1512.83 1194.82,-1530.83 1257.45,-1530.83 1257.45,-1512.83 1194.82,-1512.83"/>
+<text xml:space="preserve" text-anchor="start" x="1197.82" y="-1517.83" font-family="DejaVu Sans" font-size="10.00">slug</text>
+<polygon fill="#d9ead3" stroke="none" points="1257.45,-1512.83 1257.45,-1530.83 1338.84,-1530.83 1338.84,-1512.83 1257.45,-1512.83"/>
+<text xml:space="preserve" text-anchor="start" x="1260.45" y="-1518.63" font-family="DejaVu Sans" font-size="8.00" fill="#555555">varchar(100) NULL</text>
+<polygon fill="#fff2cc" stroke="none" points="1176.76,-1494.83 1176.76,-1512.83 1194.82,-1512.83 1194.82,-1494.83 1176.76,-1494.83"/>
+<text xml:space="preserve" text-anchor="start" x="1179.76" y="-1500.63" font-family="DejaVu Sans" font-size="8.00">UK</text>
+<polygon fill="#fff2cc" stroke="none" points="1194.82,-1494.83 1194.82,-1512.83 1257.45,-1512.83 1257.45,-1494.83 1194.82,-1494.83"/>
+<text xml:space="preserve" text-anchor="start" x="1197.82" y="-1499.83" font-family="DejaVu Sans" font-size="10.00">name</text>
+<polygon fill="#fff2cc" stroke="none" points="1257.45,-1494.83 1257.45,-1512.83 1338.84,-1512.83 1338.84,-1494.83 1257.45,-1494.83"/>
+<text xml:space="preserve" text-anchor="start" x="1260.45" y="-1500.63" font-family="DejaVu Sans" font-size="8.00" fill="#555555">varchar(100)</text>
+<polygon fill="white" stroke="none" points="1176.76,-1476.83 1176.76,-1494.83 1194.82,-1494.83 1194.82,-1476.83 1176.76,-1476.83"/>
+<polygon fill="white" stroke="none" points="1194.82,-1476.83 1194.82,-1494.83 1257.45,-1494.83 1257.45,-1476.83 1194.82,-1476.83"/>
+<text xml:space="preserve" text-anchor="start" x="1197.82" y="-1481.83" font-family="DejaVu Sans" font-size="10.00">icon</text>
+<polygon fill="white" stroke="none" points="1257.45,-1476.83 1257.45,-1494.83 1338.84,-1494.83 1338.84,-1476.83 1257.45,-1476.83"/>
+<text xml:space="preserve" text-anchor="start" x="1260.45" y="-1482.63" font-family="DejaVu Sans" font-size="8.00" fill="#555555">varchar(100)</text>
+<polygon fill="#d9ead3" stroke="none" points="1176.76,-1458.83 1176.76,-1476.83 1194.82,-1476.83 1194.82,-1458.83 1176.76,-1458.83"/>
+<polygon fill="#d9ead3" stroke="none" points="1194.82,-1458.83 1194.82,-1476.83 1257.45,-1476.83 1257.45,-1458.83 1194.82,-1458.83"/>
+<text xml:space="preserve" text-anchor="start" x="1197.82" y="-1463.83" font-family="DejaVu Sans" font-size="10.00">color</text>
+<polygon fill="#d9ead3" stroke="none" points="1257.45,-1458.83 1257.45,-1476.83 1338.84,-1476.83 1338.84,-1458.83 1257.45,-1458.83"/>
+<text xml:space="preserve" text-anchor="start" x="1260.45" y="-1464.63" font-family="DejaVu Sans" font-size="8.00" fill="#555555">varchar(7) NULL</text>
+<polygon fill="white" stroke="none" points="1176.76,-1440.83 1176.76,-1458.83 1194.82,-1458.83 1194.82,-1440.83 1176.76,-1440.83"/>
+<polygon fill="white" stroke="none" points="1194.82,-1440.83 1194.82,-1458.83 1257.45,-1458.83 1257.45,-1440.83 1194.82,-1440.83"/>
+<text xml:space="preserve" text-anchor="start" x="1197.82" y="-1445.83" font-family="DejaVu Sans" font-size="10.00">description</text>
+<polygon fill="white" stroke="none" points="1257.45,-1440.83 1257.45,-1458.83 1338.84,-1458.83 1338.84,-1440.83 1257.45,-1440.83"/>
+<text xml:space="preserve" text-anchor="start" x="1260.45" y="-1446.63" font-family="DejaVu Sans" font-size="8.00" fill="#555555">text NULL</text>
+<polygon fill="white" stroke="none" points="1176.76,-1422.83 1176.76,-1440.83 1194.82,-1440.83 1194.82,-1422.83 1176.76,-1422.83"/>
+<polygon fill="white" stroke="none" points="1194.82,-1422.83 1194.82,-1440.83 1257.45,-1440.83 1257.45,-1422.83 1194.82,-1422.83"/>
+<text xml:space="preserve" text-anchor="start" x="1197.82" y="-1427.83" font-family="DejaVu Sans" font-size="10.00">created_at</text>
+<polygon fill="white" stroke="none" points="1257.45,-1422.83 1257.45,-1440.83 1338.84,-1440.83 1338.84,-1422.83 1257.45,-1422.83"/>
+<text xml:space="preserve" text-anchor="start" x="1260.45" y="-1428.63" font-family="DejaVu Sans" font-size="8.00" fill="#555555">timestamp</text>
+<polygon fill="white" stroke="none" points="1176.76,-1404.83 1176.76,-1422.83 1194.82,-1422.83 1194.82,-1404.83 1176.76,-1404.83"/>
+<polygon fill="white" stroke="none" points="1194.82,-1404.83 1194.82,-1422.83 1257.45,-1422.83 1257.45,-1404.83 1194.82,-1404.83"/>
+<text xml:space="preserve" text-anchor="start" x="1197.82" y="-1409.83" font-family="DejaVu Sans" font-size="10.00">updated_at</text>
+<polygon fill="white" stroke="none" points="1257.45,-1404.83 1257.45,-1422.83 1338.84,-1422.83 1338.84,-1404.83 1257.45,-1404.83"/>
+<text xml:space="preserve" text-anchor="start" x="1260.45" y="-1410.63" font-family="DejaVu Sans" font-size="8.00" fill="#555555">timestamp</text>
 </g>
 <g id="node11" class="node">
 <title>services</title>
@@ -657,13 +668,13 @@
 </g>
 <g id="edge11" class="edge">
 <title>services:e&#45;&gt;service_categories:w</title>
-<path fill="none" stroke="#555555" d="M1077.77,-1539.83C1118.63,-1539.83 1135.46,-1539.83 1179.48,-1539.83"/>
+<path fill="none" stroke="#555555" d="M1077.83,-1539.83C1113.68,-1539.83 1129.08,-1539.83 1168.17,-1539.83"/>
 <polygon fill="#555555" stroke="#555555" points="1070.33,-1539.83 1062.33,-1536.23 1066,-1539.83 1062.66,-1539.83 1062.66,-1539.83 1062.66,-1539.83 1066,-1539.83 1062.33,-1543.43 1070.33,-1539.83"/>
 <ellipse fill="none" stroke="#555555" cx="1075.25" cy="-1539.83" rx="3.2" ry="3.2"/>
-<polygon fill="#555555" stroke="#555555" points="1186.61,-1535.83 1186.61,-1543.83 1185.01,-1543.83 1185.01,-1535.83 1186.61,-1535.83"/>
-<polyline fill="none" stroke="#555555" points="1187.41,-1539.83 1183.41,-1539.83"/>
-<polygon fill="#555555" stroke="#555555" points="1182.61,-1535.83 1182.61,-1543.83 1181.01,-1543.83 1181.01,-1535.83 1182.61,-1535.83"/>
-<polyline fill="none" stroke="#555555" points="1183.41,-1539.83 1179.41,-1539.83"/>
+<polygon fill="#555555" stroke="#555555" points="1174.96,-1535.83 1174.96,-1543.83 1173.36,-1543.83 1173.36,-1535.83 1174.96,-1535.83"/>
+<polyline fill="none" stroke="#555555" points="1175.76,-1539.83 1171.76,-1539.83"/>
+<polygon fill="#555555" stroke="#555555" points="1170.96,-1535.83 1170.96,-1543.83 1169.36,-1543.83 1169.36,-1535.83 1170.96,-1535.83"/>
+<polyline fill="none" stroke="#555555" points="1171.76,-1539.83 1167.76,-1539.83"/>
 </g>
 <g id="node12" class="node">
 <title>provider_services</title>

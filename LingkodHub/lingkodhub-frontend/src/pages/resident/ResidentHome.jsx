@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import MarketplaceLayout from '../../layouts/MarketplaceLayout';
 import ProviderCard from '../../components/marketplace/ProviderCard';
-import { serviceCategories } from '../../data/servicesData';
+import { useServiceCategories } from '../../hooks/useServiceCategories';
 import { mockBookings, mockProviders } from '../../data/mockData';
 import { useAuth } from '../../context/AuthContext';
 import './ResidentHome.css';
@@ -11,6 +11,7 @@ const ResidentHome = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
+  const { categories, loading: categoriesLoading, error: categoriesError } = useServiceCategories();
   
   const upcomingBooking = mockBookings.find(b => b.status === 'confirmed');
   
@@ -125,11 +126,23 @@ const ResidentHome = () => {
                 View all services <i className="bi bi-arrow-right"></i>
               </Link>
             </div>
+            {categoriesLoading && (
+              <div className="text-center text-muted py-4">
+                <span className="spinner-border spinner-border-sm me-2"></span>
+                Loading services...
+              </div>
+            )}
+            {categoriesError && (
+              <div className="alert alert-warning" role="alert">
+                <i className="bi bi-exclamation-triangle me-2"></i>
+                {categoriesError}
+              </div>
+            )}
             <div className="service-cards-grid">
-              {serviceCategories.map((category) => (
+              {categories.map((category) => (
                 <Link
                   key={category.id}
-                  to={`/resident/find-services?category=${category.id}`}
+                  to={`/resident/find-services?category=${category.slug}`}
                   className="premium-service-card"
                 >
                   <div className="service-card-icon" style={{ background: `${category.color}15` }}>
@@ -137,12 +150,7 @@ const ResidentHome = () => {
                   </div>
                   <div className="service-card-content">
                     <h3 className="service-card-title">{category.name}</h3>
-                    <p className="service-card-description">
-                      {category.id === 'plumbing' && 'Pipes, leaks, and all plumbing needs'}
-                      {category.id === 'electrical' && 'Wiring, outlets, and electrical repairs'}
-                      {category.id === 'house-cleaning' && 'General, deep, and move-in/out cleaning'}
-                      {category.id === 'aircon-cleaning' && 'Cleaning, servicing, and maintenance'}
-                    </p>
+                    <p className="service-card-description">{category.description}</p>
                   </div>
                   <div className="service-card-arrow">
                     <i className="bi bi-arrow-right"></i>

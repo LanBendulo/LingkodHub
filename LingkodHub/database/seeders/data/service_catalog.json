@@ -1,0 +1,326 @@
+[
+  {
+    "slug": "plumbing",
+    "name": "Plumbing",
+    "icon": "bi-droplet-fill",
+    "color": "#2563eb",
+    "description": "Pipes, leaks, and all plumbing needs",
+    "services": [
+      {
+        "name": "Leak Repair",
+        "description": "Professional repair of leaking pipes, faucets, and fixtures. Includes inspection, diagnosis, and repair of water leaks.",
+        "base_price": 350,
+        "min_price": 300,
+        "max_price": 650,
+        "estimated_duration": "45–60 mins",
+        "is_active": true
+      },
+      {
+        "name": "Faucet Repair",
+        "description": "Repair or replacement of faulty faucets, handles, and valves. Fixes drips, leaks, and water flow issues.",
+        "base_price": 300,
+        "min_price": 250,
+        "max_price": 550,
+        "estimated_duration": "30–45 mins",
+        "is_active": true
+      },
+      {
+        "name": "Toilet Repair",
+        "description": "Complete toilet repair including flush mechanisms, fill valves, flappers, and seal replacements.",
+        "base_price": 400,
+        "min_price": 350,
+        "max_price": 750,
+        "estimated_duration": "1–2 hours",
+        "is_active": true
+      },
+      {
+        "name": "Drain Cleaning",
+        "description": "Professional drain cleaning and unclogging service. Removes blockages from kitchen, bathroom, and floor drains.",
+        "base_price": 500,
+        "min_price": 400,
+        "max_price": 850,
+        "estimated_duration": "1–2 hours",
+        "is_active": true
+      },
+      {
+        "name": "Pipe Replacement",
+        "description": "Replacement of damaged or corroded pipes. Includes cutting, fitting, and installation of new pipes.",
+        "base_price": 800,
+        "min_price": 650,
+        "max_price": 1500,
+        "estimated_duration": "2–3 hours",
+        "is_active": true
+      },
+      {
+        "name": "Water Heater Repair",
+        "description": "Repair and maintenance of water heaters. Includes thermostat, heating element, and tank inspection.",
+        "base_price": 600,
+        "min_price": 500,
+        "max_price": 1200,
+        "estimated_duration": "1–2 hours",
+        "is_active": true
+      },
+      {
+        "name": "Sink Installation",
+        "description": "Complete sink installation including mounting, drain connection, and faucet setup.",
+        "base_price": 700,
+        "min_price": 600,
+        "max_price": 1300,
+        "estimated_duration": "1–2 hours",
+        "is_active": true
+      },
+      {
+        "name": "Shower Installation",
+        "description": "Professional shower head and fixture installation. Includes connections, sealing, and testing.",
+        "base_price": 1200,
+        "min_price": 1000,
+        "max_price": 2200,
+        "estimated_duration": "2–4 hours",
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "slug": "electrical",
+    "name": "Electrical",
+    "icon": "bi-lightning-charge-fill",
+    "color": "#fbbf24",
+    "description": "Wiring, outlets, and electrical repairs",
+    "services": [
+      {
+        "name": "Outlet Repair",
+        "description": "Repair or replacement of faulty electrical outlets. Ensures safe and proper power connection.",
+        "base_price": 250,
+        "min_price": 200,
+        "max_price": 450,
+        "estimated_duration": "30–45 mins",
+        "is_active": true
+      },
+      {
+        "name": "Switch Replacement",
+        "description": "Replacement of damaged or malfunctioning light switches. Includes testing and safety checks.",
+        "base_price": 200,
+        "min_price": 150,
+        "max_price": 400,
+        "estimated_duration": "20–30 mins",
+        "is_active": true
+      },
+      {
+        "name": "Lighting Installation",
+        "description": "Installation of indoor and outdoor lighting fixtures. Includes wiring, mounting, and testing.",
+        "base_price": 500,
+        "min_price": 400,
+        "max_price": 950,
+        "estimated_duration": "45 mins–1 hour",
+        "is_active": true
+      },
+      {
+        "name": "Ceiling Fan Installation",
+        "description": "Complete ceiling fan installation including mounting bracket, wiring, and balance testing.",
+        "base_price": 800,
+        "min_price": 650,
+        "max_price": 1450,
+        "estimated_duration": "1–2 hours",
+        "is_active": true
+      },
+      {
+        "name": "Wiring Inspection",
+        "description": "Comprehensive electrical wiring inspection. Identifies hazards and ensures code compliance.",
+        "base_price": 600,
+        "min_price": 500,
+        "max_price": 1100,
+        "estimated_duration": "1–2 hours",
+        "is_active": true
+      },
+      {
+        "name": "Breaker Replacement",
+        "description": "Replacement of circuit breakers. Ensures proper electrical protection and circuit safety.",
+        "base_price": 400,
+        "min_price": 350,
+        "max_price": 750,
+        "estimated_duration": "45 mins–1 hour",
+        "is_active": true
+      },
+      {
+        "name": "Electrical Troubleshooting",
+        "description": "Diagnostic service to identify and resolve electrical issues. Includes testing and recommendations.",
+        "base_price": 500,
+        "min_price": 400,
+        "max_price": 900,
+        "estimated_duration": "1–2 hours",
+        "is_active": true
+      },
+      {
+        "name": "Panel Upgrade",
+        "description": "Complete electrical panel upgrade. Increases capacity and improves safety for modern electrical needs.",
+        "base_price": 3000,
+        "min_price": 2500,
+        "max_price": 5500,
+        "estimated_duration": "4–6 hours",
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "slug": "house-cleaning",
+    "name": "House Cleaning",
+    "icon": "bi-house-fill",
+    "color": "#2563eb",
+    "description": "General, deep, and move-in/out cleaning",
+    "services": [
+      {
+        "name": "General Cleaning",
+        "description": "Standard house cleaning including dusting, vacuuming, mopping, and bathroom sanitization.",
+        "base_price": 800,
+        "min_price": 700,
+        "max_price": 1450,
+        "estimated_duration": "2–3 hours",
+        "is_active": true
+      },
+      {
+        "name": "Deep Cleaning",
+        "description": "Thorough deep cleaning service. Includes baseboards, behind appliances, inside cabinets, and detailed sanitization.",
+        "base_price": 1500,
+        "min_price": 1300,
+        "max_price": 2750,
+        "estimated_duration": "4–6 hours",
+        "is_active": true
+      },
+      {
+        "name": "Move-In Cleaning",
+        "description": "Comprehensive move-in cleaning. Makes your new space spotless and ready for occupancy.",
+        "base_price": 2000,
+        "min_price": 1700,
+        "max_price": 3600,
+        "estimated_duration": "4–6 hours",
+        "is_active": true
+      },
+      {
+        "name": "Move-Out Cleaning",
+        "description": "Complete move-out cleaning. Ensures property is clean for next tenant or final inspection.",
+        "base_price": 2000,
+        "min_price": 1700,
+        "max_price": 3600,
+        "estimated_duration": "4–6 hours",
+        "is_active": true
+      },
+      {
+        "name": "Kitchen Cleaning",
+        "description": "Detailed kitchen cleaning including appliances, countertops, cabinets, and floor sanitization.",
+        "base_price": 600,
+        "min_price": 500,
+        "max_price": 1100,
+        "estimated_duration": "1–2 hours",
+        "is_active": true
+      },
+      {
+        "name": "Bathroom Cleaning",
+        "description": "Complete bathroom sanitization including tiles, fixtures, toilet, shower, and mirror cleaning.",
+        "base_price": 500,
+        "min_price": 400,
+        "max_price": 900,
+        "estimated_duration": "45 mins–1 hour",
+        "is_active": true
+      },
+      {
+        "name": "Window Cleaning",
+        "description": "Professional window cleaning inside and out. Includes frames, sills, and glass polishing.",
+        "base_price": 400,
+        "min_price": 300,
+        "max_price": 750,
+        "estimated_duration": "1–2 hours",
+        "is_active": true
+      },
+      {
+        "name": "Carpet Cleaning",
+        "description": "Deep carpet cleaning using professional equipment. Removes stains, odors, and allergens.",
+        "base_price": 1000,
+        "min_price": 850,
+        "max_price": 1850,
+        "estimated_duration": "2–3 hours",
+        "is_active": true
+      }
+    ]
+  },
+  {
+    "slug": "aircon-cleaning",
+    "name": "Air Conditioner Cleaning",
+    "icon": "bi-snow",
+    "color": "#2563eb",
+    "description": "Cleaning, servicing, and maintenance",
+    "services": [
+      {
+        "name": "Window-Type Cleaning",
+        "description": "Complete cleaning of window-type AC units. Includes filters, coils, and external cleaning.",
+        "base_price": 500,
+        "min_price": 450,
+        "max_price": 900,
+        "estimated_duration": "45 mins–1 hour",
+        "is_active": true
+      },
+      {
+        "name": "Split-Type Cleaning",
+        "description": "Professional split-type AC cleaning. Includes indoor and outdoor unit, filters, and coil cleaning.",
+        "base_price": 800,
+        "min_price": 700,
+        "max_price": 1450,
+        "estimated_duration": "1–2 hours",
+        "is_active": true
+      },
+      {
+        "name": "Basic Maintenance",
+        "description": "Routine AC maintenance including cleaning, inspection, and performance check.",
+        "base_price": 600,
+        "min_price": 500,
+        "max_price": 1100,
+        "estimated_duration": "45 mins–1 hour",
+        "is_active": true
+      },
+      {
+        "name": "Filter Cleaning",
+        "description": "Thorough AC filter cleaning and sanitization. Improves air quality and cooling efficiency.",
+        "base_price": 300,
+        "min_price": 250,
+        "max_price": 550,
+        "estimated_duration": "30–45 mins",
+        "is_active": true
+      },
+      {
+        "name": "Inspection",
+        "description": "Complete AC system inspection. Identifies issues and provides maintenance recommendations.",
+        "base_price": 400,
+        "min_price": 350,
+        "max_price": 700,
+        "estimated_duration": "30–45 mins",
+        "is_active": true
+      },
+      {
+        "name": "Freon Recharge",
+        "description": "Refrigerant recharge service. Restores cooling efficiency and fixes low freon issues.",
+        "base_price": 1200,
+        "min_price": 1000,
+        "max_price": 2200,
+        "estimated_duration": "1–2 hours",
+        "is_active": true
+      },
+      {
+        "name": "Compressor Repair",
+        "description": "Professional AC compressor repair. Diagnoses and fixes compressor issues for optimal cooling.",
+        "base_price": 2000,
+        "min_price": 1700,
+        "max_price": 3600,
+        "estimated_duration": "2–4 hours",
+        "is_active": true
+      },
+      {
+        "name": "Installation",
+        "description": "Complete AC installation service. Includes mounting, connections, and system testing.",
+        "base_price": 1500,
+        "min_price": 1250,
+        "max_price": 2750,
+        "estimated_duration": "2–3 hours",
+        "is_active": true
+      }
+    ]
+  }
+]

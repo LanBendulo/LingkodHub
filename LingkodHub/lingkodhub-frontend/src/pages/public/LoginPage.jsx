@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { getErrorMessage } from '../../api/client';
 import PublicLayout from '../../layouts/PublicLayout';
 
 const LoginPage = () => {
@@ -9,7 +10,6 @@ const LoginPage = () => {
   const [formData, setFormData] = useState({
     email: '',
     password: '',
-    role: 'resident',
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -28,11 +28,11 @@ const LoginPage = () => {
     setError('');
 
     try {
-      await login(formData.email, formData.password, formData.role);
-      // Redirect based on role
-      navigate(`/${formData.role}/dashboard`);
+      const user = await login(formData.email, formData.password);
+      // Redirect based on the role stored in the user's account
+      navigate(`/${user.role}/dashboard`);
     } catch (err) {
-      setError('Invalid credentials. Please try again.');
+      setError(getErrorMessage(err, 'Invalid credentials. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -59,21 +59,6 @@ const LoginPage = () => {
                 )}
 
                 <form onSubmit={handleSubmit}>
-                  <div className="mb-3">
-                    <label className="form-label">Login As</label>
-                    <select
-                      className="form-select"
-                      name="role"
-                      value={formData.role}
-                      onChange={handleChange}
-                      required
-                    >
-                      <option value="resident">Resident</option>
-                      <option value="provider">Service Provider</option>
-                      <option value="admin">Administrator</option>
-                    </select>
-                  </div>
-
                   <div className="mb-3">
                     <label className="form-label">Email Address</label>
                     <input
@@ -151,7 +136,7 @@ const LoginPage = () => {
                       type="button"
                       className="btn btn-outline-primary btn-sm"
                       onClick={() => {
-                        setFormData({ email: 'resident@demo.com', password: 'demo123', role: 'resident' });
+                        setFormData({ email: 'resident@demo.com', password: 'demo123' });
                       }}
                     >
                       <i className="bi bi-person me-2"></i>
@@ -161,7 +146,7 @@ const LoginPage = () => {
                       type="button"
                       className="btn btn-outline-success btn-sm"
                       onClick={() => {
-                        setFormData({ email: 'provider@demo.com', password: 'demo123', role: 'provider' });
+                        setFormData({ email: 'provider@demo.com', password: 'demo123' });
                       }}
                     >
                       <i className="bi bi-briefcase me-2"></i>
@@ -171,7 +156,7 @@ const LoginPage = () => {
                       type="button"
                       className="btn btn-outline-secondary btn-sm"
                       onClick={() => {
-                        setFormData({ email: 'admin@demo.com', password: 'demo123', role: 'admin' });
+                        setFormData({ email: 'admin@demo.com', password: 'demo123' });
                       }}
                     >
                       <i className="bi bi-shield-lock me-2"></i>
