@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import ProviderLayout from '../../layouts/ProviderLayout';
+import VerificationStatusBanner from '../../components/provider/VerificationStatusBanner';
 import { mockBookingsProvider, calculateProviderStats } from '../../data/providerMockData';
 import './ProviderPages.css';
 
@@ -49,6 +50,8 @@ const ProviderDashboard = () => {
 
   return (
     <ProviderLayout>
+      <VerificationStatusBanner />
+
       {/* Page Header */}
       <div className="page-header">
         <div>

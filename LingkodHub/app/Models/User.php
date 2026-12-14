@@ -58,4 +58,9 @@ class User extends Authenticatable
     {
         return $this->hasOne(ResidentProfile::class);
     }
+
+    public function providerProfile(): HasOne
+    {
+        return $this->hasOne(ProviderProfile::class);
+    }
 }

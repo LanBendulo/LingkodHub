@@ -2,12 +2,15 @@
 
 namespace Database\Seeders;
 
+use App\Models\Barangay;
+use App\Models\Service;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
 /**
  * Demo accounts used by the "Quick Login" buttons on the login page.
  * For local development only: every account uses the password "demo123".
+ * Needs BarangaySeeder and ServiceCatalogSeeder to have run first.
  */
 class DemoUserSeeder extends Seeder
 {
@@ -19,13 +22,55 @@ class DemoUserSeeder extends Seeder
             ['email' => 'admin@demo.com', 'first_name' => 'Admin', 'last_name' => 'User', 'role' => 'admin'],
         ];
 
+        $users = [];
         foreach ($accounts as $account) {
-            User::updateOrCreate(['email' => $account['email']], $account + [
+            $users[$account['role']] = User::updateOrCreate(['email' => $account['email']], $account + [
                 'password' => 'demo123', // hashed by the User model's "hashed" cast
                 'phone' => '09170000000',
                 'status' => 'active',
                 'email_verified_at' => now(),
             ]);
         }
+
+        $barangay = Barangay::where('name', 'Buhangin Proper')->firstOrFail();
+
+        $users['resident']->residentProfile()->updateOrCreate([], [
+            'barangay_id' => $barangay->id,
+            'address' => '123 Demo St',
+            'city' => 'Davao City',
+            'province' => 'Davao del Sur',
+            'postal_code' => '8000',
+        ]);
+
+        // An approved provider with a few services, so provider pages have real data.
+        $provider = $users['provider']->providerProfile()->updateOrCreate([], [
+            'business_name' => 'Santos Home Services',
+            'business_phone' => '09170000001',
+            'barangay_id' => $barangay->id,
+            'address' => '45 Demo Ave',
+            'postal_code' => '8000',
+            'bio' => 'Plumbing and electrical repairs for homes in Davao City.',
+            'introduction' => 'Licensed technician with 8 years of experience.',
+            'experience_years' => 8,
+            'is_verified' => true,
+            'verification_status' => 'approved',
+        ]);
+
+        foreach (['Leak Repair' => 370, 'Faucet Repair' => 320, 'Outlet Repair' => 300] as $name => $price) {
+            $provider->providerServices()->updateOrCreate(
+                ['service_id' => Service::where('name', $name)->value('id')],
+                ['price' => $price, 'is_available' => true],
+            );
+        }
+
+        $provider->serviceAreas()->syncWithoutDetaching([$barangay->id]);
+
+        $provider->applications()->firstOrCreate([], [
+            'application_status' => 'approved',
+            'submitted_at' => now(),
+            'reviewed_by' => $users['admin']->id,
+            'reviewed_at' => now(),
+            'remarks' => 'Demo account',
+        ]);
     }
 }

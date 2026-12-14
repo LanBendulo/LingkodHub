@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Http\Resources;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/** @mixin \App\Models\ProviderProfile */
+class ProviderProfileResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        $application = $this->latestApplication;
+
+        return [
+            'id' => $this->id,
+            'businessName' => $this->business_name,
+            'businessPhone' => $this->business_phone,
+            'address' => $this->address,
+            'barangay' => $this->barangay?->name,
+            'bio' => $this->bio,
+            'introduction' => $this->introduction,
+            'logo' => $this->logo ? '/storage/'.$this->logo : null,
+            'experienceYears' => $this->experience_years,
+            'averageRating' => (float) $this->average_rating,
+            'totalReviews' => $this->total_reviews,
+            'isVerified' => $this->is_verified,
+            'verificationStatus' => $this->verification_status,
+            'application' => $application ? [
+                'status' => $application->application_status,
+                'submittedAt' => $application->submitted_at?->toIso8601String(),
+                'reviewedAt' => $application->reviewed_at?->toIso8601String(),
+                'remarks' => $application->remarks,
+            ] : null,
+            'services' => $this->providerServices->map(fn ($ps) => [
+                'id' => $ps->id,
+                'serviceId' => $ps->service_id,
+                'name' => $ps->service->name,
+                'price' => (float) $ps->price,
+                'isAvailable' => $ps->is_available,
+            ])->values(),
+            'serviceAreas' => $this->serviceAreas->pluck('name')->values(),
+        ];
+    }
+}

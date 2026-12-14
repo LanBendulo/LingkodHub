@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { getErrorMessage } from '../../api/client';
 import PublicLayout from '../../layouts/PublicLayout';
@@ -7,6 +7,7 @@ import PublicLayout from '../../layouts/PublicLayout';
 const LoginPage = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -29,8 +30,11 @@ const LoginPage = () => {
 
     try {
       const user = await login(formData.email, formData.password);
-      // Redirect based on the role stored in the user's account
-      navigate(`/${user.role}/dashboard`);
+      // Go back to the page that asked for a login, if it belongs to this user's role;
+      // otherwise to the dashboard for the role stored in the user's account.
+      const from = location.state?.from?.pathname;
+      const target = from?.startsWith(`/${user.role}/`) ? from : `/${user.role}/dashboard`;
+      navigate(target, { replace: true });
     } catch (err) {
       setError(getErrorMessage(err, 'Invalid credentials. Please try again.'));
     } finally {

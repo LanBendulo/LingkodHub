@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import ProtectedRoute from './components/common/ProtectedRoute';
 
 // Public Pages
 import LandingPage from './pages/public/LandingPage';
@@ -56,39 +57,45 @@ function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
 
         {/* Resident Routes */}
-        <Route path="/resident/dashboard" element={<ResidentHome />} />
-        <Route path="/resident/find-services" element={<FindServices />} />
-        <Route path="/resident/providers" element={<ProviderDirectory />} />
-        <Route path="/resident/provider/:id" element={<ProviderProfile />} />
-        <Route path="/resident/booking/:step?" element={<BookingWizard />} />
-        <Route path="/resident/book-service" element={<BookService />} />
-        <Route path="/resident/bookings" element={<MyBookings />} />
-        <Route path="/resident/bookings/:bookingId" element={<BookingDetails />} />
-        <Route path="/resident/reviews" element={<ResidentReviews />} />
-        <Route path="/resident/notifications" element={<ResidentNotifications />} />
-        <Route path="/resident/profile" element={<ResidentProfile />} />
+        <Route element={<ProtectedRoute role="resident" />}>
+          <Route path="/resident/dashboard" element={<ResidentHome />} />
+          <Route path="/resident/find-services" element={<FindServices />} />
+          <Route path="/resident/providers" element={<ProviderDirectory />} />
+          <Route path="/resident/provider/:id" element={<ProviderProfile />} />
+          <Route path="/resident/booking/:step?" element={<BookingWizard />} />
+          <Route path="/resident/book-service" element={<BookService />} />
+          <Route path="/resident/bookings" element={<MyBookings />} />
+          <Route path="/resident/bookings/:bookingId" element={<BookingDetails />} />
+          <Route path="/resident/reviews" element={<ResidentReviews />} />
+          <Route path="/resident/notifications" element={<ResidentNotifications />} />
+          <Route path="/resident/profile" element={<ResidentProfile />} />
+        </Route>
 
         {/* Provider Routes */}
-        <Route path="/provider/dashboard" element={<ProviderDashboard />} />
-        <Route path="/provider/requests" element={<BookingRequests />} />
-        <Route path="/provider/booking/:bookingId" element={<BookingDetailsProvider />} />
-        <Route path="/provider/todays-schedule" element={<TodaysSchedule />} />
-        <Route path="/provider/service-in-progress/:bookingId" element={<ServiceInProgress />} />
-        <Route path="/provider/calendar" element={<AvailabilityCalendar />} />
-        <Route path="/provider/services" element={<ServicesManagement />} />
-        <Route path="/provider/reviews" element={<ProviderReviews />} />
-        <Route path="/provider/analytics" element={<ProviderAnalytics />} />
-        <Route path="/provider/profile" element={<ProviderProfilePage />} />
+        <Route element={<ProtectedRoute role="provider" />}>
+          <Route path="/provider/dashboard" element={<ProviderDashboard />} />
+          <Route path="/provider/requests" element={<BookingRequests />} />
+          <Route path="/provider/booking/:bookingId" element={<BookingDetailsProvider />} />
+          <Route path="/provider/todays-schedule" element={<TodaysSchedule />} />
+          <Route path="/provider/service-in-progress/:bookingId" element={<ServiceInProgress />} />
+          <Route path="/provider/calendar" element={<AvailabilityCalendar />} />
+          <Route path="/provider/services" element={<ServicesManagement />} />
+          <Route path="/provider/reviews" element={<ProviderReviews />} />
+          <Route path="/provider/analytics" element={<ProviderAnalytics />} />
+          <Route path="/provider/profile" element={<ProviderProfilePage />} />
+        </Route>
 
         {/* Admin Routes */}
-        <Route path="/admin/dashboard" element={<AdminDashboard />} />
-        <Route path="/admin/analytics" element={<DemandTrendAnalytics />} />
-        <Route path="/admin/users" element={<UserManagement />} />
-        <Route path="/admin/providers" element={<ProviderManagement />} />
-        <Route path="/admin/bookings" element={<BookingMonitoring />} />
-        <Route path="/admin/reports" element={<Reports />} />
-        <Route path="/admin/notifications" element={<AdminNotifications />} />
-        <Route path="/admin/settings" element={<Settings />} />
+        <Route element={<ProtectedRoute role="admin" />}>
+          <Route path="/admin/dashboard" element={<AdminDashboard />} />
+          <Route path="/admin/analytics" element={<DemandTrendAnalytics />} />
+          <Route path="/admin/users" element={<UserManagement />} />
+          <Route path="/admin/providers" element={<ProviderManagement />} />
+          <Route path="/admin/bookings" element={<BookingMonitoring />} />
+          <Route path="/admin/reports" element={<Reports />} />
+          <Route path="/admin/notifications" element={<AdminNotifications />} />
+          <Route path="/admin/settings" element={<Settings />} />
+        </Route>
 
         {/* Catch all - redirect to home */}
         <Route path="*" element={<Navigate to="/" replace />} />

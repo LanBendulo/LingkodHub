@@ -138,6 +138,15 @@ alter table "settings" add constraint "settings_key_unique" unique ("key");
 alter table "service_categories" add column "slug" varchar(100) null;
 alter table "service_categories" add column "color" varchar(7) null;
 alter table "service_categories" add constraint "service_categories_slug_unique" unique ("slug");
+-- 2026_12_14_000023_add_business_details_to_provider_profiles_table.php
+alter table "provider_profiles" add column "business_phone" varchar(20) null;
+alter table "provider_profiles" add column "barangay_id" bigint null;
+alter table "provider_profiles" add constraint "provider_profiles_barangay_id_foreign" foreign key ("barangay_id") references "barangays" ("id") on delete restrict;
+alter table "provider_profiles" add column "address" text null;
+alter table "provider_profiles" add column "postal_code" varchar(10) null;
+alter table "provider_profiles" add column "introduction" text null;
+alter table "provider_profiles" add column "logo" varchar(255) null;
+create index "provider_profiles_barangay_id_index" on "provider_profiles" ("barangay_id");
 -- 2026_12_14_112141_create_personal_access_tokens_table.php
 create table "personal_access_tokens" ("id" bigserial not null primary key, "tokenable_type" varchar(255) not null, "tokenable_id" bigint not null, "name" text not null, "token" varchar(64) not null, "abilities" text null, "last_used_at" timestamp(0) without time zone null, "expires_at" timestamp(0) without time zone null, "created_at" timestamp(0) without time zone null, "updated_at" timestamp(0) without time zone null);
 create index "personal_access_tokens_tokenable_type_tokenable_id_index" on "personal_access_tokens" ("tokenable_type", "tokenable_id");

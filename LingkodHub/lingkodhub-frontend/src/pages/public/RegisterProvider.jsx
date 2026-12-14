@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
 import PublicLayout from '../../layouts/PublicLayout';
 import { 
   sortedBarangays, 
@@ -8,12 +7,59 @@ import {
   DAVAO_CITY,
   DAVAO_PROVINCE 
 } from '../../data/davaoCityBarangays';
-import { serviceCategories, idTypes } from '../../data/servicesData';
+import { idTypes } from '../../data/servicesData';
+import { useServiceCategories } from '../../hooks/useServiceCategories';
+import api, { getErrorMessage } from '../../api/client';
 import './RegisterProvider.css';
 
+// Server field name -> [form error key, step it is on]. "services.*" errors go to "services".
+const SERVER_FIELDS = {
+  first_name: ['firstName', 1],
+  last_name: ['lastName', 1],
+  email: ['email', 1],
+  phone: ['mobileNumber', 1],
+  password: ['password', 1],
+  business_name: ['businessName', 2],
+  business_description: ['businessDescription', 2],
+  business_phone: ['businessContactNumber', 2],
+  experience_years: ['yearsOfExperience', 2],
+  house_no: ['houseNo', 2],
+  street: ['street', 2],
+  barangay: ['barangay', 2],
+  postal_code: ['barangay', 2],
+  services: ['services', 3],
+  id_type: ['idType', 4],
+  id_front: ['idFrontImage', 4],
+  id_back: ['idBackImage', 4],
+  selfie: ['face', 5],
+  logo: ['submit', 6],
+  profile_photo: ['submit', 6],
+  introduction: ['shortIntroduction', 6],
+  terms_accepted: ['termsAccepted', 6],
+};
+
 const RegisterProvider = () => {
-  const { register } = useAuth();
   const navigate = useNavigate();
+
+  // Services come from the database so the IDs sent back match real services.
+  // Reshaped to the fields this page already uses (ids are strings: they are object keys).
+  const { categories, loading: servicesLoading, error: servicesError } = useServiceCategories();
+  const serviceCategories = categories.map((category) => ({
+    id: category.slug,
+    name: category.name,
+    icon: category.icon,
+    color: category.color,
+    services: category.services.map((service) => ({
+      id: String(service.id),
+      name: service.name,
+      defaultPrice: service.basePrice,
+      minimumPrice: service.minPrice,
+      maximumPrice: service.maxPrice,
+      averagePrice: service.averagePrice,
+      estimatedDuration: service.estimatedDuration,
+      description: service.description,
+    })),
+  }));
   const [currentStep, setCurrentStep] = useState(1);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -395,30 +441,78 @@ const RegisterProvider = () => {
     window.scrollTo(0, 0);
   };
 
+  const buildRequestBody = () => {
+    const body = new FormData();
+    const fields = {
+      first_name: formData.firstName.trim(),
+      last_name: formData.lastName.trim(),
+      email: formData.email.trim(),
+      phone: formData.mobileNumber,
+      password: formData.password,
+      password_confirmation: formData.confirmPassword,
+      business_name: formData.businessName.trim(),
+      business_description: formData.businessDescription.trim(),
+      business_phone: formData.businessContactNumber,
+      experience_years: formData.yearsOfExperience,
+      house_no: formData.houseNo.trim(),
+      street: formData.street.trim(),
+      barangay: formData.barangay,
+      postal_code: formData.postalCode,
+      id_type: formData.idType,
+      introduction: formData.shortIntroduction.trim(),
+      terms_accepted: formData.termsAccepted ? '1' : '0',
+    };
+    Object.entries(fields).forEach(([key, value]) => body.append(key, value));
+
+    Object.entries(formData.selectedServices).forEach(([serviceId, { price }], index) => {
+      body.append(`services[${index}][service_id]`, serviceId);
+      body.append(`services[${index}][price]`, price);
+    });
+
+    body.append('id_front', formData.idFrontImage);
+    body.append('id_back', formData.idBackImage);
+    if (formData.businessLogo) body.append('logo', formData.businessLogo);
+    if (formData.profilePhoto) body.append('profile_photo', formData.profilePhoto);
+    // Not sent: face verification on this page is still simulated (it draws a placeholder
+    // image, not a camera photo). The API accepts a real selfie as "selfie" once capture exists.
+    return body;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+    // Only the last step submits (e.g. Enter on an earlier step does not).
+    if (currentStep !== 6) return;
     if (!validateStep6()) return;
-    
+
     setLoading(true);
-    
-    // Simulate submission
-    setTimeout(async () => {
-      try {
-        await register({
-          name: `${formData.firstName} ${formData.lastName}`,
-          businessName: formData.businessName,
-          email: formData.email,
-          phone: formData.mobileNumber,
-          role: 'provider',
-        });
-        setShowSuccess(true);
-      } catch (err) {
-        setErrors({ submit: 'Registration failed. Please try again.' });
-      } finally {
-        setLoading(false);
+    setErrors({});
+
+    try {
+      await api.post('/register/provider', buildRequestBody());
+      setShowSuccess(true);
+      window.scrollTo(0, 0);
+    } catch (err) {
+      const serverErrors = err.response?.status === 422 ? err.response.data.errors || {} : {};
+      const fieldErrors = {};
+      let firstStep = null;
+      Object.entries(serverErrors).forEach(([field, messages]) => {
+        const [formField, step] = SERVER_FIELDS[field.split('.')[0]] || [];
+        if (!formField) return;
+        fieldErrors[formField] = fieldErrors[formField] || messages[0];
+        firstStep = firstStep === null ? step : Math.min(firstStep, step);
+      });
+
+      if (firstStep !== null) {
+        // Go back to the first step with a problem so its error is visible.
+        setErrors(fieldErrors);
+        setCurrentStep(firstStep);
+        window.scrollTo(0, 0);
+      } else {
+        setErrors({ submit: getErrorMessage(err, 'Registration failed. Please try again.') });
       }
-    }, 2000);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const getStepValidation = (step) => {
@@ -930,6 +1024,19 @@ const RegisterProvider = () => {
                   </div>
                 )}
 
+                {servicesLoading && (
+                  <div className="text-center text-muted py-3">
+                    <span className="spinner-border spinner-border-sm me-2"></span>
+                    Loading services...
+                  </div>
+                )}
+                {servicesError && (
+                  <div className="alert alert-warning mb-3">
+                    <i className="bi bi-exclamation-triangle me-2"></i>
+                    {servicesError}
+                  </div>
+                )}
+
                 <div className="services-grid">
                   {serviceCategories.map((category) => (
                     <div key={category.id} className="service-category-card">
@@ -1428,7 +1535,10 @@ const RegisterProvider = () => {
               )}
               
               {currentStep < 6 ? (
+                // Distinct keys stop React from reusing this button as the submit button,
+                // which would make the "Continue" click on step 5 submit the form.
                 <button
+                  key="next"
                   type="button"
                   className="btn btn-next"
                   onClick={handleNext}
@@ -1447,6 +1557,7 @@ const RegisterProvider = () => {
                 </button>
               ) : (
                 <button
+                  key="submit"
                   type="submit"
                   className="btn btn-submit"
                   disabled={loading || !getStepValidation(6)}

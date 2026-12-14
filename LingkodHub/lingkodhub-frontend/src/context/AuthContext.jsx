@@ -59,18 +59,6 @@ export const AuthProvider = ({ children }) => {
     return appUser;
   };
 
-  const register = async (userData) => {
-    // Used by provider registration, which is not connected to the backend yet:
-    // the "account" only exists in this browser until the page is reloaded.
-    const mockUser = {
-      id: Date.now(),
-      ...userData,
-      avatar: `https://ui-avatars.com/api/?name=${userData.email}&background=2563eb&color=fff`,
-    };
-    setUser(mockUser);
-    return mockUser;
-  };
-
   const logout = async () => {
     try {
       await api.post('/logout');
@@ -90,7 +78,6 @@ export const AuthProvider = ({ children }) => {
   const value = {
     user,
     login,
-    register,
     registerResident,
     logout,
     updateProfile,
