@@ -1,0 +1,14 @@
+digraph L { graph [pad=0.2]; node [shape=plain, fontname="DejaVu Sans", fontsize=10]; legend [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4" COLOR="#444444">
+<TR><TD ALIGN="LEFT" BGCOLOR="#eeeeee"><B>Legend / PostgreSQL notes</B></TD></TR>
+<TR><TD ALIGN="LEFT" BGCOLOR="#d9ead3">Green: new table or column</TD></TR>
+<TR><TD ALIGN="LEFT" BGCOLOR="#fff2cc">Yellow: changed type, constraint, target or structure</TD></TR>
+<TR><TD ALIGN="LEFT" BGCOLOR="white"><B>PK / FK</B>: primary / foreign key. Every FK column has its own index.</TD></TR>
+<TR><TD ALIGN="LEFT" BGCOLOR="white"><B>UK</B>: unique. UK1 = composite unique across the marked columns.</TD></TR>
+<TR><TD ALIGN="LEFT" BGCOLOR="white"><B>CHECK</B>: varchar with a CHECK list (Laravel enum() on pgsql)</TD></TR>
+<TR><TD ALIGN="LEFT" BGCOLOR="white"><B>cached</B>: derived from reviews, kept in sync by trigger or app code</TD></TR>
+<TR><TD ALIGN="LEFT" BGCOLOR="white">Dashed line: polymorphic link, no database FK</TD></TR>
+<TR><TD ALIGN="LEFT" BGCOLOR="white">Line ends: bar-bar = exactly one, bar-circle = zero or one,</TD></TR>
+<TR><TD ALIGN="LEFT" BGCOLOR="white">crow-circle = zero or many, crow-bar = one or many</TD></TR>
+<TR><TD ALIGN="LEFT" BGCOLOR="white">Removed: reviews.provider_id (reach it via booking, then provider_service)</TD></TR>
+<TR><TD ALIGN="LEFT" BGCOLOR="white">Market average price = AVG(provider_services.price), computed, not stored</TD></TR>
+</TABLE>>]; }
