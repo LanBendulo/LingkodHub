@@ -20,4 +20,9 @@ class ProviderApplication extends Model
     {
         return $this->belongsTo(ProviderProfile::class, 'provider_id');
     }
+
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
 }

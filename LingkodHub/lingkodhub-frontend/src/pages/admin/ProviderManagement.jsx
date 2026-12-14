@@ -1,27 +1,82 @@
-import { Link } from 'react-router-dom';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import AdminLayout from '../../layouts/AdminLayout';
-import { mockProviders } from '../../data/mockData';
+import api, { getErrorMessage } from '../../api/client';
+import ProviderReviewModal from '../../components/admin/ProviderReviewModal';
+import { STATUS_LABELS } from '../../components/admin/providerStatus';
 import './AdminPages.css';
+
+const STATUS_FILTERS = [
+  { value: '', label: 'All Status' },
+  { value: 'pending', label: 'Pending review' },
+  { value: 'approved', label: 'Approved' },
+  { value: 'rejected', label: 'Rejected' },
+];
+
+const initials = (name) => name.split(' ').filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
+
+const ProviderAvatar = ({ provider }) => {
+  const src = provider.logo || provider.owner.profilePhoto;
+  return src ? (
+    <img src={src} alt={provider.businessName} className="provider-avatar-large" />
+  ) : (
+    <div className="provider-avatar-large" style={{
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      background: '#e0e7ff', color: '#3730a3', fontWeight: 700,
+    }}>
+      {initials(provider.businessName)}
+    </div>
+  );
+};
 
 const ProviderManagement = () => {
   const [searchTerm, setSearchTerm] = useState('');
-  const [filterVerified, setFilterVerified] = useState('all');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [providers, setProviders] = useState([]);
+  const [counts, setCounts] = useState({ all: 0, pending: 0, approved: 0, rejected: 0 });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [reviewingId, setReviewingId] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
 
-  const filteredProviders = mockProviders.filter(provider => {
-    const matchesSearch = provider.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         provider.services.some(s => s.toLowerCase().includes(searchTerm.toLowerCase()));
-    const matchesVerified = filterVerified === 'all' || 
-                           (filterVerified === 'verified' && provider.verified) ||
-                           (filterVerified === 'unverified' && !provider.verified);
-    return matchesSearch && matchesVerified;
-  });
+  // Wait until the admin stops typing before searching.
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchTerm.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
 
-  // Calculate stats
-  const totalProviders = mockProviders.length;
-  const verifiedProviders = mockProviders.filter(p => p.verified).length;
-  const totalJobs = mockProviders.reduce((sum, p) => sum + p.completedJobs, 0);
-  const avgRating = (mockProviders.reduce((sum, p) => sum + p.rating, 0) / mockProviders.length).toFixed(1);
+  useEffect(() => {
+    let cancelled = false;
+    const params = {};
+    if (statusFilter) params.status = statusFilter;
+    if (debouncedSearch) params.search = debouncedSearch;
+
+    api.get('/admin/providers', { params })
+      .then(({ data }) => {
+        if (cancelled) return;
+        setProviders(data.data);
+        setCounts(data.meta.counts);
+        setError('');
+      })
+      .catch((err) => { if (!cancelled) setError(getErrorMessage(err, 'Could not load providers.')); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [statusFilter, debouncedSearch, refreshKey]);
+
+  const handleDecided = useCallback((message) => {
+    setNotice(message);
+    setRefreshKey((key) => key + 1);
+  }, []);
+
+  const closeReview = useCallback(() => setReviewingId(null), []);
+
+  const statCards = [
+    { label: 'Total Providers', value: counts.all, filter: '' },
+    { label: 'Pending Review', value: counts.pending, filter: 'pending' },
+    { label: 'Approved', value: counts.approved, filter: 'approved' },
+    { label: 'Rejected', value: counts.rejected, filter: 'rejected' },
+  ];
 
   return (
     <AdminLayout>
@@ -35,48 +90,27 @@ const ProviderManagement = () => {
             <span>Provider Management</span>
           </div>
           <h1 className="page-title">Provider Management</h1>
-          <p className="page-subtitle">Manage service providers, verify credentials, and monitor performance</p>
-        </div>
-        <div className="header-actions-right">
-          <button className="action-button primary" style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            padding: '0.625rem 1.125rem',
-            borderRadius: '0.5rem',
-            border: '1px solid #2563eb',
-            background: 'linear-gradient(135deg, #2563eb 0%, #3b82f6 100%)',
-            color: 'white',
-            fontWeight: 600,
-            fontSize: '0.875rem',
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-            boxShadow: '0 1px 2px rgba(37, 99, 235, 0.2)'
-          }}>
-            <i className="bi bi-plus-lg"></i>
-            <span>Add Provider</span>
-          </button>
+          <p className="page-subtitle">Review provider applications, check their IDs, and approve who can offer services</p>
         </div>
       </div>
 
-      {/* Stats Grid */}
+      {/* Stats Grid (click a card to filter) */}
       <div className="stats-grid-small">
-        <div className="stat-card-small">
-          <div className="stat-label-small">Total Providers</div>
-          <div className="stat-value-small">{totalProviders}</div>
-        </div>
-        <div className="stat-card-small">
-          <div className="stat-label-small">Verified</div>
-          <div className="stat-value-small">{verifiedProviders}</div>
-        </div>
-        <div className="stat-card-small">
-          <div className="stat-label-small">Completed Jobs</div>
-          <div className="stat-value-small">{totalJobs}</div>
-        </div>
-        <div className="stat-card-small">
-          <div className="stat-label-small">Avg Rating</div>
-          <div className="stat-value-small">{avgRating}</div>
-        </div>
+        {statCards.map((card) => (
+          <button
+            key={card.label}
+            type="button"
+            className="stat-card-small"
+            onClick={() => setStatusFilter(card.filter)}
+            style={{
+              textAlign: 'left', cursor: 'pointer', font: 'inherit',
+              outline: statusFilter === card.filter ? '2px solid #2563eb' : 'none',
+            }}
+          >
+            <div className="stat-label-small">{card.label}</div>
+            <div className="stat-value-small">{card.value}</div>
+          </button>
+        ))}
       </div>
 
       {/* Filter Bar */}
@@ -86,110 +120,93 @@ const ProviderManagement = () => {
             <i className="bi bi-search"></i>
             <input
               type="text"
-              placeholder="Search providers by name or service..."
+              placeholder="Search by business, owner name or email..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <select
-            className="filter-select"
-            value={filterVerified}
-            onChange={(e) => setFilterVerified(e.target.value)}
-          >
-            <option value="all">All Status</option>
-            <option value="verified">Verified</option>
-            <option value="unverified">Unverified</option>
+          <select className="filter-select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+            {STATUS_FILTERS.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
           </select>
-          <select className="filter-select">
-            <option>All Services</option>
-            <option>Plumbing</option>
-            <option>Electrical</option>
-            <option>House Cleaning</option>
-            <option>Air Conditioner Cleaning</option>
-          </select>
-          <button className="action-button quaternary" style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            padding: '0.625rem 1.125rem',
-            borderRadius: '0.5rem',
-            border: '1px solid #e2e8f0',
-            background: 'white',
-            color: '#0f172a',
-            fontWeight: 600,
-            fontSize: '0.875rem',
-            cursor: 'pointer',
-            transition: 'all 0.15s ease'
-          }}>
-            <i className="bi bi-funnel"></i>
-            <span>More Filters</span>
-          </button>
         </div>
       </div>
 
-      {/* Provider Cards Grid */}
-      <div className="provider-grid">
-        {filteredProviders.map((provider) => (
-          <div key={provider.id} className="provider-card">
-            <div className="provider-header">
-              <img
-                src={provider.avatar}
-                alt={provider.name}
-                className="provider-avatar-large"
-              />
-              <div className="provider-info">
-                <div className="provider-name">{provider.name}</div>
-                <div className="provider-rating">
-                  <i className="bi bi-star-fill" style={{ color: '#fbbf24', fontSize: '0.875rem' }}></i>
-                  <span className="provider-rating-value">{provider.rating}</span>
-                  <span className="provider-rating-count">({provider.reviews} reviews)</span>
+      {notice && (
+        <div className="prm-alert prm-alert-success" style={{ marginBottom: '1rem', display: 'flex', justifyContent: 'space-between' }}>
+          <span>{notice}</span>
+          <button type="button" className="prm-link-button" onClick={() => setNotice('')}>Dismiss</button>
+        </div>
+      )}
+      {error && <div className="prm-alert prm-alert-error" style={{ marginBottom: '1rem' }}>{error}</div>}
+
+      {loading ? (
+        <p style={{ color: '#64748b' }}>Loading providers…</p>
+      ) : providers.length === 0 && !error ? (
+        <p style={{ color: '#64748b' }}>No providers match these filters.</p>
+      ) : (
+        <div className="provider-grid">
+          {providers.map((provider) => (
+            <div key={provider.id} className="provider-card">
+              <div className="provider-header">
+                <ProviderAvatar provider={provider} />
+                <div className="provider-info">
+                  <div className="provider-name">{provider.businessName}</div>
+                  <div style={{ color: '#64748b', fontSize: '0.8125rem', marginBottom: '0.5rem' }}>
+                    {provider.owner.name}{provider.barangay ? ` · ${provider.barangay}` : ''}
+                  </div>
+                  <span className={`status-badge status-${provider.verificationStatus}`}>
+                    {provider.verificationStatus === 'approved' && <i className="bi bi-patch-check-fill" style={{ marginRight: '0.25rem' }}></i>}
+                    {STATUS_LABELS[provider.verificationStatus] ?? provider.verificationStatus}
+                  </span>
                 </div>
-                {provider.verified && (
-                  <span className="status-badge" style={{
-                    background: 'rgba(37, 99, 235, 0.1)',
-                    color: '#2563eb',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.25rem'
-                  }}>
-                    <i className="bi bi-patch-check-fill"></i>
-                    Verified
-                  </span>
-                )}
               </div>
-            </div>
 
-            <div className="provider-services">
-              <div className="provider-services-label">Services Offered</div>
-              <div className="service-tags">
-                {provider.services.map((service, idx) => (
-                  <span key={idx} className="service-tag">
-                    {service}
-                  </span>
-                ))}
+              <div className="provider-services">
+                <div className="provider-services-label">Services Offered</div>
+                <div className="service-tags">
+                  {provider.services.map((service) => (
+                    <span key={service.id} className="service-tag">{service.name}</span>
+                  ))}
+                </div>
               </div>
-            </div>
 
-            <div className="provider-meta">
-              <div className="provider-stats">
-                <i className="bi bi-check-circle" style={{ marginRight: '0.25rem' }}></i>
-                {provider.completedJobs} jobs completed
-              </div>
-              <div className="action-btn-group">
-                <button className="action-btn" title="View Profile">
-                  <i className="bi bi-eye"></i>
-                </button>
-                <button className="action-btn" title="Edit Provider">
-                  <i className="bi bi-pencil"></i>
-                </button>
-                <button className="action-btn action-btn-danger" title="Suspend">
-                  <i className="bi bi-ban"></i>
-                </button>
+              <div className="provider-meta">
+                <div className="provider-stats">
+                  {provider.verificationStatus === 'pending' ? (
+                    <>
+                      <i className="bi bi-clock" style={{ marginRight: '0.25rem' }}></i>
+                      Applied {provider.application?.submittedAt
+                        ? new Date(provider.application.submittedAt).toLocaleDateString('en-PH', { dateStyle: 'medium' })
+                        : '—'}
+                    </>
+                  ) : (
+                    <>
+                      <i className="bi bi-star-fill" style={{ color: '#fbbf24', marginRight: '0.25rem' }}></i>
+                      {provider.averageRating.toFixed(1)} ({provider.totalReviews} reviews)
+                    </>
+                  )}
+                </div>
+                <div className="action-btn-group">
+                  <button
+                    type="button"
+                    className="action-btn"
+                    title={provider.verificationStatus === 'pending' ? 'Review application' : 'View details'}
+                    onClick={() => setReviewingId(provider.id)}
+                  >
+                    <i className={`bi ${provider.verificationStatus === 'pending' ? 'bi-clipboard-check' : 'bi-eye'}`}></i>
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
+
+      {reviewingId && (
+        <ProviderReviewModal providerId={reviewingId} onClose={closeReview} onDecided={handleDecided} />
+      )}
     </AdminLayout>
   );
 };

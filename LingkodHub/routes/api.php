@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\Admin\ProviderReviewController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ProviderProfileController;
 use App\Http\Controllers\Api\RegisterProviderController;
@@ -21,5 +22,13 @@ Route::middleware('auth:sanctum')->group(function () {
     // Providers only
     Route::middleware('role:provider')->prefix('provider')->group(function () {
         Route::get('/profile', [ProviderProfileController::class, 'show']);
+    });
+
+    // Admins only
+    Route::middleware('role:admin')->prefix('admin')->group(function () {
+        Route::get('/providers', [ProviderReviewController::class, 'index']);
+        Route::get('/providers/{provider}', [ProviderReviewController::class, 'show']);
+        Route::post('/providers/{provider}/approve', [ProviderReviewController::class, 'approve']);
+        Route::post('/providers/{provider}/reject', [ProviderReviewController::class, 'reject']);
     });
 });
