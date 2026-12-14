@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Http\Resources;
+
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * A provider as residents see it in search results. Public information only.
+ *
+ * @mixin \App\Models\ProviderProfile
+ */
+class ProviderListingResource extends JsonResource
+{
+    public function toArray(Request $request): array
+    {
+        $owner = $this->user;
+        $photo = $this->logo ?: $owner->profile_photo;
+
+        return [
+            'id' => $this->id,
+            'businessName' => $this->business_name,
+            // First name and last initial only, e.g. "Maria S."
+            'ownerName' => trim($owner->first_name.' '.mb_substr($owner->last_name, 0, 1).'.'),
+            'photo' => $photo ? '/storage/'.$photo : null,
+            'barangay' => $this->barangay?->name,
+            'isVerified' => $this->verification_status === 'approved',
+            'averageRating' => (float) $this->average_rating,
+            'totalReviews' => $this->total_reviews,
+            'completedJobs' => (int) ($this->completed_jobs ?? 0),
+            'experienceYears' => $this->experience_years,
+            'startingPrice' => $this->when(isset($this->starting_price), fn () => (float) $this->starting_price),
+            'services' => $this->bookableServices->map(fn ($ps) => [
+                'id' => $ps->id,
+                'serviceId' => $ps->service_id,
+                'name' => $ps->service->name,
+                'category' => $ps->service->category?->name,
+                'price' => (float) $ps->price,
+            ])->values(),
+        ];
+    }
+}

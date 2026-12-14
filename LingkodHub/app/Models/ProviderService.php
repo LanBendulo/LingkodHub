@@ -17,6 +17,11 @@ class ProviderService extends Model
         ];
     }
 
+    public function provider(): BelongsTo
+    {
+        return $this->belongsTo(ProviderProfile::class, 'provider_id');
+    }
+
     public function service(): BelongsTo
     {
         return $this->belongsTo(Service::class);

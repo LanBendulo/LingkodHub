@@ -1,33 +1,30 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ResidentLayout from '../../layouts/ResidentLayout';
-import { mockProviders } from '../../data/mockData';
+import ProviderAvatar from '../../components/marketplace/ProviderAvatar';
+import { useProviderSearch } from '../../hooks/useProviderSearch';
+import { useBarangays } from '../../hooks/useBarangays';
+import { formatRating, peso } from '../../utils/providers';
 import './ResidentPages.css';
 
 const ProviderDirectory = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState('rating');
 
-  const filteredProviders = mockProviders.filter(provider =>
-    provider.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    provider.services.some(s => s.toLowerCase().includes(searchTerm.toLowerCase()))
-  );
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [barangay, setBarangay] = useState('');
+  const [page, setPage] = useState(1);
+  const barangays = useBarangays();
 
-  const sortedProviders = [...filteredProviders].sort((a, b) => {
-    switch (sortBy) {
-      case 'rating':
-        return b.rating - a.rating;
-      case 'reviews':
-        return b.reviews - a.reviews;
-      case 'name':
-        return a.name.localeCompare(b.name);
-      default:
-        return 0;
-    }
+  useEffect(() => {
+    const timer = setTimeout(() => { setDebouncedSearch(searchTerm.trim()); setPage(1); }, 350);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  const { providers: sortedProviders, meta, summary, loading, error } = useProviderSearch({
+    q: debouncedSearch, barangay, sort: sortBy, page, per_page: 12,
   });
-
-  const avgRating = (mockProviders.reduce((sum, p) => sum + p.rating, 0) / mockProviders.length).toFixed(1);
-  const verifiedProviders = mockProviders.filter(p => p.verified).length;
+  const lastPage = meta?.last_page ?? 1;
 
   return (
     <ResidentLayout>
@@ -46,7 +43,7 @@ const ProviderDirectory = () => {
       </div>
 
       {/* KPI Cards */}
-      <div className="kpi-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
+      <div className="kpi-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
         <div className="kpi-card">
           <div className="kpi-header">
             <div className="kpi-icon bg-primary-soft">
@@ -54,12 +51,12 @@ const ProviderDirectory = () => {
             </div>
           </div>
           <div className="kpi-body">
-            <div className="kpi-value">{mockProviders.length}</div>
+            <div className="kpi-value">{summary?.totalProviders ?? '—'}</div>
             <div className="kpi-label">Total Providers</div>
             <div className="kpi-meta">
               <span className="meta-item">
                 <i className="bi bi-check-circle"></i>
-                All verified
+                All approved by LingkodHub
               </span>
             </div>
           </div>
@@ -72,12 +69,12 @@ const ProviderDirectory = () => {
             </div>
           </div>
           <div className="kpi-body">
-            <div className="kpi-value">{verifiedProviders}</div>
-            <div className="kpi-label">Verified Providers</div>
+            <div className="kpi-value">{summary?.barangaysCovered ?? '—'}</div>
+            <div className="kpi-label">Barangays Covered</div>
             <div className="kpi-meta">
               <span className="meta-item">
-                <i className="bi bi-shield-check"></i>
-                {Math.round((verifiedProviders / mockProviders.length) * 100)}%
+                <i className="bi bi-geo-alt"></i>
+                Across Davao City
               </span>
             </div>
           </div>
@@ -90,7 +87,7 @@ const ProviderDirectory = () => {
             </div>
           </div>
           <div className="kpi-body">
-            <div className="kpi-value">{avgRating}</div>
+            <div className="kpi-value">{summary?.averageRating ? summary.averageRating.toFixed(1) : '—'}</div>
             <div className="kpi-label">Average Rating</div>
             <div className="kpi-meta">
               <span className="meta-item">
@@ -101,23 +98,6 @@ const ProviderDirectory = () => {
           </div>
         </div>
 
-        <div className="kpi-card">
-          <div className="kpi-header">
-            <div className="kpi-icon bg-info-soft">
-              <i className="bi bi-clock-history text-info"></i>
-            </div>
-          </div>
-          <div className="kpi-body">
-            <div className="kpi-value">15</div>
-            <div className="kpi-label">Avg Response</div>
-            <div className="kpi-meta">
-              <span className="meta-item">
-                <i className="bi bi-lightning"></i>
-                Minutes
-              </span>
-            </div>
-          </div>
-        </div>
       </div>
 
       {/* Filter Bar */}
@@ -127,7 +107,7 @@ const ProviderDirectory = () => {
             <i className="bi bi-search"></i>
             <input
               type="text"
-              placeholder="Search providers by name or service..."
+              placeholder="Search providers by name, service or category..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -136,11 +116,23 @@ const ProviderDirectory = () => {
           <select
             className="filter-select"
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
+            onChange={(e) => { setSortBy(e.target.value); setPage(1); }}
           >
             <option value="rating">Highest Rated</option>
             <option value="reviews">Most Reviews</option>
             <option value="name">Name (A-Z)</option>
+          </select>
+
+          <select
+            className="filter-select"
+            aria-label="Barangay"
+            value={barangay}
+            onChange={(e) => { setBarangay(e.target.value); setPage(1); }}
+          >
+            <option value="">All barangays</option>
+            {barangays.map((b) => (
+              <option key={b.id} value={b.id}>{b.name}</option>
+            ))}
           </select>
         </div>
       </div>
@@ -152,30 +144,27 @@ const ProviderDirectory = () => {
           All Providers
         </h2>
         <span style={{ fontSize: '0.9375rem', color: '#64748b', fontWeight: '500' }}>
-          Showing <strong style={{ color: '#0f172a' }}>{sortedProviders.length}</strong> providers
+          {loading ? 'Loading…' : <>Showing <strong style={{ color: '#0f172a' }}>{meta?.total ?? 0}</strong> providers</>}
         </span>
       </div>
 
       {/* Providers Grid */}
+      {error && <p style={{ color: '#dc2626' }}>{error}</p>}
       {sortedProviders.length > 0 ? (
         <div className="provider-grid">
           {sortedProviders.map((provider) => (
             <Link key={provider.id} to={`/resident/provider/${provider.id}`} style={{ textDecoration: 'none' }}>
               <div className="provider-card">
                 <div className="provider-header">
-                  <img
-                    src={provider.avatar}
-                    alt={provider.name}
-                    className="provider-avatar-large"
-                  />
+                  <ProviderAvatar provider={provider} className="provider-avatar-large" style={{ fontSize: '1.125rem' }} />
                   <div className="provider-info">
-                    <h4 className="provider-name">{provider.name}</h4>
+                    <h4 className="provider-name">{provider.businessName}</h4>
                     <div className="provider-rating">
                       <i className="bi bi-star-fill" style={{ color: '#fbbf24', fontSize: '0.875rem' }}></i>
-                      <span className="provider-rating-value">{provider.rating}</span>
-                      <span className="provider-rating-count">({provider.reviews} reviews)</span>
+                      <span className="provider-rating-value">{formatRating(provider.averageRating)}</span>
+                      <span className="provider-rating-count">({provider.totalReviews} reviews)</span>
                     </div>
-                    {provider.verified && (
+                    {provider.isVerified && (
                       <div style={{ marginTop: '0.375rem' }}>
                         <span className="status-badge status-active" style={{ fontSize: '0.6875rem' }}>
                           <i className="bi bi-patch-check-fill me-1"></i>
@@ -189,9 +178,9 @@ const ProviderDirectory = () => {
                 <div className="provider-services">
                   <div className="provider-services-label">Services Offered</div>
                   <div className="service-tags">
-                    {provider.services.map((service, idx) => (
-                      <span key={idx} className="service-tag">
-                        {service}
+                    {provider.services.map((service) => (
+                      <span key={service.id} className="service-tag">
+                        {service.name}
                       </span>
                     ))}
                   </div>
@@ -201,16 +190,16 @@ const ProviderDirectory = () => {
                   <div className="provider-stats">
                     <div style={{ marginBottom: '0.375rem' }}>
                       <i className="bi bi-geo-alt me-1"></i>
-                      {provider.location}
+                      {provider.barangay}, Davao City
                     </div>
                     <div style={{ color: '#64748b', fontSize: '0.75rem' }}>
-                      <i className="bi bi-clock-history me-1"></i>
-                      Responds in ~15 min
+                      <i className="bi bi-check-circle me-1"></i>
+                      {provider.completedJobs} jobs completed
                     </div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     <div style={{ fontWeight: '700', color: '#2563eb', fontSize: '0.9375rem' }}>
-                      ₱{provider.hourlyRate}/hr
+                      {peso(provider.startingPrice)}
                     </div>
                     <div style={{ fontSize: '0.6875rem', color: '#64748b', marginTop: '0.125rem' }}>
                       Starting rate
@@ -221,7 +210,7 @@ const ProviderDirectory = () => {
             </Link>
           ))}
         </div>
-      ) : (
+      ) : !loading && (
         <div className="settings-card">
           <div className="settings-card-body text-center py-5">
             <i className="bi bi-search" style={{ fontSize: '4rem', color: '#cbd5e1', marginBottom: '1.5rem', display: 'block' }}></i>
@@ -231,12 +220,23 @@ const ProviderDirectory = () => {
             </p>
             <button
               className="action-btn action-btn-primary"
-              onClick={() => setSearchTerm('')}
+              onClick={() => { setSearchTerm(''); setBarangay(''); }}
               style={{ width: 'auto', padding: '0.625rem 1.5rem', height: 'auto' }}
             >
               Clear Search
             </button>
           </div>
+        </div>
+      )}
+      {lastPage > 1 && (
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '1rem', marginTop: '1.5rem' }}>
+          <button type="button" className="filter-select" style={{ width: 'auto' }} disabled={page <= 1} onClick={() => setPage(page - 1)}>
+            <i className="bi bi-chevron-left"></i> Previous
+          </button>
+          <span style={{ color: '#64748b' }}>Page {page} of {lastPage}</span>
+          <button type="button" className="filter-select" style={{ width: 'auto' }} disabled={page >= lastPage} onClick={() => setPage(page + 1)}>
+            Next <i className="bi bi-chevron-right"></i>
+          </button>
         </div>
       )}
     </ResidentLayout>

@@ -1,40 +1,27 @@
 import { Link, useNavigate } from 'react-router-dom';
+import ProviderAvatar from './ProviderAvatar';
+import { formatRating, peso, toBookingState } from '../../utils/providers';
 import './ProviderCard.css';
 
+/** A provider from GET /api/providers. */
 const ProviderCard = ({ provider }) => {
   const navigate = useNavigate();
+  const profileUrl = `/resident/provider/${provider.id}`;
 
   const handleBookNow = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    
-    // Navigate to book service page with provider data
-    navigate('/resident/book-service', {
-      state: {
-        provider: {
-          id: provider.id,
-          name: provider.name,
-          owner: provider.name,
-          avatar: provider.avatar,
-          verified: provider.verified,
-          rating: provider.rating,
-          reviews: provider.reviews || provider.reviewCount,
-          completedJobs: provider.completedJobs,
-        },
-        service: null // Let user choose service on booking page
-      }
-    });
+    navigate('/resident/book-service', { state: toBookingState(provider) });
   };
 
   return (
     <div className="provider-card-marketplace">
       <div className="provider-card-wrapper">
-        {/* Provider Image/Avatar - Clickable to profile */}
-        <Link to={`/resident/provider/${provider.id}`} className="provider-card-image-link">
+        <Link to={profileUrl} className="provider-card-image-link">
           <div className="provider-card-image">
-            <img src={provider.avatar} alt={provider.name} />
-            {provider.verified && (
-              <div className="verified-badge">
+            <ProviderAvatar provider={provider} style={{ width: '100%', height: '100%', fontSize: '2.25rem' }} />
+            {provider.isVerified && (
+              <div className="verified-badge" title="Approved by LingkodHub">
                 <i className="bi bi-patch-check-fill"></i>
               </div>
             )}
@@ -42,71 +29,56 @@ const ProviderCard = ({ provider }) => {
         </Link>
 
         <div className="provider-card-content">
-          {/* Provider Name - Clickable to profile */}
-          <Link to={`/resident/provider/${provider.id}`} className="provider-name-link">
-            <h3 className="provider-name">{provider.name}</h3>
+          <Link to={profileUrl} className="provider-name-link">
+            <h3 className="provider-name">{provider.businessName}</h3>
           </Link>
 
-          {/* Rating & Reviews */}
           <div className="provider-rating">
             <i className="bi bi-star-fill"></i>
-            <span className="rating-value">{provider.rating}</span>
-            <span className="rating-count">({provider.reviewCount || provider.reviews})</span>
+            <span className="rating-value">{formatRating(provider.averageRating)}</span>
+            <span className="rating-count">({provider.totalReviews})</span>
           </div>
 
-          {/* Stats Row */}
           <div className="provider-stats-compact">
             <div className="stat-item">
               <i className="bi bi-check-circle"></i>
               <span>{provider.completedJobs} jobs</span>
             </div>
-            <div className="stat-item">
-              <i className="bi bi-clock"></i>
-              <span>{provider.responseTime || '~15 min'}</span>
-            </div>
-          </div>
-
-          {/* Service Chips */}
-          <div className="provider-services">
-            {provider.services.slice(0, 2).map((service, index) => (
-              <span key={index} className="service-chip">
-                {service}
-              </span>
-            ))}
-            {provider.services.length > 2 && (
-              <span className="service-chip more">
-                +{provider.services.length - 2}
-              </span>
+            {provider.barangay && (
+              <div className="stat-item">
+                <i className="bi bi-geo-alt"></i>
+                <span>{provider.barangay}</span>
+              </div>
             )}
           </div>
 
-          {/* Price */}
+          <div className="provider-services">
+            {provider.services.slice(0, 2).map((service) => (
+              <span key={service.id} className="service-chip">{service.name}</span>
+            ))}
+            {provider.services.length > 2 && (
+              <span className="service-chip more">+{provider.services.length - 2}</span>
+            )}
+          </div>
+
           <div className="provider-price">
             <span className="price-label">STARTING AT</span>
-            <span className="price-value">₱{provider.startingPrice || provider.hourlyRate}</span>
+            <span className="price-value">{peso(provider.startingPrice)}</span>
             <div className="price-meta">
               <span className="price-meta-item">
-                <i className="bi bi-graph-up"></i> Avg ₱{Math.round((provider.startingPrice || provider.hourlyRate) * 1.3)}
+                <i className="bi bi-person"></i> {provider.ownerName}
               </span>
-              {provider.estimatedDuration && (
+              {provider.experienceYears > 0 && (
                 <span className="price-meta-item">
-                  <i className="bi bi-clock"></i> {provider.estimatedDuration}
+                  <i className="bi bi-award"></i> {provider.experienceYears} yrs exp.
                 </span>
               )}
             </div>
           </div>
 
-          {/* Action Buttons */}
           <div className="provider-actions">
-            <Link 
-              to={`/resident/provider/${provider.id}`}
-              className="btn-view-profile"
-            >
-              View Profile
-            </Link>
-            <button className="btn-book-now" onClick={handleBookNow}>
-              Book Now
-            </button>
+            <Link to={profileUrl} className="btn-view-profile">View Profile</Link>
+            <button type="button" className="btn-book-now" onClick={handleBookNow}>Book Now</button>
           </div>
         </div>
       </div>

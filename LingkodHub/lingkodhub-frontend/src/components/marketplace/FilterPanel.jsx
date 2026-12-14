@@ -40,7 +40,7 @@ const FilterPanel = ({ filters, onFilterChange, onReset }) => {
                   onChange={() => onFilterChange('category', category.id)}
                 />
                 <span>{category.name}</span>
-                {category.count && <span className="filter-count">{category.count}</span>}
+                {category.count > 0 && <span className="filter-count">{category.count}</span>}
               </label>
             ))}
           </div>
@@ -103,7 +103,8 @@ const FilterPanel = ({ filters, onFilterChange, onReset }) => {
         )}
       </div>
 
-      {/* Verified Providers */}
+      {/* Verified Providers (only shown when the page supports it) */}
+      {filters.verifiedOnly !== undefined && (
       <div className="filter-section">
         <label className="filter-checkbox">
           <input
@@ -117,8 +118,10 @@ const FilterPanel = ({ filters, onFilterChange, onReset }) => {
           </span>
         </label>
       </div>
+      )}
 
-      {/* Availability */}
+      {/* Availability (only shown when the page supports it) */}
+      {filters.availableToday !== undefined && (
       <div className="filter-section">
         <label className="filter-checkbox">
           <input
@@ -132,6 +135,7 @@ const FilterPanel = ({ filters, onFilterChange, onReset }) => {
           </span>
         </label>
       </div>
+      )}
     </div>
   );
 };

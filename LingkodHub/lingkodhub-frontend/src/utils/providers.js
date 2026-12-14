@@ -1,0 +1,52 @@
+// Helpers for showing providers from the /api/providers endpoints.
+
+export const peso = (value) =>
+  value === null || value === undefined
+    ? '—'
+    : `₱${Number(value).toLocaleString('en-PH', { maximumFractionDigits: 2 })}`;
+
+export const initials = (name = '') =>
+  name.split(' ').filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
+
+export const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+/** "13:30" -> "1:30 PM" */
+export const formatTime = (time) => {
+  const [hours, minutes] = time.split(':').map(Number);
+  const suffix = hours >= 12 ? 'PM' : 'AM';
+  return `${((hours + 11) % 12) + 1}:${String(minutes).padStart(2, '0')} ${suffix}`;
+};
+
+export const formatRating = (rating) => (rating > 0 ? Number(rating).toFixed(1) : 'New');
+
+/**
+ * The state the Book Service page expects (it still uses its own sample data until bookings are built).
+ * `service` is one of the provider's services from the profile endpoint, or null to choose later.
+ */
+export const toBookingState = (provider, service = null) => ({
+  provider: {
+    id: provider.id,
+    name: provider.businessName,
+    owner: provider.ownerName,
+    avatar: provider.photo,
+    verified: provider.isVerified,
+    rating: provider.averageRating,
+    reviews: provider.totalReviews,
+    completedJobs: provider.completedJobs,
+  },
+  service: service && {
+    id: service.id,
+    name: service.name,
+    category: service.category,
+    icon: service.categoryIcon ? `bi ${service.categoryIcon}` : 'bi bi-tools',
+    providerPrice: service.price,
+    averagePrice: service.averagePrice ?? service.basePrice,
+    minimumPrice: service.minPrice,
+    maximumPrice: service.maxPrice,
+    estimatedDuration: service.estimatedDuration,
+    description: service.description,
+    pricingLabel: service.price > service.maxPrice
+      ? 'Above Market'
+      : service.price > (service.averagePrice ?? service.basePrice) ? 'Premium Pricing' : 'Fair Pricing',
+  },
+});

@@ -3,7 +3,8 @@ import { useState } from 'react';
 import MarketplaceLayout from '../../layouts/MarketplaceLayout';
 import ProviderCard from '../../components/marketplace/ProviderCard';
 import { useServiceCategories } from '../../hooks/useServiceCategories';
-import { mockBookings, mockProviders } from '../../data/mockData';
+import { useProviderSearch } from '../../hooks/useProviderSearch';
+import { mockBookings } from '../../data/mockData';
 import { useAuth } from '../../context/AuthContext';
 import './ResidentHome.css';
 
@@ -22,18 +23,8 @@ const ResidentHome = () => {
     return 'Good evening';
   };
 
-  // Transform providers for ProviderCard component
-  const transformedProviders = mockProviders.map(provider => ({
-    ...provider,
-    completedJobs: provider.completedJobs || Math.floor(Math.random() * 300) + 50,
-    reviewCount: provider.reviews,
-    startingPrice: provider.hourlyRate,
-    responseTime: provider.responseTime || '~15 min',
-    availableToday: provider.availability === 'Available Now',
-  }));
-
-  const recommendedProviders = transformedProviders.slice(0, 4);
-  const popularProviders = transformedProviders.slice(0, 4);
+  const { providers: recommendedProviders, loading: recommendedLoading } = useProviderSearch({ sort: 'rating', per_page: 4 });
+  const { providers: popularProviders } = useProviderSearch({ sort: 'reviews', per_page: 4 });
 
   const popularSearches = ['Plumbing', 'Electrical', 'House Cleaning', 'Air Conditioner Cleaning'];
 
@@ -165,17 +156,21 @@ const ResidentHome = () => {
             <div className="section-header-split">
               <div>
                 <h2 className="section-title-main">Recommended for you</h2>
-                <p className="section-subtitle-gray">Based on your location and preferences</p>
+                <p className="section-subtitle-gray">Top-rated providers approved by LingkodHub</p>
               </div>
               <Link to="/resident/providers" className="section-link-main">
                 View all providers <i className="bi bi-arrow-right"></i>
               </Link>
             </div>
-            <div className="providers-grid-4">
-              {recommendedProviders.map((provider) => (
-                <ProviderCard key={provider.id} provider={provider} />
-              ))}
-            </div>
+            {!recommendedLoading && recommendedProviders.length === 0 ? (
+              <p className="section-subtitle-gray">No providers are available yet. Check back soon.</p>
+            ) : (
+              <div className="providers-grid-4">
+                {recommendedProviders.map((provider) => (
+                  <ProviderCard key={provider.id} provider={provider} />
+                ))}
+              </div>
+            )}
           </section>
 
           {/* Upcoming Booking */}
@@ -261,7 +256,7 @@ const ResidentHome = () => {
           <section className="home-section">
             <div className="section-header-split">
               <div>
-                <h2 className="section-title-main">Popular near you</h2>
+                <h2 className="section-title-main">Most reviewed</h2>
               </div>
               <Link to="/resident/providers" className="section-link-main">
                 View all providers <i className="bi bi-arrow-right"></i>

@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class ProviderProfile extends Model
@@ -36,6 +38,35 @@ class ProviderProfile extends Model
     public function providerServices(): HasMany
     {
         return $this->hasMany(ProviderService::class, 'provider_id');
+    }
+
+    /** Services residents can book: offered by the provider and still active in the catalogue. */
+    public function bookableServices(): HasMany
+    {
+        return $this->providerServices()
+            ->where('provider_services.is_available', true)
+            ->whereHas('service', fn ($q) => $q->where('is_active', true));
+    }
+
+    public function bookings(): HasManyThrough
+    {
+        return $this->hasManyThrough(Booking::class, ProviderService::class, 'provider_id', 'provider_service_id');
+    }
+
+    public function availability(): HasMany
+    {
+        return $this->hasMany(ProviderAvailability::class, 'provider_id');
+    }
+
+    /**
+     * Providers residents may find and book: approved by an admin, owner account
+     * active (not suspended or archived), and offering at least one bookable service.
+     */
+    public function scopeListed(Builder $query): void
+    {
+        $query->where('verification_status', 'approved')
+            ->whereHas('user', fn ($q) => $q->where('status', 'active'))
+            ->whereHas('bookableServices');
     }
 
     public function serviceAreas(): BelongsToMany

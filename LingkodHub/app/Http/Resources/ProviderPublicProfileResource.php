@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Http\Resources;
+
+use Illuminate\Http\Request;
+
+/**
+ * A provider's public profile page. Builds on the listing and adds the details
+ * residents need to choose and book. Still no phone, email, address or documents.
+ *
+ * @mixin \App\Models\ProviderProfile
+ */
+class ProviderPublicProfileResource extends ProviderListingResource
+{
+    public function toArray(Request $request): array
+    {
+        $listing = parent::toArray($request);
+        $marketPrices = $this->market_prices;
+        $breakdown = $this->rating_breakdown;
+
+        return array_merge($listing, [
+            'startingPrice' => $this->bookableServices->min(fn ($ps) => (float) $ps->price),
+            'bio' => $this->bio,
+            'introduction' => $this->introduction,
+            'memberSince' => $this->created_at?->toIso8601String(),
+            'serviceAreas' => $this->serviceAreas->pluck('name')->values(),
+            'verifications' => [
+                'approvedByAdmin' => $this->verification_status === 'approved',
+                'identityVerified' => (bool) $this->identity_verified,
+                'faceVerified' => (bool) $this->face_verified,
+            ],
+            'services' => $this->bookableServices->map(fn ($ps) => [
+                'id' => $ps->id,
+                'serviceId' => $ps->service_id,
+                'name' => $ps->service->name,
+                'description' => $ps->service->description,
+                'category' => $ps->service->category?->name,
+                'categorySlug' => $ps->service->category?->slug,
+                'categoryIcon' => $ps->service->category?->icon,
+                'estimatedDuration' => $ps->service->estimated_duration,
+                'price' => (float) $ps->price,
+                'basePrice' => (float) $ps->service->base_price,
+                'minPrice' => (float) $ps->service->min_price,
+                'maxPrice' => (float) $ps->service->max_price,
+                'averagePrice' => isset($marketPrices[$ps->service_id]) ? round((float) $marketPrices[$ps->service_id], 2) : null,
+            ])->values(),
+            'availability' => $this->availability->map(fn ($slot) => [
+                'dayOfWeek' => $slot->day_of_week,
+                'startTime' => substr($slot->start_time, 0, 5),
+                'endTime' => substr($slot->end_time, 0, 5),
+            ])->values(),
+            'ratingBreakdown' => collect([5, 4, 3, 2, 1])
+                ->mapWithKeys(fn ($stars) => [$stars => (int) ($breakdown[$stars] ?? 0)]),
+            'recentReviews' => $this->recent_reviews->map(fn ($review) => [
+                'id' => $review->id,
+                'rating' => $review->rating,
+                'review' => $review->review,
+                'service' => $review->booking?->providerService?->service?->name,
+                'reviewer' => $review->resident?->user
+                    ? trim($review->resident->user->first_name.' '.mb_substr($review->resident->user->last_name, 0, 1).'.')
+                    : 'LingkodHub resident',
+                'createdAt' => $review->created_at?->toIso8601String(),
+            ])->values(),
+        ]);
+    }
+}
