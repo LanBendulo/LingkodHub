@@ -12,6 +12,8 @@ use App\Models\ProviderProfile;
 use App\Notifications\BookingNotification;
 use App\Services\PaymentService;
 use App\Services\PriceChanges;
+use App\Services\Rescheduling;
+use App\Http\Controllers\Api\BookingController as ResidentBookingController;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -69,7 +71,7 @@ class BookingController extends Controller
 
     public function start(Request $request, Booking $booking): BookingResource
     {
-        return $this->transition($request, $booking, [Booking::STATUS_CONFIRMED, 'scheduled'], Booking::STATUS_IN_PROGRESS,
+        return $this->transition($request, $booking, Booking::UPCOMING_STATUSES, Booking::STATUS_IN_PROGRESS,
             'Service started.', null, function (Booking $locked) {
                 $today = now(Booking::TIMEZONE)->toDateString();
                 abort_if($locked->booking_date->format('Y-m-d') > $today, 422,
@@ -184,8 +186,47 @@ class BookingController extends Controller
             ['reason.required' => 'Please tell the resident why you need to cancel.'],
         )['reason'];
 
-        return $this->transition($request, $booking, [Booking::STATUS_CONFIRMED, 'scheduled'], Booking::STATUS_CANCELLED,
-            'Booking cancelled.', $reason);
+        return $this->transition($request, $booking, Booking::UPCOMING_STATUSES, Booking::STATUS_CANCELLED,
+            'Booking cancelled.', $reason, function (Booking $locked) {
+                // Recorded on the provider's record when it is inside 24 hours of the job.
+                $locked->cancelled_by = 'provider';
+                $locked->late_cancellation = $locked->isLateToCancel();
+            });
+    }
+
+    /** Ask the resident to move an accepted job to another date/time. */
+    public function reschedule(Request $request, Booking $booking, Rescheduling $rescheduling): BookingResource
+    {
+        $this->ensureOwn($request, $booking);
+        $data = $request->validate(ResidentBookingController::newTimeRules(), [
+            'date.required' => 'Choose the new date.',
+            'time.required' => 'Choose the new time.',
+        ]);
+        $reason = isset($data['reason']) ? (trim($data['reason']) ?: null) : null;
+        $rescheduling->request($booking, $request->user(), 'provider', $data['date'], $data['time'], $reason);
+
+        return $this->bookingDetail($booking)->additional(['message' => 'New time sent. The resident will accept or decline it.']);
+    }
+
+    public function respondToReschedule(Request $request, Booking $booking, Rescheduling $rescheduling): BookingResource
+    {
+        $this->ensureOwn($request, $booking);
+        $data = $request->validate([
+            'decision' => ['required', Rule::in(['accept', 'decline'])],
+            'note' => ['nullable', 'string', 'max:500'],
+        ]);
+        $accept = $data['decision'] === 'accept';
+        $rescheduling->respond($booking, 'provider', $accept, isset($data['note']) ? (trim($data['note']) ?: null) : null);
+
+        return $this->bookingDetail($booking)->additional(['message' => $accept ? 'New time accepted.' : 'New time declined. The booking stays as it was.']);
+    }
+
+    public function withdrawReschedule(Request $request, Booking $booking, Rescheduling $rescheduling): BookingResource
+    {
+        $this->ensureOwn($request, $booking);
+        $rescheduling->withdraw($booking, 'provider');
+
+        return $this->bookingDetail($booking)->additional(['message' => 'Request withdrawn.']);
     }
 
     private const MAX_WORK_PHOTOS = 20;

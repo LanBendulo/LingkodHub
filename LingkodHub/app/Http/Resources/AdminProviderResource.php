@@ -67,6 +67,7 @@ class AdminProviderResource extends JsonResource
                 'introduction' => $this->introduction,
                 'experienceYears' => $this->experience_years,
                 'serviceAreas' => $this->serviceAreas->pluck('name')->values(),
+                'lateCancellations' => $this->lateCancellationCount(),
                 'governmentIds' => $this->governmentIds->map(fn ($id) => [
                     'id' => $id->id,
                     'type' => $id->id_type,

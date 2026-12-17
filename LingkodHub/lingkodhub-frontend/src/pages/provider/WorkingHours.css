@@ -1,0 +1,41 @@
+/* Working hours & service areas page (wh- prefix: page CSS is global). */
+.wh-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+@media (max-width: 1100px) { .wh-layout { grid-template-columns: 1fr; } }
+.wh-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 0.875rem; padding: 1.25rem; }
+.wh-card-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem; }
+.wh-card-head h2 { font-size: 1.0625rem; font-weight: 700; color: #0f172a; margin: 0; display: flex; gap: 0.5rem; align-items: center; }
+.wh-hint { font-size: 0.8125rem; color: #64748b; margin: 0 0 0.875rem; }
+.wh-warning { font-size: 0.8125rem; color: #b45309; background: #fffbeb; border-radius: 0.5rem; padding: 0.5rem 0.75rem; margin: 0.75rem 0 0; }
+.wh-day { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.625rem 0; border-top: 1px solid #f1f5f9; }
+.wh-day-name { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; color: #1e293b; min-width: 8rem; cursor: pointer; }
+.wh-day-off .wh-day-name { color: #94a3b8; }
+.wh-times { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: #64748b; }
+.wh-times select, .wh-search {
+  padding: 0.4rem 0.5rem; border: 1px solid #cbd5e1; border-radius: 0.5rem; font-size: 0.875rem; font-family: inherit; background: #fff;
+}
+.wh-closed { font-size: 0.8125rem; color: #94a3b8; }
+.wh-link { background: none; border: none; color: #2563eb; font-size: 0.8125rem; font-weight: 600; padding: 0; cursor: pointer; }
+.wh-link:disabled { opacity: 0.5; cursor: not-allowed; }
+.wh-count { font-size: 0.8125rem; color: #475569; font-weight: 600; }
+.wh-chips { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-bottom: 0.75rem; }
+.wh-chip {
+  display: inline-flex; align-items: center; gap: 0.25rem; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
+  border-radius: 999px; padding: 0.2rem 0.4rem 0.2rem 0.625rem; font-size: 0.8125rem; cursor: pointer;
+}
+.wh-chip:hover:not(:disabled) { background: #dbeafe; }
+.wh-search { width: 100%; box-sizing: border-box; margin-bottom: 0.75rem; }
+.wh-areas { max-height: 420px; overflow-y: auto; border: 1px solid #f1f5f9; border-radius: 0.625rem; padding: 0.25rem 0.75rem; }
+.wh-district { padding: 0.5rem 0; border-bottom: 1px solid #f1f5f9; }
+.wh-district:last-child { border-bottom: none; }
+.wh-district-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.25rem; }
+.wh-area { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: #1e293b; padding: 0.2rem 0; cursor: pointer; }
+.wh-footer { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-end; gap: 0.75rem; }
+.wh-save {
+  display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.65rem 1.5rem; border-radius: 0.625rem; border: none;
+  background: #2563eb; color: #fff; font-weight: 700; cursor: pointer;
+}
+.wh-save:disabled { opacity: 0.6; cursor: not-allowed; }
+.wh-alert { width: 100%; box-sizing: border-box; border-radius: 0.625rem; padding: 0.625rem 0.875rem; font-size: 0.875rem; }
+.wh-alert-danger { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+.wh-alert-success { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+.wh-empty { color: #64748b; padding: 2rem 0; text-align: center; }

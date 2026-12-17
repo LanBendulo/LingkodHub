@@ -23,7 +23,10 @@ class ProviderPublicProfileResource extends ProviderListingResource
             'bio' => $this->bio,
             'introduction' => $this->introduction,
             'memberSince' => $this->created_at?->toIso8601String(),
-            'serviceAreas' => $this->serviceAreas->pluck('name')->values(),
+            // Bookings are only taken in these barangays (the provider's own if they never listed any).
+            'serviceAreas' => $this->serviceAreas->isNotEmpty()
+                ? $this->serviceAreas->pluck('name')->sort()->values()
+                : collect([$this->barangay?->name])->filter()->values(),
             'verifications' => [
                 'approvedByAdmin' => $this->verification_status === 'approved',
                 'identityVerified' => (bool) $this->identity_verified,

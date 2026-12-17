@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import MarketplaceLayout from '../../layouts/MarketplaceLayout';
 import ProviderAvatar from '../../components/marketplace/ProviderAvatar';
+import TimeSlotPicker from '../../components/bookings/TimeSlotPicker';
 import api, { getErrorMessage } from '../../api/client';
 import { sortedBarangays, findBarangayByName, DAVAO_CITY } from '../../data/davaoCityBarangays';
 import { formatRating, peso } from '../../utils/providers';
 import { PAYMENT_METHODS, formatBookingDate, formatBookingTime, paymentLabel, todayInDavao } from '../../utils/bookings';
 import './BookService.css';
 
-const TIME_OPTIONS = ['08:00', '09:00', '10:00', '11:00', '13:00', '14:00', '15:00', '16:00'];
 const MAX_IMAGES = 5;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
@@ -122,6 +122,9 @@ const BookService = () => {
         district: selectedBarangay?.district ?? '',
         postalCode: selectedBarangay?.postalCode ?? '',
       }));
+    } else if (name === 'preferredDate') {
+      // Times depend on the day: choose again.
+      setBookingData((prev) => ({ ...prev, preferredDate: value, preferredTime: '' }));
     } else {
       setBookingData((prev) => ({ ...prev, [name]: value }));
     }
@@ -130,6 +133,16 @@ const BookService = () => {
       setErrors((prev) => ({ ...prev, [name]: '' }));
     }
   };
+
+  const chooseTime = (time) => {
+    setBookingData((prev) => ({ ...prev, preferredTime: time }));
+    setErrors((prev) => ({ ...prev, preferredTime: '' }));
+  };
+
+  // Only the barangays this provider serves can be chosen (the server checks it too).
+  const serviceAreas = provider?.serviceAreas ?? [];
+  const barangayOptions = sortedBarangays.filter((b, i, all) => serviceAreas.includes(b.name)
+    && all.findIndex((other) => other.name === b.name) === i);
 
   const handleImageUpload = (e) => {
     const files = Array.from(e.target.files);
@@ -505,22 +518,17 @@ const BookService = () => {
                         {errors.preferredDate && <div className="invalid-feedback">{errors.preferredDate}</div>}
                       </div>
                       <div className="col-md-6 mb-3">
-                        <label className="form-label-enhanced" htmlFor="preferredTime">
+                        <span className="form-label-enhanced">
                           Preferred Time <span className="text-danger">*</span>
-                        </label>
-                        <select
-                          id="preferredTime"
-                          className={`form-input-enhanced ${errors.preferredTime ? 'is-invalid' : ''}`}
-                          name="preferredTime"
+                        </span>
+                        <TimeSlotPicker
+                          providerId={provider?.id}
+                          date={provider ? bookingData.preferredDate : ''}
                           value={bookingData.preferredTime}
-                          onChange={handleChange}
-                        >
-                          <option value="">Select time</option>
-                          {TIME_OPTIONS.map((time) => (
-                            <option key={time} value={time}>{formatBookingTime(time)}</option>
-                          ))}
-                        </select>
-                        {errors.preferredTime && <div className="invalid-feedback">{errors.preferredTime}</div>}
+                          onChange={chooseTime}
+                          invalid={!!errors.preferredTime}
+                        />
+                        {errors.preferredTime && <div className="invalid-feedback d-block">{errors.preferredTime}</div>}
                       </div>
                     </div>
 
@@ -573,11 +581,18 @@ const BookService = () => {
                         onChange={handleChange}
                       >
                         <option value="">Select barangay</option>
-                        {sortedBarangays.map((barangay, index) => (
-                          <option key={index} value={barangay.name}>{barangay.name}</option>
+                        {barangayOptions.map((barangay) => (
+                          <option key={barangay.name} value={barangay.name}>{barangay.name}</option>
                         ))}
                       </select>
                       {errors.barangay && <div className="invalid-feedback">{errors.barangay}</div>}
+                      {provider && (
+                        <div style={{ fontSize: '0.8125rem', color: '#64748b', marginTop: '0.375rem' }}>
+                          <i className="bi bi-geo-alt me-1"></i>
+                          {provider.businessName} serves {serviceAreas.length === 1 ? serviceAreas[0] : `${serviceAreas.length} barangays`} only.
+                          If your barangay isn&apos;t listed, please choose another provider.
+                        </div>
+                      )}
                     </div>
 
                     <div className="row">

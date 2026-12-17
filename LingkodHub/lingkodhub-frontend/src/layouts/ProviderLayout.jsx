@@ -26,7 +26,7 @@ const ProviderLayout = ({ children }) => {
       title: 'OPERATIONS',
       items: [
         { path: '/provider/requests', label: 'Booking Requests', icon: 'bi-inbox', badge: 2, badgeType: 'warning' },
-        { path: '/provider/calendar', label: 'Availability Calendar', icon: 'bi-calendar-week' },
+        { path: '/provider/schedule', label: 'Working Hours & Areas', icon: 'bi-calendar-week' },
         { path: '/provider/services', label: 'Services Management', icon: 'bi-tools' },
         { path: '/provider/messages', label: 'Messages', icon: 'bi-chat-dots' },
       ]

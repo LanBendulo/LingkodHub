@@ -9,15 +9,15 @@ use App\Http\Resources\BookingResource;
 use App\Models\Barangay;
 use App\Models\Booking;
 use App\Models\BookingDispute;
-use App\Models\ProviderProfile;
 use App\Models\ProviderService;
 use App\Models\ResidentProfile;
 use App\Models\Setting;
 use App\Notifications\BookingNotification;
 use App\Services\BookingCompletion;
+use App\Services\BookingSchedule;
 use App\Services\PaymentService;
 use App\Services\PriceChanges;
-use Carbon\CarbonImmutable;
+use App\Services\Rescheduling;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -44,7 +44,7 @@ class BookingController extends Controller
         return $this->bookingDetail($booking);
     }
 
-    public function store(StoreBookingRequest $request): JsonResponse
+    public function store(StoreBookingRequest $request, BookingSchedule $schedule): JsonResponse
     {
         $resident = $this->resident($request);
         $data = $request->validated();
@@ -62,7 +62,14 @@ class BookingController extends Controller
             ]);
         }
 
-        $this->ensureTimeIsBookable($providerService->provider_id, $data['booking_date'], $data['booking_time']);
+        $provider = $providerService->provider;
+        $barangayId = Barangay::where('name', $data['barangay'])->value('id');
+        if (! $schedule->servesBarangay($provider, $barangayId)) {
+            throw ValidationException::withMessages([
+                'barangay' => "{$provider->business_name} does not serve {$data['barangay']}. Please choose a provider who covers your barangay.",
+            ]);
+        }
+        $schedule->ensureBookable($provider, $data['booking_date'], $data['booking_time']);
 
         $alreadyRequested = Booking::query()
             ->where('resident_id', $resident->id)
@@ -81,11 +88,11 @@ class BookingController extends Controller
         $storedPaths = [];
 
         try {
-            $booking = DB::transaction(function () use ($request, $data, $resident, $providerService, $fee, &$storedPaths) {
+            $booking = DB::transaction(function () use ($request, $data, $resident, $providerService, $fee, $barangayId, &$storedPaths) {
                 $booking = Booking::create([
                     'resident_id' => $resident->id,
                     'provider_service_id' => $providerService->id,
-                    'barangay_id' => Barangay::where('name', $data['barangay'])->value('id'),
+                    'barangay_id' => $barangayId,
                     'booking_date' => $data['booking_date'],
                     'booking_time' => $data['booking_time'].':00', // HH:MM:SS, so time comparisons work on every database
                     'address' => $data['address'],
@@ -130,14 +137,23 @@ class BookingController extends Controller
     {
         $this->ensureOwn($request, $booking);
         $data = $request->validate(['reason' => ['nullable', 'string', 'max:500']]);
+        $data['reason'] = isset($data['reason']) ? (trim($data['reason']) ?: null) : null;
 
         $refundDue = DB::transaction(function () use ($request, $booking, $data, $payments) {
             $booking = Booking::query()->lockForUpdate()->findOrFail($booking->id);
-            if (! in_array($booking->status, [Booking::STATUS_PENDING, Booking::STATUS_CONFIRMED], true)) {
+            if (! in_array($booking->status, [Booking::STATUS_PENDING, ...Booking::UPCOMING_STATUSES], true)) {
                 abort(409, "This booking can no longer be cancelled (it is {$booking->status}).");
             }
-            $reason = $data['reason'] ?? null;
+            // Late cancellations (inside 24 hours of an accepted job) need a reason and are recorded.
+            $late = $booking->isLateToCancel();
+            if ($late && mb_strlen((string) $data['reason']) < 5) {
+                throw ValidationException::withMessages(['reason' => 'The job starts in less than '.Booking::LATE_CANCEL_HOURS
+                    .' hours, so please tell the provider why you are cancelling (at least 5 characters).']);
+            }
+            $reason = $data['reason'];
             $booking->cancel_reason = $reason ?: 'Cancelled by the resident.';
+            $booking->cancelled_by = 'resident';
+            $booking->late_cancellation = $late;
             $booking->changeStatus(Booking::STATUS_CANCELLED, $request->user(), $reason);
 
             return $payments->bookingClosed($booking);
@@ -194,6 +210,66 @@ class BookingController extends Controller
             : 'Price change declined. The price stays the same.']);
     }
 
+    /**
+     * A new date/time. Before the provider accepts, it changes right away (the provider is told);
+     * after that, the provider is asked to accept it.
+     */
+    public function reschedule(Request $request, Booking $booking, Rescheduling $rescheduling): BookingResource
+    {
+        $this->ensureOwn($request, $booking);
+        $data = $this->validateNewTime($request);
+        $reason = isset($data['reason']) ? (trim($data['reason']) ?: null) : null;
+
+        if ($booking->status === Booking::STATUS_PENDING) {
+            $rescheduling->changePending($booking, $request->user(), $data['date'], $data['time'], $reason);
+
+            return $this->bookingDetail($booking)->additional(['message' => 'Date and time changed. The provider has been told.']);
+        }
+
+        $rescheduling->request($booking, $request->user(), 'resident', $data['date'], $data['time'], $reason);
+
+        return $this->bookingDetail($booking)->additional(['message' => 'New time sent. The provider will accept or decline it.']);
+    }
+
+    public function respondToReschedule(Request $request, Booking $booking, Rescheduling $rescheduling): BookingResource
+    {
+        $this->ensureOwn($request, $booking);
+        $data = $request->validate([
+            'decision' => ['required', Rule::in(['accept', 'decline'])],
+            'note' => ['nullable', 'string', 'max:500'],
+        ]);
+        $accept = $data['decision'] === 'accept';
+        $rescheduling->respond($booking, 'resident', $accept, isset($data['note']) ? (trim($data['note']) ?: null) : null);
+
+        return $this->bookingDetail($booking)->additional(['message' => $accept ? 'New time accepted.' : 'New time declined. The booking stays as it was.']);
+    }
+
+    public function withdrawReschedule(Request $request, Booking $booking, Rescheduling $rescheduling): BookingResource
+    {
+        $this->ensureOwn($request, $booking);
+        $rescheduling->withdraw($booking, 'resident');
+
+        return $this->bookingDetail($booking)->additional(['message' => 'Request withdrawn.']);
+    }
+
+    /** date + time (HH:MM) + optional reason, shared with the provider side. */
+    public static function newTimeRules(): array
+    {
+        return [
+            'date' => ['required', 'date_format:Y-m-d'],
+            'time' => ['required', 'date_format:H:i'],
+            'reason' => ['nullable', 'string', 'max:500'],
+        ];
+    }
+
+    private function validateNewTime(Request $request): array
+    {
+        return $request->validate(self::newTimeRules(), [
+            'date.required' => 'Choose the new date.',
+            'time.required' => 'Choose the new time.',
+        ]);
+    }
+
     private function resident(Request $request): ResidentProfile
     {
         $resident = $request->user()->residentProfile;
@@ -206,40 +282,5 @@ class BookingController extends Controller
     private function ensureOwn(Request $request, Booking $booking): void
     {
         abort_unless($booking->resident_id === $this->resident($request)->id, 404);
-    }
-
-    /**
-     * The time must be in the future, inside the provider's working hours (if they set any),
-     * and not taken by a job the provider has already accepted.
-     */
-    private function ensureTimeIsBookable(int $providerId, string $date, string $time): void
-    {
-        $start = CarbonImmutable::parse("{$date} {$time}", Booking::TIMEZONE);
-        if ($start->isPast()) {
-            throw ValidationException::withMessages(['booking_time' => 'Please choose a time later than now.']);
-        }
-
-        $provider = ProviderProfile::with('availability')->find($providerId);
-        $slots = $provider->availability->where('is_available', true);
-        if ($slots->isNotEmpty()) {
-            $fits = $slots->contains(fn ($slot) => $slot->day_of_week === $start->dayOfWeek
-                && substr($slot->start_time, 0, 5) <= $time && $time < substr($slot->end_time, 0, 5));
-            if (! $fits) {
-                throw ValidationException::withMessages([
-                    'booking_time' => 'The provider does not work at this time. Please check their working hours.',
-                ]);
-            }
-        }
-
-        $taken = Booking::query()->forProvider($providerId)
-            ->whereDate('booking_date', $date)
-            ->where('booking_time', $time.':00')
-            ->whereIn('status', Booking::BUSY_STATUSES)
-            ->exists();
-        if ($taken) {
-            throw ValidationException::withMessages([
-                'booking_time' => 'The provider is already booked at this time. Please choose another time.',
-            ]);
-        }
     }
 }

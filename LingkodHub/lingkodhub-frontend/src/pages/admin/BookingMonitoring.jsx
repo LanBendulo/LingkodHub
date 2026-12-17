@@ -31,11 +31,24 @@ const BookingHistory = ({ id }) => {
   const { booking, error } = useBooking(`/admin/bookings/${id}`);
   if (error) return <span style={{ color: '#dc2626' }}>{error}</span>;
   if (!booking) return <span style={{ color: '#64748b' }}>Loading…</span>;
-  return buildTimeline(booking).filter((item) => item.done).map((item) => (
-    <div key={item.key}>
-      {formatDateTime(item.at)}: {item.label}{item.by ? ` (${item.by})` : ''}{item.remarks ? ` — “${item.remarks}”` : ''}
-    </div>
-  ));
+  const moves = (booking.reschedules ?? []).filter((r) => ['accepted', 'changed'].includes(r.status));
+  return (
+    <>
+      {buildTimeline(booking).filter((item) => item.done).map((item) => (
+        <div key={item.key}>
+          {formatDateTime(item.at)}: {item.label}{item.by ? ` (${item.by})` : ''}{item.remarks ? ` — “${item.remarks}”` : ''}
+        </div>
+      ))}
+      {moves.map((r) => (
+        <div key={`r${r.id}`}>
+          {formatDateTime(r.respondedAt ?? r.createdAt)}: Moved from {formatBookingDate(r.previousDate)} {formatBookingTime(r.previousTime)} (asked by {r.requestedBy})
+        </div>
+      ))}
+      <div style={{ marginTop: '0.375rem', color: '#64748b' }}>
+        Late cancellations: resident {booking.resident.lateCancellations ?? 0}, provider {booking.provider.lateCancellations ?? 0}
+      </div>
+    </>
+  );
 };
 
 /** Every booking on the platform. Admins can cancel one that is still active. */
@@ -214,6 +227,11 @@ const BookingMonitoring = () => {
                     <td className="text-end" style={{ fontWeight: 700 }}>{peso(booking.totalAmount)}</td>
                     <td>
                       <span className="status-badge" style={{ color: badge.color, background: badge.bg }}>{badge.label}</span>
+                      {booking.cancellation?.late && (
+                        <div style={{ fontSize: '0.6875rem', color: '#b45309', marginTop: '0.25rem', whiteSpace: 'nowrap' }}>
+                          <i className="bi bi-clock-history"></i> Late, by {booking.cancellation.by}
+                        </div>
+                      )}
                     </td>
                   </tr>
                   {expanded && (

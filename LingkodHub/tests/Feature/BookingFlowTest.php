@@ -131,7 +131,7 @@ class BookingFlowTest extends TestCase
             ->assertJsonPath('data.address', null)
             ->assertJsonPath('data.barangay', 'Buhangin Proper')
             ->assertJsonPath('data.notes', 'Kitchen sink is leaking under the basin.')
-            ->assertJsonPath('data.can', ['accept' => true, 'decline' => true, 'start' => false, 'complete' => false, 'proposePrice' => false, 'withdrawPrice' => false, 'addPhotos' => false, 'cancel' => false, 'confirmCash' => false, 'receipt' => false]);
+            ->assertJsonPath('data.can', ['accept' => true, 'decline' => true, 'start' => false, 'complete' => false, 'proposePrice' => false, 'withdrawPrice' => false, 'addPhotos' => false, 'cancel' => false, 'reschedule' => false, 'respondToReschedule' => false, 'withdrawReschedule' => false, 'confirmCash' => false, 'receipt' => false]);
         // The resident always sees their own address.
         $this->as('resident@demo.com')->getJson("/api/bookings/{$booking->id}")->assertJsonPath('data.address', '12 Rizal St');
 

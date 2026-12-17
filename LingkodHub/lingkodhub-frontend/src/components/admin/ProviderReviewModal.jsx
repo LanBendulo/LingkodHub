@@ -127,6 +127,7 @@ const ProviderReviewModal = ({ providerId, onClose, onDecided }) => {
                     <dd>{[provider.address, provider.barangay, 'Davao City', provider.postalCode].filter(Boolean).join(', ')}</dd>
                     <dt>Experience</dt><dd>{provider.experienceYears ?? 0} year(s)</dd>
                     <dt>Service areas</dt><dd>{provider.serviceAreas?.join(', ') || '—'}</dd>
+                    <dt>Late cancellations</dt><dd>{provider.lateCancellations ?? 0}</dd>
                   </dl>
                 </div>
               </section>

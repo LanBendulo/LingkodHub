@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
  * - Reminds the resident and provider of an accepted job the day before.
  * - Nudges both when an accepted job is an hour late and still not started.
  * - Confirms a job the provider marked done once the resident has not answered for 48 hours.
+ * - Lets a request for a new date/time lapse once that time has passed unanswered.
  * - Marks an accepted job as a no-show when it still has not started a day after its time,
  *   which frees the provider's time slot and makes any e-wallet payment due for a refund.
  *
@@ -31,7 +32,9 @@ class BookingSweeper
 
     public const NO_SHOW_AFTER_HOURS = 24;
 
-    public function __construct(private PaymentService $payments, private BookingCompletion $completion)
+    public function __construct(
+        private PaymentService $payments, private BookingCompletion $completion, private Rescheduling $rescheduling,
+    )
     {
     }
 
@@ -47,6 +50,7 @@ class BookingSweeper
             'reminders' => $this->remindUpcoming($now),
             'overdue' => $this->flagOverdue($now),
             'autoConfirmed' => $this->autoConfirm($now),
+            'reschedulesExpired' => $this->rescheduling->expireStale($now),
         ];
     }
 

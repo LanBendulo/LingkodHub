@@ -379,12 +379,12 @@ const ProviderDashboard = () => {
                 </div>
                 <span className="action-desc">Review booking requests</span>
               </Link>
-              <Link to="/provider/calendar" className="action-button tertiary">
+              <Link to="/provider/schedule" className="action-button tertiary">
                 <div className="action-icon-title">
                   <i className="bi bi-calendar-week"></i>
-                  <span className="action-title">Update Calendar</span>
+                  <span className="action-title">Working Hours</span>
                 </div>
-                <span className="action-desc">Manage your availability</span>
+                <span className="action-desc">Set your hours and service areas</span>
               </Link>
               <Link to="/provider/services" className="action-button quaternary">
                 <div className="action-icon-title">

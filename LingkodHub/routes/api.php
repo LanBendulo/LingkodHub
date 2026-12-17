@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\Provider\BookingController as ProviderBookingController;
 use App\Http\Controllers\Api\Provider\EarningsController;
+use App\Http\Controllers\Api\Provider\ScheduleController as ProviderScheduleController;
 use App\Http\Controllers\Api\Provider\ReviewController as ReceivedReviewController;
 use App\Http\Controllers\Api\ProviderDirectoryController;
 use App\Http\Controllers\Api\ProviderProfileController;
@@ -45,6 +46,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Provider directory (approved providers only)
     Route::get('/providers', [ProviderDirectoryController::class, 'index']);
     Route::get('/providers/{provider}', [ProviderDirectoryController::class, 'show'])->whereNumber('provider');
+    Route::get('/providers/{provider}/slots', [ProviderDirectoryController::class, 'slots'])->whereNumber('provider');
 
     // Chat between a booking's resident and provider (others get 404)
     Route::middleware('role:resident,provider')->group(function () {
@@ -62,6 +64,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/bookings/{booking}/confirm', [BookingController::class, 'confirm']);
         Route::post('/bookings/{booking}/report-problem', [BookingController::class, 'reportProblem'])->middleware('throttle:10,1');
         Route::post('/bookings/{booking}/price-change/respond', [BookingController::class, 'respondToPrice']);
+        Route::post('/bookings/{booking}/reschedule', [BookingController::class, 'reschedule'])->middleware('throttle:20,1');
+        Route::post('/bookings/{booking}/reschedule/respond', [BookingController::class, 'respondToReschedule']);
+        Route::post('/bookings/{booking}/reschedule/withdraw', [BookingController::class, 'withdrawReschedule']);
         Route::post('/bookings/{booking}/review', [ReviewController::class, 'store'])->middleware('throttle:20,1');
         Route::post('/bookings/{booking}/payment', [PaymentController::class, 'submit'])->middleware('throttle:10,1');
         Route::get('/reviews', [ReviewController::class, 'index']);
@@ -81,6 +86,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/bookings/{booking}/price-change/withdraw', [ProviderBookingController::class, 'withdrawPrice']);
         Route::post('/bookings/{booking}/photos', [ProviderBookingController::class, 'addPhotos'])->middleware('throttle:20,1');
         Route::delete('/bookings/{booking}/photos/{image}', [ProviderBookingController::class, 'deletePhoto']);
+        Route::post('/bookings/{booking}/reschedule', [ProviderBookingController::class, 'reschedule'])->middleware('throttle:20,1');
+        Route::post('/bookings/{booking}/reschedule/respond', [ProviderBookingController::class, 'respondToReschedule']);
+        Route::post('/bookings/{booking}/reschedule/withdraw', [ProviderBookingController::class, 'withdrawReschedule']);
+        Route::get('/schedule', [ProviderScheduleController::class, 'show']);
+        Route::put('/schedule', [ProviderScheduleController::class, 'update']);
 
         Route::get('/reviews', [ReceivedReviewController::class, 'index']);
         Route::get('/earnings', EarningsController::class);

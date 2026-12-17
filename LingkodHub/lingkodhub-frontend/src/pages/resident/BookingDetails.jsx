@@ -8,6 +8,7 @@ import PaymentCard from '../../components/payments/PaymentCard';
 import JobConfirmation from '../../components/bookings/JobConfirmation';
 import WorkPhotos from '../../components/bookings/WorkPhotos';
 import PriceChange from '../../components/bookings/PriceChange';
+import Reschedule from '../../components/bookings/Reschedule';
 import PaymentStageBadge from '../../components/payments/PaymentStageBadge';
 import api, { getErrorMessage } from '../../api/client';
 import { useBooking } from '../../hooks/useBooking';
@@ -59,6 +60,10 @@ const BookingDetails = () => {
   };
 
   const confirmCancelBooking = async () => {
+    if (booking.isLateToCancel && cancelReason.trim().length < 5) {
+      setActionError('Please tell the provider why you are cancelling (at least 5 characters).');
+      return;
+    }
     setCancelling(true);
     setActionError('');
     try {
@@ -149,6 +154,7 @@ const BookingDetails = () => {
                   'no-show': 'This booking was closed. ',
                 }[booking.status] ?? 'This booking was cancelled: '}
                 {booking.cancelReason}
+                {booking.cancellation?.late && (booking.cancellation.by === 'resident' ? ' (late cancellation by you)' : ` (late cancellation by the ${booking.cancellation.by})`)}
                 {booking.status === 'expired' && ' You can book another provider.'}
               </span>
             </div>
@@ -165,6 +171,8 @@ const BookingDetails = () => {
                   if (confirmed && updated.can?.review) openReview();
                 }}
               />
+
+              <Reschedule booking={booking} viewer="resident" onUpdated={(updated, message) => { setBooking(updated); setNotice(message); }} />
 
               {booking.review && (
                 <div className="section-card">
@@ -501,14 +509,30 @@ const BookingDetails = () => {
             </div>
             <div className="modal-body-marketplace">
               <p>Cancel {booking.service.name} on {formatBookingDate(booking.date)} at {formatBookingTime(booking.time)}?</p>
-              <label htmlFor="cancel-reason" style={{ fontSize: '0.875rem', fontWeight: 600 }}>Reason (optional)</label>
+              {booking.isLateToCancel && (
+                <div className="modal-warning-box" style={{ marginBottom: '0.75rem' }}>
+                  <i className="bi bi-clock-history"></i>
+                  <span>
+                    This job starts in less than 24 hours, so this will be recorded as a <strong>late cancellation</strong> and
+                    the provider will see it on your future requests. If you just need another time, ask for a new time instead.
+                  </span>
+                </div>
+              )}
+              {!booking.isLateToCancel && booking.lateCancelFrom && (
+                <p style={{ fontSize: '0.8125rem', color: '#64748b' }}>
+                  Free to cancel until {formatDateTime(booking.lateCancelFrom)}. After that it counts as a late cancellation.
+                </p>
+              )}
+              <label htmlFor="cancel-reason" style={{ fontSize: '0.875rem', fontWeight: 600 }}>
+                Reason {booking.isLateToCancel ? <span className="text-danger">*</span> : '(optional)'}
+              </label>
               <textarea
                 id="cancel-reason"
                 className="form-input-enhanced"
                 rows={3}
                 maxLength={500}
                 value={cancelReason}
-                onChange={(e) => setCancelReason(e.target.value)}
+                onChange={(e) => { setCancelReason(e.target.value); setActionError(''); }}
                 placeholder="e.g., I fixed it myself, or I need a different date"
                 style={{ width: '100%', margin: '0.375rem 0 0.75rem' }}
               />

@@ -9,7 +9,9 @@ use App\Models\Booking;
 use App\Models\ProviderProfile;
 use App\Models\ProviderService;
 use App\Models\Review;
+use App\Services\BookingSchedule;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
@@ -85,6 +87,21 @@ class ProviderDirectoryController extends Controller
         return ProviderListingResource::collection(
             $query->paginate($filters['per_page'] ?? self::PER_PAGE)->withQueryString()
         )->additional(['summary' => $this->summary()]);
+    }
+
+    /**
+     * Start times on ?date=YYYY-MM-DD and whether each is free, for the booking and reschedule forms.
+     * ?booking= (a booking with this provider) keeps that booking's own time free.
+     */
+    public function slots(Request $request, int $provider, BookingSchedule $schedule): JsonResponse
+    {
+        $data = $request->validate([
+            'date' => ['required', 'date_format:Y-m-d'],
+            'booking' => ['nullable', 'integer'],
+        ]);
+        $profile = ProviderProfile::query()->listed()->findOrFail($provider);
+
+        return response()->json(['data' => $schedule->slots($profile, $data['date'], $data['booking'] ?? null)]);
     }
 
     public function show(Request $request, int $provider): ProviderPublicProfileResource

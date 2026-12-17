@@ -86,6 +86,7 @@ class BookingCompletion
             ]);
             if ($outcome === Booking::STATUS_CANCELLED) {
                 $locked->cancel_reason = $notes;
+                $locked->cancelled_by = 'admin';
             }
             $locked->changeStatus($outcome, $admin, $notes);
 
@@ -103,6 +104,7 @@ class BookingCompletion
     {
         $refundDue = $this->change($booking, Booking::ACTIVE_STATUSES, null, function (Booking $locked) use ($admin, $reason) {
             $locked->cancel_reason = $reason;
+            $locked->cancelled_by = 'admin';
             $locked->changeStatus(Booking::STATUS_CANCELLED, $admin, $reason);
             // A price change still waiting for an answer can't be approved any more.
             $locked->priceAdjustments()->where('status', PriceAdjustment::PENDING)

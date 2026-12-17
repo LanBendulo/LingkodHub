@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Booking;
+use App\Models\BookingReschedule;
 use App\Models\Payment;
 use App\Models\PriceAdjustment;
 use App\Models\Setting;
@@ -49,6 +50,14 @@ class BookingResource extends JsonResource
             'contactVisible' => $showContact,
             'notes' => $this->notes,
             'cancelReason' => $this->cancel_reason,
+            // Who cancelled, and whether it was inside 24 hours of an accepted job (recorded as late).
+            'cancellation' => $this->status === Booking::STATUS_CANCELLED ? [
+                'by' => $this->cancelled_by,
+                'late' => (bool) $this->late_cancellation,
+            ] : null,
+            'lateCancelFrom' => $this->lateCancelFrom()?->toIso8601String(),
+            'isLateToCancel' => $this->isLateToCancel(),
+            'reschedules' => $this->reschedules->map->toData()->values(),
             'servicePrice' => round($total - $fee, 2),
             'platformFee' => $fee,
             'totalAmount' => $total,
@@ -78,12 +87,16 @@ class BookingResource extends JsonResource
                 'averageRating' => (float) $provider->average_rating,
                 'totalReviews' => $provider->total_reviews,
                 'phone' => $showContact ? ($provider->business_phone ?: $providerOwner->phone) : null,
+                'lateCancellations' => $isAdmin && $this->relationLoaded('history') ? $provider->lateCancellationCount() : null,
             ],
             'resident' => [
                 'name' => $this->personName($residentUser, $showContact),
                 'photo' => $residentUser->profile_photo ? '/storage/'.$residentUser->profile_photo : null,
                 'phone' => $showContact ? $residentUser->phone : null,
                 'email' => $isAdmin ? $residentUser->email : null,
+                // Helps providers (and admins) judge a request; only on the detail page.
+                'lateCancellations' => $viewer !== 'resident' && $this->relationLoaded('history')
+                    ? $this->resident->lateCancellationCount() : null,
             ],
             'payment' => $this->payment ? $this->paymentData($this->payment, $viewer) : null,
             // Extra charges after a price increase, when a GCash/Maya payment had already been sent.
@@ -127,10 +140,17 @@ class BookingResource extends JsonResource
             || $this->extraPayments->contains(fn (Payment $p) => $p->stage($this->resource) === Payment::STAGE_AWAITING_PAYMENT);
         $pendingPrice = $this->priceAdjustments->contains('status', PriceAdjustment::PENDING);
         $inProgress = $status === Booking::STATUS_IN_PROGRESS;
+        $upcoming = in_array($status, Booking::UPCOMING_STATUSES, true);
+        $openRequest = $this->reschedules->firstWhere('status', BookingReschedule::PENDING);
+        $askedBy = $upcoming ? $openRequest?->requested_by_role : null;
 
         return match ($viewer) {
             'resident' => [
-                'cancel' => in_array($status, [Booking::STATUS_PENDING, Booking::STATUS_CONFIRMED], true),
+                'cancel' => $status === Booking::STATUS_PENDING || $upcoming,
+                // Before the provider accepts: change it directly. After: ask (one open request at a time).
+                'reschedule' => $status === Booking::STATUS_PENDING || ($upcoming && ! $openRequest),
+                'respondToReschedule' => $askedBy === 'provider',
+                'withdrawReschedule' => $askedBy === 'resident',
                 'review' => $status === Booking::STATUS_COMPLETED && ! $this->review,
                 'confirm' => $status === Booking::STATUS_FOR_CONFIRMATION,
                 'report' => $status === Booking::STATUS_FOR_CONFIRMATION,
@@ -146,7 +166,10 @@ class BookingResource extends JsonResource
                 'proposePrice' => $inProgress && ! $pendingPrice,
                 'withdrawPrice' => $inProgress && $pendingPrice,
                 'addPhotos' => $inProgress,
-                'cancel' => $status === Booking::STATUS_CONFIRMED,
+                'cancel' => $upcoming,
+                'reschedule' => $upcoming && ! $openRequest,
+                'respondToReschedule' => $askedBy === 'resident',
+                'withdrawReschedule' => $askedBy === 'provider',
                 'confirmCash' => $stage === Payment::STAGE_CASH_DUE
                     && in_array($status, Booking::STARTED_STATUSES, true),
                 'receipt' => $receipt,

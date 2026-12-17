@@ -31,7 +31,7 @@ import BookingRequests from './pages/provider/BookingRequests';
 import BookingDetailsProvider from './pages/provider/BookingDetailsProvider';
 import TodaysSchedule from './pages/provider/TodaysSchedule';
 import ServiceInProgress from './pages/provider/ServiceInProgress';
-import AvailabilityCalendar from './pages/provider/AvailabilityCalendar';
+import WorkingHours from './pages/provider/WorkingHours';
 import ServicesManagement from './pages/provider/ServicesManagement';
 import ProviderNotifications from './pages/provider/ProviderNotifications';
 import ProviderMessages from './pages/provider/ProviderMessages';
@@ -91,7 +91,8 @@ function App() {
           <Route path="/provider/earnings" element={<ProviderEarnings />} />
           <Route path="/provider/todays-schedule" element={<TodaysSchedule />} />
           <Route path="/provider/service-in-progress/:bookingId" element={<ServiceInProgress />} />
-          <Route path="/provider/calendar" element={<AvailabilityCalendar />} />
+          <Route path="/provider/schedule" element={<WorkingHours />} />
+          <Route path="/provider/calendar" element={<Navigate to="/provider/schedule" replace />} />
           <Route path="/provider/services" element={<ServicesManagement />} />
           <Route path="/provider/reviews" element={<ProviderReviews />} />
           <Route path="/provider/analytics" element={<ProviderAnalytics />} />

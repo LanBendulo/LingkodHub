@@ -56,6 +56,9 @@ class Booking extends Model
     /** Without an answer from the resident, a job marked done is confirmed automatically after this many hours. */
     public const CONFIRM_WITHIN_HOURS = 48;
 
+    /** Cancelling an accepted job less than this many hours before it starts counts as a late cancellation. */
+    public const LATE_CANCEL_HOURS = 24;
+
     /** Residents and providers can keep messaging for this many days after a job is completed. */
     public const MESSAGING_DAYS_AFTER_COMPLETION = 7;
 
@@ -65,6 +68,7 @@ class Booking extends Model
     protected $fillable = [
         'resident_id', 'provider_service_id', 'barangay_id', 'booking_date', 'booking_time', 'address',
         'latitude', 'longitude', 'platform_fee', 'total_amount', 'notes', 'status', 'cancel_reason',
+        'cancelled_by', 'late_cancellation',
     ];
 
     protected function casts(): array
@@ -77,6 +81,7 @@ class Booking extends Model
             'reminder_sent_at' => 'datetime',
             'overdue_notified_at' => 'datetime',
             'marked_done_at' => 'datetime',
+            'late_cancellation' => 'boolean',
         ];
     }
 
@@ -125,6 +130,33 @@ class Booking extends Model
     public function servicePrice(): float
     {
         return round((float) $this->total_amount - (float) $this->platform_fee, 2);
+    }
+
+    public function reschedules(): HasMany
+    {
+        return $this->hasMany(BookingReschedule::class)->orderBy('id');
+    }
+
+    /**
+     * When cancelling starts to count as late (null if it never can: the provider has not accepted yet,
+     * or the job has started or closed).
+     */
+    public function lateCancelFrom(): ?Carbon
+    {
+        return in_array($this->status, self::UPCOMING_STATUSES, true)
+            ? $this->scheduledAt()->subHours(self::LATE_CANCEL_HOURS)
+            : null;
+    }
+
+    /**
+     * Cancelling now would be a late cancellation: the job was accepted and starts within LATE_CANCEL_HOURS.
+     * Once the appointment time has passed it is not late any more: the provider did not come.
+     */
+    public function isLateToCancel(): bool
+    {
+        $from = $this->lateCancelFrom();
+
+        return $from !== null && now()->greaterThanOrEqualTo($from) && now()->lessThan($this->scheduledAt());
     }
 
     public function dispute(): HasOne
@@ -231,6 +263,16 @@ class Booking extends Model
         $this->save();
 
         $this->history()->create(['status' => $status, 'remarks' => $remarks, 'changed_by' => $by?->id]);
+
+        // A new date/time only makes sense for a job that has not started: close any open request.
+        if (! in_array($status, self::UPCOMING_STATUSES, true)) {
+            $this->reschedules()->where('status', BookingReschedule::PENDING)->update([
+                'status' => BookingReschedule::EXPIRED,
+                'response_note' => $status === self::STATUS_IN_PROGRESS ? 'The job started.' : "The booking was {$status}.",
+                'responded_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
     }
 
     /** The appointment as a moment in Davao City time. */

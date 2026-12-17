@@ -6,6 +6,7 @@ import PaymentCard from '../../components/payments/PaymentCard';
 import JobConfirmation from '../../components/bookings/JobConfirmation';
 import WorkPhotos from '../../components/bookings/WorkPhotos';
 import PriceChange from '../../components/bookings/PriceChange';
+import Reschedule from '../../components/bookings/Reschedule';
 import api, { getErrorMessage } from '../../api/client';
 import { useBooking } from '../../hooks/useBooking';
 import { initials, peso } from '../../utils/providers';
@@ -162,6 +163,12 @@ const BookingDetailsProvider = () => {
               )}
               <div className="resident-info-booking">
                 <h4 className="resident-name-booking">{booking.resident.name}</h4>
+                {booking.resident.lateCancellations > 0 && (
+                  <div style={{ fontSize: '0.8125rem', color: '#b45309', marginBottom: '0.375rem' }}>
+                    <i className="bi bi-clock-history me-1"></i>
+                    Cancelled {booking.resident.lateCancellations === 1 ? 'once' : `${booking.resident.lateCancellations} times`} less than 24 hours before an accepted job
+                  </div>
+                )}
                 <div className="resident-contact-row">
                   {booking.resident.phone ? (
                     <a className="contact-info-item" href={`tel:${booking.resident.phone}`}>
@@ -254,6 +261,14 @@ const BookingDetailsProvider = () => {
           </div>
 
           <WorkPhotos
+            booking={booking}
+            viewer="provider"
+            onUpdated={(updated, message) => { setBooking(updated); setNotice(message); }}
+            cardClassName="detail-card-provider"
+            titleClassName="detail-card-title"
+          />
+
+          <Reschedule
             booking={booking}
             viewer="provider"
             onUpdated={(updated, message) => { setBooking(updated); setNotice(message); }}
@@ -422,6 +437,15 @@ const BookingDetailsProvider = () => {
                 <i className={`bi ${ACTIONS[action].warning ? 'bi-exclamation-triangle' : 'bi-info-circle'}`}></i>
                 <span>{ACTIONS[action].note ?? 'The resident will see your reason on their booking.'}</span>
               </div>
+              {action === 'cancel' && booking.isLateToCancel && (
+                <div className="modal-warning" style={{ marginTop: '0.75rem' }}>
+                  <i className="bi bi-clock-history"></i>
+                  <span>
+                    The job starts in less than 24 hours, so this will be recorded as a <strong>late cancellation</strong> on
+                    your account. If you only need another time, ask the resident for a new time instead.
+                  </span>
+                </div>
+              )}
               {actionError && <p style={{ color: '#dc2626', margin: '0.75rem 0 0' }}>{actionError}</p>}
             </div>
             <div className="modal-footer-provider">

@@ -61,6 +61,19 @@ class BookingNotification extends AppNotification
 
     public const PRICE_DECLINED = 'price-declined';       // to the provider
 
+    // New date/time ($reason holds "old → new"); sent with sendTo() to the side that needs to know
+    public const RESCHEDULED = 'rescheduled';             // the resident moved a request not yet accepted (to the provider)
+
+    public const RESCHEDULE_REQUESTED = 'reschedule-requested'; // to the side that must answer
+
+    public const RESCHEDULE_ACCEPTED = 'reschedule-accepted';   // to the side that asked
+
+    public const RESCHEDULE_DECLINED = 'reschedule-declined';   // to the side that asked
+
+    public const RESCHEDULE_WITHDRAWN = 'reschedule-withdrawn'; // to the side that was asked
+
+    public const RESCHEDULE_EXPIRED = 'reschedule-expired';     // to the side that asked
+
     public function __construct(public Booking $booking, public string $event, public ?string $reason = null)
     {
         $this->booking->loadMissing(['providerService.service', 'providerService.provider', 'resident.user']);
@@ -78,6 +91,14 @@ class BookingNotification extends AppNotification
             : $booking->resident->user;
 
         $recipient?->notify($notification);
+    }
+
+    /** Sends $event to one side of the booking: 'resident' or 'provider'. */
+    public static function sendTo(Booking $booking, string $role, string $event, ?string $reason = null): void
+    {
+        $booking->loadMissing(['providerService.provider.user', 'resident.user']);
+        $recipient = $role === 'provider' ? $booking->providerService->provider->user : $booking->resident->user;
+        $recipient?->notify(new self($booking, $event, $reason));
     }
 
     /** Sends $event to the resident and the provider (each gets their own wording). */
@@ -146,6 +167,24 @@ class BookingNotification extends AppNotification
                 "{$resident} approved the new price for {$service}: {$this->reason}.", $providerLink, 'bi-tag', 'success'],
             self::PRICE_DECLINED => ['Price change declined',
                 "{$resident} declined the new price for {$service}: {$this->reason}. The price stays the same.", $providerLink, 'bi-tag', 'danger'],
+            self::RESCHEDULED => ['Request moved',
+                "{$resident} moved their {$service} request: {$this->reason}. Please accept or decline it for the new time.",
+                $providerLink, 'bi-calendar-event', 'warning'],
+            self::RESCHEDULE_REQUESTED => $toProvider
+                ? ['New time requested', "{$resident} asked to move {$service}: {$this->reason}. Please accept or decline.", $providerLink, 'bi-calendar-event', 'warning']
+                : ['New time requested', "{$business} asked to move your {$service}: {$this->reason}. Please accept or decline.", $residentLink, 'bi-calendar-event', 'warning'],
+            self::RESCHEDULE_ACCEPTED => $toProvider
+                ? ['New time accepted', "{$resident} accepted the new time for {$service}: {$this->reason}.", $providerLink, 'bi-calendar-check', 'success']
+                : ['New time accepted', "{$business} accepted the new time for your {$service}: {$this->reason}.", $residentLink, 'bi-calendar-check', 'success'],
+            self::RESCHEDULE_DECLINED => $toProvider
+                ? ['New time declined', "{$resident} declined moving {$service} ({$this->reason}). It stays on {$when}.", $providerLink, 'bi-calendar-x', 'danger']
+                : ['New time declined', "{$business} declined moving your {$service} ({$this->reason}). It stays on {$when}.", $residentLink, 'bi-calendar-x', 'danger'],
+            self::RESCHEDULE_WITHDRAWN => $toProvider
+                ? ['Request withdrawn', "{$resident} no longer wants to move {$service} ({$this->reason}).", $providerLink, 'bi-calendar', 'secondary']
+                : ['Request withdrawn', "{$business} no longer wants to move your {$service} ({$this->reason}).", $residentLink, 'bi-calendar', 'secondary'],
+            self::RESCHEDULE_EXPIRED => ['New time not answered',
+                "Your request to move {$service} ({$this->reason}) lapsed because it was not answered in time. It stays on {$when}.",
+                $toProvider ? $providerLink : $residentLink, 'bi-hourglass-bottom', 'secondary'],
             self::CANCELLED_BY_ADMIN => ['Booking cancelled by LingkodHub',
                 ($toProvider ? "{$service} for {$resident}" : "Your {$service} with {$business}")." on {$when} was cancelled by LingkodHub.{$reason}"
                     .(! $toProvider && $booking->payment?->status === 'paid' ? ' Your payment will be refunded.' : ''),

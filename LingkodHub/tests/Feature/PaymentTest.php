@@ -241,7 +241,7 @@ class PaymentTest extends TestCase
         $sent = $this->book('gcash', '11:00');
         $this->provider('accept', $sent)->assertOk();
         $this->pay($sent, 'GC1110001')->assertOk();
-        $this->as('resident@demo.com')->postJson("/api/bookings/{$sent->id}/cancel")->assertOk()
+        $this->as('resident@demo.com')->postJson("/api/bookings/{$sent->id}/cancel", ['reason' => 'Something came up at home.'])->assertOk()
             ->assertJsonPath('data.payment.stage', 'for-verification');
         $this->as('admin@demo.com')->postJson("/api/admin/payments/{$sent->payment->id}/reject", ['reason' => 'Not received.'])->assertOk()
             ->assertJsonPath('data.stage', 'failed');

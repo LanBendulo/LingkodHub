@@ -53,6 +53,12 @@ class ProviderProfile extends Model
         return $this->hasManyThrough(Booking::class, ProviderService::class, 'provider_id', 'provider_service_id');
     }
 
+    /** Accepted jobs this provider cancelled less than 24 hours before they were due. */
+    public function lateCancellationCount(): int
+    {
+        return $this->bookings()->where('bookings.late_cancellation', true)->where('bookings.cancelled_by', 'provider')->count();
+    }
+
     public function availability(): HasMany
     {
         return $this->hasMany(ProviderAvailability::class, 'provider_id');
