@@ -6,6 +6,7 @@ import { peso } from '../../utils/providers';
 import {
   buildTimeline, formatBookingDate, formatBookingTime, formatDateTime, paymentLabel, statusMeta,
 } from '../../utils/bookings';
+import { stageMeta } from '../../utils/payments';
 import './AdminPages.css';
 
 const STATUS_FILTERS = [
@@ -183,7 +184,7 @@ const BookingMonitoring = () => {
                             <strong>Provider</strong><br />
                             {booking.provider.businessName} ({booking.provider.ownerName})<br />
                             {booking.provider.phone || '—'}<br />
-                            Payment: {paymentLabel(booking.payment?.method)} · {booking.payment?.status}
+                            Payment: {paymentLabel(booking.payment?.method)} · {stageMeta(booking.payment?.stage).label}
                           </div>
                           <div>
                             <strong>Problem</strong><br />

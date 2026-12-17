@@ -80,7 +80,9 @@ class BookingFlowTest extends TestCase
 
     public function test_resident_books_a_service_with_photos_and_the_price_is_fixed(): void
     {
-        Setting::create(['key' => 'platform_fee', 'value' => '25']);
+        Setting::put('platform_fee', 25);
+        Setting::put('gcash_account_name', 'LingkodHub');
+        Setting::put('gcash_number', '09171234567');
 
         $response = $this->as('resident@demo.com')->post('/api/bookings', $this->bookingData([
             'payment_method' => 'gcash',
@@ -127,7 +129,7 @@ class BookingFlowTest extends TestCase
             ->assertJsonPath('data.address', null)
             ->assertJsonPath('data.barangay', 'Buhangin Proper')
             ->assertJsonPath('data.notes', 'Kitchen sink is leaking under the basin.')
-            ->assertJsonPath('data.can', ['accept' => true, 'decline' => true, 'start' => false, 'complete' => false, 'cancel' => false]);
+            ->assertJsonPath('data.can', ['accept' => true, 'decline' => true, 'start' => false, 'complete' => false, 'cancel' => false, 'confirmCash' => false, 'receipt' => false]);
         // The resident always sees their own address.
         $this->as('resident@demo.com')->getJson("/api/bookings/{$booking->id}")->assertJsonPath('data.address', '12 Rizal St');
 
@@ -158,7 +160,8 @@ class BookingFlowTest extends TestCase
 
         $this->provider('complete', $booking)->assertOk()
             ->assertJsonPath('data.status', 'completed')
-            ->assertJsonPath('data.payment.status', 'paid')     // cash collected on site
+            ->assertJsonPath('data.payment.stage', 'cash-due')  // the provider confirms the cash separately
+            ->assertJsonPath('data.can.confirmCash', true)
             ->assertJsonPath('data.history.*.status', ['pending', 'confirmed', 'in-progress', 'completed'])
             ->assertJsonPath('data.history.*.by', ['resident', 'provider', 'provider', 'provider']);
         $this->provider('complete', $booking)->assertStatus(409);

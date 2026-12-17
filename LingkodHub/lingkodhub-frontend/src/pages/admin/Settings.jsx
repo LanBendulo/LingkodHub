@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import AdminLayout from '../../layouts/AdminLayout';
+import PaymentSettings from '../../components/admin/PaymentSettings';
 import '../admin/AdminPages.css';
 
 const Settings = () => {
-  const [activeSection, setActiveSection] = useState('general');
+  const [activeSection, setActiveSection] = useState('payments');
   const [settings, setSettings] = useState({
     siteName: 'LingkodHub',
     contactEmail: 'support@lingkodhub.com',
     supportPhone: '+63 912 345 6789',
-    platformFee: 50,
     maxBookingsPerDay: 10,
     bookingCancellationWindow: 24,
     enableNotifications: true,
@@ -28,6 +28,7 @@ const Settings = () => {
   };
 
   const settingsSections = [
+    { id: 'payments', label: 'Payments & Fees', icon: 'bi-wallet2' },
     { id: 'general', label: 'General', icon: 'bi-gear' },
     { id: 'platform', label: 'Platform Settings', icon: 'bi-sliders' },
     { id: 'permissions', label: 'User Permissions', icon: 'bi-shield-check' },
@@ -63,6 +64,7 @@ const Settings = () => {
               {settingsSections.map((section) => (
                 <button
                   key={section.id}
+                  type="button"
                   onClick={() => setActiveSection(section.id)}
                   className={`settings-nav-item ${activeSection === section.id ? 'active' : ''}`}
                   style={{
@@ -83,7 +85,7 @@ const Settings = () => {
                     textAlign: 'left'
                   }}
                 >
-                  <i className={section.icon} style={{ fontSize: '1.125rem' }}></i>
+                  <i className={`bi ${section.icon}`} style={{ fontSize: '1.125rem' }}></i>
                   {section.label}
                 </button>
               ))}
@@ -114,6 +116,7 @@ const Settings = () => {
 
         {/* Settings Content */}
         <div className="col-lg-9">
+          {activeSection === 'payments' ? <PaymentSettings /> : (
           <form onSubmit={handleSubmit}>
             {/* General Settings */}
             {activeSection === 'general' && (
@@ -164,18 +167,6 @@ const Settings = () => {
                   <h3 className="settings-card-title">Platform Settings</h3>
                 </div>
                 <div className="settings-card-body">
-                  <div className="form-group-enhanced">
-                    <label className="form-label-enhanced">Platform Fee (₱)</label>
-                    <input
-                      type="number"
-                      className="form-input-enhanced"
-                      value={settings.platformFee}
-                      onChange={(e) => setSettings({...settings, platformFee: parseInt(e.target.value)})}
-                    />
-                    <small style={{ display: 'block', marginTop: '0.375rem', color: '#64748b', fontSize: '0.8125rem' }}>
-                      Fee charged per completed booking transaction
-                    </small>
-                  </div>
                   <div className="form-group-enhanced">
                     <label className="form-label-enhanced">Max Bookings Per Day</label>
                     <input
@@ -448,6 +439,7 @@ const Settings = () => {
               </>
             )}
           </form>
+          )}
         </div>
       </div>
     </AdminLayout>

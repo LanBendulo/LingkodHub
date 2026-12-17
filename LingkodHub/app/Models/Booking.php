@@ -24,6 +24,12 @@ class Booking extends Model
     /** Once the provider has accepted, both sides can see each other's contact details. */
     public const CONTACT_STATUSES = [self::STATUS_CONFIRMED, 'scheduled', self::STATUS_IN_PROGRESS, self::STATUS_COMPLETED];
 
+    /** The job will not happen. */
+    public const CLOSED_STATUSES = [self::STATUS_CANCELLED, self::STATUS_DECLINED];
+
+    /** E-wallet payments can be sent once the provider has accepted (so declined requests never need a refund). */
+    public const PAYABLE_STATUSES = [self::STATUS_CONFIRMED, 'scheduled', self::STATUS_IN_PROGRESS, self::STATUS_COMPLETED];
+
     /** Residents and providers can keep messaging for this many days after a job is completed. */
     public const MESSAGING_DAYS_AFTER_COMPLETION = 7;
 

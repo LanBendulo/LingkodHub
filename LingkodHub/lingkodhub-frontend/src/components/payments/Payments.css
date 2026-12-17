@@ -1,0 +1,510 @@
+/* Payment card, receipt and payment tables (pc- classes). */
+.pc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pc-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.pc-method {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.pc-amount {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.pc-split {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.8125rem;
+  color: #64748b;
+  padding: 0.5rem 0;
+  border-top: 1px solid #e2e8f0;
+  margin-bottom: 0.5rem;
+}
+
+.pc-message {
+  font-size: 0.875rem;
+  color: #475569;
+  margin: 0 0 0.75rem;
+  line-height: 1.5;
+}
+
+.pc-alert {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  font-size: 0.8125rem;
+  border-radius: 8px;
+  padding: 0.625rem 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.pc-alert-danger {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.pc-pay {
+  margin-top: 0.25rem;
+}
+
+.pc-steps {
+  padding-left: 1.125rem;
+  margin: 0 0 0.75rem;
+  font-size: 0.875rem;
+  color: #334155;
+}
+
+.pc-steps li + li {
+  margin-top: 0.75rem;
+}
+
+.pc-account {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 0.625rem 0.75rem;
+  margin-top: 0.375rem;
+}
+
+.pc-account-name {
+  font-size: 0.8125rem;
+  color: #64748b;
+}
+
+.pc-account-number {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #0f172a;
+}
+
+.pc-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  border-radius: 6px;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+}
+
+.pc-input {
+  display: block;
+  width: 100%;
+  margin-top: 0.375rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 0.9375rem;
+}
+
+.pc-input:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.pc-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  border: none;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.9375rem;
+  padding: 0.625rem 1rem;
+  cursor: pointer;
+  margin-bottom: 0.5rem;
+}
+
+.pc-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.pc-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #2563eb;
+  text-decoration: none;
+}
+
+.pc-link:hover {
+  text-decoration: underline;
+}
+
+/* Receipt page */
+.pc-receipt-page {
+  min-height: 100vh;
+  background: #f1f5f9;
+  padding: 2rem 1rem;
+}
+
+.pc-receipt-toolbar {
+  max-width: 560px;
+  margin: 0 auto 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pc-receipt {
+  max-width: 560px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+  padding: 2rem;
+  color: #0f172a;
+}
+
+.pc-receipt-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  border-bottom: 2px solid #0f172a;
+  padding-bottom: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.pc-receipt-brand {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #2563eb;
+}
+
+.pc-receipt-sub {
+  font-size: 0.8125rem;
+  color: #64748b;
+}
+
+.pc-receipt-title {
+  text-align: right;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.pc-receipt-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.875rem;
+  padding: 0.375rem 0;
+}
+
+.pc-receipt-row span:first-child {
+  color: #64748b;
+}
+
+.pc-receipt-row span:last-child {
+  font-weight: 600;
+  text-align: right;
+}
+
+.pc-receipt-section {
+  border-top: 1px dashed #cbd5e1;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+}
+
+.pc-receipt-total {
+  display: flex;
+  justify-content: space-between;
+  font-size: 1.125rem;
+  font-weight: 800;
+  border-top: 2px solid #0f172a;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+}
+
+.pc-receipt-stamp {
+  margin-top: 1.25rem;
+  text-align: center;
+}
+
+.pc-receipt-note {
+  margin-top: 1.25rem;
+  font-size: 0.75rem;
+  color: #94a3b8;
+  text-align: center;
+}
+
+.pc-toolbar-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  border-radius: 8px;
+  padding: 0.5rem 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #334155;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+@media print {
+  .pc-receipt-page {
+    background: #fff;
+    padding: 0;
+  }
+
+  .pc-receipt-toolbar {
+    display: none;
+  }
+
+  .pc-receipt {
+    box-shadow: none;
+    max-width: none;
+  }
+}
+
+/* Tables on the Payments and Earnings pages */
+.pc-table-wrap {
+  overflow-x: auto;
+}
+
+.pc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.pc-table th {
+  text-align: left;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #64748b;
+  padding: 0.625rem 0.75rem;
+  border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+
+.pc-table td {
+  padding: 0.75rem;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: top;
+  color: #0f172a;
+}
+
+.pc-table .pc-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.pc-muted {
+  color: #64748b;
+  font-size: 0.8125rem;
+}
+
+.pc-actions {
+  display: flex;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+}
+
+.pc-small-button {
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  border-radius: 6px;
+  padding: 0.3125rem 0.625rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pc-small-button.pc-primary {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
+}
+
+.pc-small-button.pc-danger {
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.pc-small-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.pc-tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid #e2e8f0;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+
+.pc-tab {
+  border: none;
+  background: none;
+  padding: 0.625rem 1rem;
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: #64748b;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.pc-tab.active {
+  color: #2563eb;
+  border-bottom-color: #2563eb;
+}
+
+.pc-count {
+  background: #ef4444;
+  color: #fff;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  padding: 0.0625rem 0.4375rem;
+}
+
+.pc-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.pc-stat {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 1rem 1.125rem;
+}
+
+.pc-stat-label {
+  font-size: 0.8125rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.pc-stat-value {
+  font-size: 1.375rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin-top: 0.25rem;
+}
+
+.pc-stat-note {
+  font-size: 0.75rem;
+  color: #94a3b8;
+  margin-top: 0.25rem;
+}
+
+.pc-panel {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.pc-panel-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pc-empty {
+  text-align: center;
+  color: #64748b;
+  padding: 2rem 1rem;
+  font-size: 0.875rem;
+}
+
+/* Small modal used on the admin Payments page */
+.pc-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+  padding: 1rem;
+}
+
+.pc-modal {
+  background: #fff;
+  border-radius: 12px;
+  width: 100%;
+  max-width: 440px;
+  padding: 1.5rem;
+}
+
+.pc-modal h3 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  margin: 0 0 0.5rem;
+}
+
+.pc-modal label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #334155;
+  margin: 0.75rem 0 0.25rem;
+}
+
+.pc-modal .pc-input {
+  margin-top: 0;
+}
+
+.pc-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}

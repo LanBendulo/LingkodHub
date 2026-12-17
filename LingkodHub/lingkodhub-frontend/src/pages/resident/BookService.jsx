@@ -90,6 +90,18 @@ const BookService = () => {
     return () => { cancelled = true; };
   }, [providerId]);
 
+  // Platform fee and which ways to pay are open (GCash/Maya only once LingkodHub's account is set up).
+  const [paymentOptions, setPaymentOptions] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    api.get('/payment-options')
+      .then(({ data }) => { if (!cancelled) setPaymentOptions(data.data); })
+      .catch(() => {}); // the form still works with cash; the server checks the method anyway
+    return () => { cancelled = true; };
+  }, []);
+  const platformFee = paymentOptions?.platformFee ?? 0;
+  const methodEnabled = (id) => id === 'cash' || !!paymentOptions?.methods.find((m) => m.method === id)?.enabled;
+
   const selected = provider?.services.find((s) => s.id === selectedServiceId) ?? null;
   const service = selected && {
     ...selected,
@@ -608,26 +620,33 @@ const BookService = () => {
                         Payment Method <span className="text-danger">*</span>
                       </label>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.625rem' }}>
-                        {PAYMENT_METHODS.map((method) => (
-                          <label
-                            key={method.id}
-                            className="form-input-enhanced"
-                            style={{
-                              display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', margin: 0,
-                              borderColor: bookingData.paymentMethod === method.id ? '#2563eb' : undefined,
-                            }}
-                          >
-                            <input
-                              type="radio"
-                              name="paymentMethod"
-                              value={method.id}
-                              checked={bookingData.paymentMethod === method.id}
-                              onChange={handleChange}
-                            />
-                            <i className={`bi ${method.icon}`}></i>
-                            {method.label}
-                          </label>
-                        ))}
+                        {PAYMENT_METHODS.map((method) => {
+                          const enabled = methodEnabled(method.id);
+                          return (
+                            <label
+                              key={method.id}
+                              className="form-input-enhanced"
+                              style={{
+                                display: 'flex', alignItems: 'center', gap: '0.5rem', margin: 0,
+                                cursor: enabled ? 'pointer' : 'not-allowed', opacity: enabled ? 1 : 0.55,
+                                borderColor: bookingData.paymentMethod === method.id ? '#2563eb' : undefined,
+                              }}
+                              title={enabled ? undefined : 'Not available yet'}
+                            >
+                              <input
+                                type="radio"
+                                name="paymentMethod"
+                                value={method.id}
+                                checked={bookingData.paymentMethod === method.id}
+                                onChange={handleChange}
+                                disabled={!enabled}
+                              />
+                              <i className={`bi ${method.icon}`}></i>
+                              {method.label}
+                              {!enabled && <small style={{ marginLeft: 'auto', color: '#94a3b8' }}>Soon</small>}
+                            </label>
+                          );
+                        })}
                       </div>
                       {errors.paymentMethod && <div className="invalid-feedback d-block">{errors.paymentMethod}</div>}
                       <small className="form-hint">
@@ -775,6 +794,14 @@ const BookService = () => {
                         <div className="pricing-row">
                           <span>Estimated Duration:</span>
                           <span>{service.estimatedDuration}</span>
+                        </div>
+                        <div className="pricing-row">
+                          <span>Platform Fee:</span>
+                          <span>{peso(platformFee)}</span>
+                        </div>
+                        <div className="pricing-row-large">
+                          <span>Total to Pay:</span>
+                          <span className="price-value-large">{peso(service.providerPrice + platformFee)}</span>
                         </div>
                       </div>
 
@@ -925,9 +952,15 @@ const BookService = () => {
                     </div>
 
                     <div className="summary-divider-thick"></div>
+                    {platformFee > 0 && (
+                      <div className="summary-price-row-secondary" style={{ marginBottom: '0.5rem' }}>
+                        <span className="summary-label-small">Platform Fee</span>
+                        <span className="summary-price-small">{peso(platformFee)}</span>
+                      </div>
+                    )}
                     <div className="summary-total">
-                      <span>Service Price</span>
-                      <span className="total-amount">{peso(service.providerPrice)}</span>
+                      <span>Total</span>
+                      <span className="total-amount">{peso(service.providerPrice + platformFee)}</span>
                     </div>
                   </>
                 )}

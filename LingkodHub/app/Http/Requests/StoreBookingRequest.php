@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Booking;
 use App\Models\Payment;
+use App\Models\Setting;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -36,10 +37,16 @@ class StoreBookingRequest extends FormRequest
             'address' => ['required', 'string', 'max:255'],
             'barangay' => ['required', 'string', Rule::exists('barangays', 'name')],
             'notes' => ['required', 'string', 'max:2000'],
-            'payment_method' => ['required', Rule::in(Payment::METHODS)],
+            'payment_method' => ['required', Rule::in(Payment::METHODS), Rule::in($this->enabledMethods())],
             'images' => ['nullable', 'array', 'max:5'],
             'images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ];
+    }
+
+    /** GCash and Maya can only be chosen once an admin has set LingkodHub's account for them. */
+    private function enabledMethods(): array
+    {
+        return array_keys(array_filter(Setting::paymentMethods(), fn ($m) => $m['enabled']));
     }
 
     public function messages(): array
@@ -51,6 +58,7 @@ class StoreBookingRequest extends FormRequest
             'booking_time.before_or_equal' => 'Please choose a time between 6:00 AM and 8:00 PM.',
             'barangay.exists' => 'Please choose a barangay from the list.',
             'notes.required' => 'Please describe the problem so the provider can prepare.',
+            'payment_method.in' => 'This payment method is not available right now. Please choose another.',
             'images.max' => 'You can attach up to 5 photos.',
             'images.*.max' => 'Each photo must be 5 MB or smaller.',
             'images.*.image' => 'Photos must be images (JPG, PNG or WebP).',

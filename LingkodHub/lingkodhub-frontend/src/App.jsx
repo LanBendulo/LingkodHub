@@ -38,6 +38,7 @@ import ProviderMessages from './pages/provider/ProviderMessages';
 import ProviderReviews from './pages/provider/ProviderReviews';
 import ProviderAnalytics from './pages/provider/ProviderAnalytics';
 import ProviderProfilePage from './pages/provider/ProviderProfilePage';
+import ProviderEarnings from './pages/provider/ProviderEarnings';
 
 // Admin Pages
 import AdminDashboard from './pages/admin/AdminDashboard';
@@ -48,6 +49,8 @@ import BookingMonitoring from './pages/admin/BookingMonitoring';
 import Reports from './pages/admin/Reports';
 import AdminNotifications from './pages/admin/AdminNotifications';
 import Settings from './pages/admin/Settings';
+import AdminPayments from './pages/admin/AdminPayments';
+import PaymentReceipt from './pages/common/PaymentReceipt';
 
 function App() {
   return (
@@ -71,6 +74,7 @@ function App() {
           <Route path="/resident/book-service" element={<BookService />} />
           <Route path="/resident/bookings" element={<MyBookings />} />
           <Route path="/resident/bookings/:bookingId" element={<BookingDetails />} />
+          <Route path="/resident/bookings/:bookingId/receipt" element={<PaymentReceipt viewer="resident" />} />
           <Route path="/resident/reviews" element={<ResidentReviews />} />
           <Route path="/resident/notifications" element={<ResidentNotifications />} />
           <Route path="/resident/messages" element={<ResidentMessages />} />
@@ -82,6 +86,8 @@ function App() {
           <Route path="/provider/dashboard" element={<ProviderDashboard />} />
           <Route path="/provider/requests" element={<BookingRequests />} />
           <Route path="/provider/booking/:bookingId" element={<BookingDetailsProvider />} />
+          <Route path="/provider/booking/:bookingId/receipt" element={<PaymentReceipt viewer="provider" />} />
+          <Route path="/provider/earnings" element={<ProviderEarnings />} />
           <Route path="/provider/todays-schedule" element={<TodaysSchedule />} />
           <Route path="/provider/service-in-progress/:bookingId" element={<ServiceInProgress />} />
           <Route path="/provider/calendar" element={<AvailabilityCalendar />} />
@@ -100,6 +106,7 @@ function App() {
           <Route path="/admin/users" element={<UserManagement />} />
           <Route path="/admin/providers" element={<ProviderManagement />} />
           <Route path="/admin/bookings" element={<BookingMonitoring />} />
+          <Route path="/admin/payments" element={<AdminPayments />} />
           <Route path="/admin/reports" element={<Reports />} />
           <Route path="/admin/notifications" element={<AdminNotifications />} />
           <Route path="/admin/settings" element={<Settings />} />

@@ -1,0 +1,106 @@
+import { Link, useParams } from 'react-router-dom';
+import { useBooking } from '../../hooks/useBooking';
+import PaymentStageBadge from '../../components/payments/PaymentStageBadge';
+import { formatBookingDate, formatBookingTime, formatDateTime } from '../../utils/bookings';
+import { peso } from '../../utils/providers';
+import '../../components/payments/Payments.css';
+
+/** Printable receipt for a paid booking. `viewer` is 'resident' or 'provider'. */
+const PaymentReceipt = ({ viewer }) => {
+  const { bookingId } = useParams();
+  const isResident = viewer === 'resident';
+  const apiPath = isResident ? `/bookings/${bookingId}` : `/provider/bookings/${bookingId}`;
+  const backPath = isResident ? `/resident/bookings/${bookingId}` : `/provider/booking/${bookingId}`;
+  const { booking, error } = useBooking(apiPath);
+  const payment = booking?.payment;
+
+  let body;
+  if (error) {
+    body = <div className="pc-receipt"><p className="pc-empty">{error}</p></div>;
+  } else if (!booking) {
+    body = <div className="pc-receipt"><p className="pc-empty">Loading receipt…</p></div>;
+  } else if (!booking.can?.receipt) {
+    body = (
+      <div className="pc-receipt">
+        <p className="pc-empty">There is no receipt yet. A receipt is available once the payment is confirmed.</p>
+      </div>
+    );
+  } else {
+    body = (
+      <div className="pc-receipt">
+        <div className="pc-receipt-head">
+          <div>
+            <div className="pc-receipt-brand">LingkodHub</div>
+            <div className="pc-receipt-sub">Home services marketplace · Davao City</div>
+          </div>
+          <div className="pc-receipt-title">
+            PAYMENT RECEIPT
+            <div className="pc-receipt-sub">{payment.receiptNumber}</div>
+          </div>
+        </div>
+
+        <div className="pc-receipt-row"><span>Booking</span><span>{booking.reference}</span></div>
+        <div className="pc-receipt-row"><span>Date paid</span><span>{payment.paidAt ? formatDateTime(payment.paidAt) : '—'}</span></div>
+        <div className="pc-receipt-row"><span>Paid by</span><span>{booking.resident.name}</span></div>
+        <div className="pc-receipt-row"><span>Payment method</span><span>{payment.methodLabel}</span></div>
+        {payment.referenceNumber && (
+          <div className="pc-receipt-row"><span>{payment.methodLabel} reference</span><span>{payment.referenceNumber}</span></div>
+        )}
+
+        <div className="pc-receipt-section">
+          <div className="pc-receipt-row"><span>Service</span><span>{booking.service.name}</span></div>
+          <div className="pc-receipt-row"><span>Provider</span><span>{booking.provider.businessName}</span></div>
+          <div className="pc-receipt-row">
+            <span>Schedule</span>
+            <span>{formatBookingDate(booking.date)} at {formatBookingTime(booking.time)}</span>
+          </div>
+        </div>
+
+        <div className="pc-receipt-section">
+          <div className="pc-receipt-row"><span>Service price</span><span>{peso(booking.servicePrice)}</span></div>
+          <div className="pc-receipt-row"><span>Platform fee</span><span>{peso(booking.platformFee)}</span></div>
+          <div className="pc-receipt-total"><span>Total paid</span><span>{peso(payment.amount)}</span></div>
+        </div>
+
+        {payment.stage !== 'paid' && (
+          <div className="pc-receipt-stamp">
+            <PaymentStageBadge stage={payment.stage} />
+            {payment.refundedAt && (
+              <div className="pc-receipt-sub" style={{ marginTop: '0.5rem' }}>
+                Refunded on {formatDateTime(payment.refundedAt)}
+                {payment.refundReference ? ` · reference ${payment.refundReference}` : ''}
+              </div>
+            )}
+          </div>
+        )}
+
+        <p className="pc-receipt-note">
+          {payment.method === 'cash'
+            ? `Paid in cash to ${booking.provider.businessName}; confirmed by the provider.`
+            : 'Paid to LingkodHub and confirmed by a LingkodHub admin.'}
+          {' '}This is a system-generated receipt.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="pc-receipt-page">
+      <div className="pc-receipt-toolbar">
+        <Link to={backPath} className="pc-toolbar-button">
+          <i className="bi bi-arrow-left"></i>
+          Back to booking
+        </Link>
+        {booking?.can?.receipt && (
+          <button type="button" className="pc-toolbar-button" onClick={() => window.print()}>
+            <i className="bi bi-printer"></i>
+            Print / Save as PDF
+          </button>
+        )}
+      </div>
+      {body}
+    </div>
+  );
+};
+
+export default PaymentReceipt;

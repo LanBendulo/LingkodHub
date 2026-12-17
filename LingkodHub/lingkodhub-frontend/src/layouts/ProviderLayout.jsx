@@ -34,6 +34,7 @@ const ProviderLayout = ({ children }) => {
     {
       title: 'PERFORMANCE',
       items: [
+        { path: '/provider/earnings', label: 'Earnings & Payouts', icon: 'bi-cash-coin' },
         { path: '/provider/reviews', label: 'Reviews & Ratings', icon: 'bi-star' },
       ]
     },

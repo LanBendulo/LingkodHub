@@ -13,6 +13,7 @@ use App\Models\ProviderService;
 use App\Models\ResidentProfile;
 use App\Models\Setting;
 use App\Notifications\BookingNotification;
+use App\Services\PaymentService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -72,7 +73,7 @@ class BookingController extends Controller
             ]);
         }
 
-        $fee = round((float) Setting::get('platform_fee', 0), 2);
+        $fee = Setting::platformFee();
         $storedPaths = [];
 
         try {
@@ -121,12 +122,12 @@ class BookingController extends Controller
             ->setStatusCode(201);
     }
 
-    public function cancel(Request $request, Booking $booking): BookingResource
+    public function cancel(Request $request, Booking $booking, PaymentService $payments): BookingResource
     {
         $this->ensureOwn($request, $booking);
         $data = $request->validate(['reason' => ['nullable', 'string', 'max:500']]);
 
-        DB::transaction(function () use ($request, $booking, $data) {
+        $refundDue = DB::transaction(function () use ($request, $booking, $data, $payments) {
             $booking = Booking::query()->lockForUpdate()->findOrFail($booking->id);
             if (! in_array($booking->status, [Booking::STATUS_PENDING, Booking::STATUS_CONFIRMED], true)) {
                 abort(409, "This booking can no longer be cancelled (it is {$booking->status}).");
@@ -134,10 +135,12 @@ class BookingController extends Controller
             $reason = $data['reason'] ?? null;
             $booking->cancel_reason = $reason ?: 'Cancelled by the resident.';
             $booking->changeStatus(Booking::STATUS_CANCELLED, $request->user(), $reason);
-            $booking->payment()->where('status', 'pending')->update(['status' => 'failed']);
+
+            return $payments->bookingClosed($booking);
         });
 
         BookingNotification::send($booking->refresh(), BookingNotification::CANCELLED_BY_RESIDENT, $data['reason'] ?? null);
+        $payments->notifyRefundDue($refundDue);
 
         return $this->bookingDetail($booking)->additional(['message' => 'Booking cancelled.']);
     }

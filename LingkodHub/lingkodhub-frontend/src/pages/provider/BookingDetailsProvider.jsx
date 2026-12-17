@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import ProviderLayout from '../../layouts/ProviderLayout';
 import BookingChat from '../../components/messages/BookingChat';
+import PaymentCard from '../../components/payments/PaymentCard';
 import api, { getErrorMessage } from '../../api/client';
 import { useBooking } from '../../hooks/useBooking';
 import { initials, peso } from '../../utils/providers';
@@ -187,7 +188,7 @@ const BookingDetailsProvider = () => {
                 ['bi-calendar-event', 'Date', formatBookingDate(booking.date), 'detail-icon-date'],
                 ['bi-clock', 'Time', formatBookingTime(booking.time), 'detail-icon-date'],
                 ['bi-hourglass-split', 'Duration', booking.service.estimatedDuration, 'detail-icon-service'],
-                ['bi-wallet2', 'Payment', `${paymentLabel(booking.payment?.method)}${booking.payment?.status === 'paid' ? ' · Paid' : ''}`, 'detail-icon-price'],
+                ['bi-wallet2', 'Payment', paymentLabel(booking.payment?.method), 'detail-icon-price'],
               ].map(([icon, label, value, iconClass]) => (
                 <div key={label} className="booking-detail-item">
                   <div className={`detail-icon-wrapper ${iconClass}`}>
@@ -343,6 +344,14 @@ const BookingDetailsProvider = () => {
               )}
             </div>
           </div>
+
+          <PaymentCard
+            booking={booking}
+            viewer="provider"
+            onUpdated={(updated, message) => { setBooking(updated); setNotice(message); }}
+            cardClassName="detail-card-provider"
+            titleClassName="detail-card-title"
+          />
 
           <div className="detail-card-provider">
             <h3 className="detail-card-title">

@@ -4,6 +4,8 @@ import MarketplaceLayout from '../../layouts/MarketplaceLayout';
 import ProviderAvatar from '../../components/marketplace/ProviderAvatar';
 import { StarPicker, Stars } from '../../components/reviews/Stars';
 import BookingChat from '../../components/messages/BookingChat';
+import PaymentCard from '../../components/payments/PaymentCard';
+import PaymentStageBadge from '../../components/payments/PaymentStageBadge';
 import api, { getErrorMessage } from '../../api/client';
 import { useBooking } from '../../hooks/useBooking';
 import { formatRating, peso } from '../../utils/providers';
@@ -288,7 +290,7 @@ const BookingDetails = () => {
                     </span>
                     <span className="info-content">
                       {paymentLabel(booking.payment?.method)}
-                      {booking.payment?.status === 'paid' && ' · Paid'}
+                      {booking.payment && <>{' '}<PaymentStageBadge stage={booking.payment.stage} /></>}
                     </span>
                   </div>
                 </div>
@@ -356,6 +358,12 @@ const BookingDetails = () => {
 
             {/* Sidebar */}
             <div className="details-sidebar-column">
+              <PaymentCard
+                booking={booking}
+                viewer="resident"
+                onUpdated={(updated, message) => { setBooking(updated); setNotice(message); }}
+              />
+
               <div className="section-card timeline-section">
                 <h3 className="section-title">
                   <i className="bi bi-clock-history"></i>

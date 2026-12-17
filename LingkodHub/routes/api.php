@@ -1,13 +1,17 @@
 <?php
 
 use App\Http\Controllers\Api\Admin\BookingMonitorController;
+use App\Http\Controllers\Api\Admin\PaymentController as AdminPaymentController;
+use App\Http\Controllers\Api\Admin\SettlementController;
 use App\Http\Controllers\Api\Admin\ProviderReviewController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BarangayController;
 use App\Http\Controllers\Api\BookingController;
 use App\Http\Controllers\Api\MessageController;
 use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\Provider\BookingController as ProviderBookingController;
+use App\Http\Controllers\Api\Provider\EarningsController;
 use App\Http\Controllers\Api\Provider\ReviewController as ReceivedReviewController;
 use App\Http\Controllers\Api\ProviderDirectoryController;
 use App\Http\Controllers\Api\ProviderProfileController;
@@ -34,6 +38,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/notifications/read-all', [NotificationController::class, 'readAll']);
     Route::post('/notifications/{id}/read', [NotificationController::class, 'read'])->whereUuid('id');
 
+    // Platform fee and the ways to pay (GCash/Maya only once an admin has set LingkodHub's account)
+    Route::get('/payment-options', [PaymentController::class, 'options']);
+
     // Provider directory (approved providers only)
     Route::get('/providers', [ProviderDirectoryController::class, 'index']);
     Route::get('/providers/{provider}', [ProviderDirectoryController::class, 'show'])->whereNumber('provider');
@@ -52,6 +59,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/bookings/{booking}', [BookingController::class, 'show']);
         Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel']);
         Route::post('/bookings/{booking}/review', [ReviewController::class, 'store'])->middleware('throttle:20,1');
+        Route::post('/bookings/{booking}/payment', [PaymentController::class, 'submit'])->middleware('throttle:10,1');
         Route::get('/reviews', [ReviewController::class, 'index']);
     });
 
@@ -64,8 +72,10 @@ Route::middleware('auth:sanctum')->group(function () {
         foreach (['accept', 'decline', 'start', 'complete', 'cancel'] as $action) {
             Route::post("/bookings/{booking}/{$action}", [ProviderBookingController::class, $action]);
         }
+        Route::post('/bookings/{booking}/payment/confirm-cash', [PaymentController::class, 'confirmCash']);
 
         Route::get('/reviews', [ReceivedReviewController::class, 'index']);
+        Route::get('/earnings', EarningsController::class);
     });
 
     // Admins only
@@ -77,5 +87,15 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('/bookings', [BookingMonitorController::class, 'index']);
         Route::get('/bookings/{booking}', [BookingMonitorController::class, 'show']);
+
+        Route::get('/payments', [AdminPaymentController::class, 'index']);
+        Route::post('/payments/{payment}/verify', [AdminPaymentController::class, 'verify']);
+        Route::post('/payments/{payment}/reject', [AdminPaymentController::class, 'reject']);
+        Route::post('/payments/{payment}/refund', [AdminPaymentController::class, 'refund']);
+        Route::get('/settings/payments', [AdminPaymentController::class, 'settings']);
+        Route::put('/settings/payments', [AdminPaymentController::class, 'updateSettings']);
+
+        Route::get('/settlements', [SettlementController::class, 'index']);
+        Route::post('/providers/{provider}/settlements', [SettlementController::class, 'store']);
     });
 });

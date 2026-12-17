@@ -8,6 +8,7 @@ use App\Http\Resources\BookingResource;
 use App\Models\Booking;
 use App\Models\ProviderProfile;
 use App\Notifications\BookingNotification;
+use App\Services\PaymentService;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -17,6 +18,10 @@ use Illuminate\Support\Facades\DB;
 class BookingController extends Controller
 {
     use ListsBookings;
+
+    public function __construct(private PaymentService $payments)
+    {
+    }
 
     public function index(Request $request): AnonymousResourceCollection
     {
@@ -68,11 +73,7 @@ class BookingController extends Controller
     public function complete(Request $request, Booking $booking): BookingResource
     {
         return $this->transition($request, $booking, [Booking::STATUS_IN_PROGRESS], Booking::STATUS_COMPLETED,
-            'Service completed.', null, null, function (Booking $locked) {
-                // Cash is collected on the spot; GCash and Maya stay pending until online payments are added.
-                $locked->payment()->where('status', 'pending')->where('payment_method', 'cash')
-                    ->update(['status' => 'paid', 'paid_at' => now()]);
-            });
+            'Service completed.');
     }
 
     public function cancel(Request $request, Booking $booking): BookingResource
@@ -94,11 +95,11 @@ class BookingController extends Controller
      */
     private function transition(
         Request $request, Booking $booking, array $from, string $to, string $message,
-        ?string $reason = null, ?Closure $check = null, ?Closure $after = null,
+        ?string $reason = null, ?Closure $check = null,
     ): BookingResource {
         $this->ensureOwn($request, $booking);
 
-        DB::transaction(function () use ($request, $booking, $from, $to, $reason, $check, $after) {
+        $refundDue = DB::transaction(function () use ($request, $booking, $from, $to, $reason, $check) {
             $locked = Booking::query()->lockForUpdate()->findOrFail($booking->id);
             abort_unless(in_array($locked->status, $from, true), 409,
                 "This booking can't be changed any more (it is {$locked->status}).");
@@ -111,12 +112,8 @@ class BookingController extends Controller
             }
             $locked->changeStatus($to, $request->user(), $reason);
 
-            if (in_array($to, [Booking::STATUS_DECLINED, Booking::STATUS_CANCELLED], true)) {
-                $locked->payment()->where('status', 'pending')->update(['status' => 'failed']);
-            }
-            if ($after) {
-                $after($locked);
-            }
+
+            return in_array($to, Booking::CLOSED_STATUSES, true) ? $this->payments->bookingClosed($locked) : null;
         });
 
         // Tell the resident (after the change is saved).
@@ -127,6 +124,7 @@ class BookingController extends Controller
             Booking::STATUS_COMPLETED => BookingNotification::COMPLETED,
             Booking::STATUS_CANCELLED => BookingNotification::CANCELLED_BY_PROVIDER,
         }, $reason);
+        $this->payments->notifyRefundDue($refundDue);
 
         return $this->bookingDetail($booking)->additional(['message' => $message]);
     }

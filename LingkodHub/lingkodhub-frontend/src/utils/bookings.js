@@ -15,8 +15,8 @@ export const statusMeta = (status) => STATUS_META[status] ?? STATUS_META.pending
 
 export const PAYMENT_METHODS = [
   { id: 'cash', label: 'Cash', icon: 'bi-cash-coin', hint: 'Pay the provider when the job is done' },
-  { id: 'gcash', label: 'GCash', icon: 'bi-phone', hint: 'Pay the provider by GCash' },
-  { id: 'maya', label: 'Maya', icon: 'bi-wallet2', hint: 'Pay the provider by Maya' },
+  { id: 'gcash', label: 'GCash', icon: 'bi-phone', hint: "Send the payment to LingkodHub's GCash once the provider accepts" },
+  { id: 'maya', label: 'Maya', icon: 'bi-wallet2', hint: "Send the payment to LingkodHub's Maya once the provider accepts" },
 ];
 
 export const paymentLabel = (method) => PAYMENT_METHODS.find((m) => m.id === method)?.label ?? method;

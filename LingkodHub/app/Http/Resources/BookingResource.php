@@ -3,6 +3,8 @@
 namespace App\Http\Resources;
 
 use App\Models\Booking;
+use App\Models\Payment;
+use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Storage;
@@ -79,11 +81,7 @@ class BookingResource extends JsonResource
                 'phone' => $showContact ? $residentUser->phone : null,
                 'email' => $isAdmin ? $residentUser->email : null,
             ],
-            'payment' => $this->payment ? [
-                'method' => $this->payment->payment_method,
-                'status' => $this->payment->status,
-                'paidAt' => $this->payment->paid_at?->toIso8601String(),
-            ] : null,
+            'payment' => $this->payment ? $this->paymentData($viewer) : null,
             'review' => $this->review ? [
                 'id' => $this->review->id,
                 'rating' => $this->review->rating,
@@ -110,11 +108,15 @@ class BookingResource extends JsonResource
     {
         $status = $this->status;
         $today = now(Booking::TIMEZONE)->toDateString();
+        $stage = $this->payment?->stage($this->resource);
+        $receipt = in_array($stage, [Payment::STAGE_PAID, Payment::STAGE_REFUND_DUE, Payment::STAGE_REFUNDED], true);
 
         return match ($viewer) {
             'resident' => [
                 'cancel' => in_array($status, [Booking::STATUS_PENDING, Booking::STATUS_CONFIRMED], true),
                 'review' => $status === Booking::STATUS_COMPLETED && ! $this->review,
+                'pay' => $stage === Payment::STAGE_AWAITING_PAYMENT && in_array($status, Booking::PAYABLE_STATUSES, true),
+                'receipt' => $receipt,
             ],
             'provider' => [
                 'accept' => $status === Booking::STATUS_PENDING,
@@ -122,9 +124,43 @@ class BookingResource extends JsonResource
                 'start' => $status === Booking::STATUS_CONFIRMED && $this->booking_date->format('Y-m-d') <= $today,
                 'complete' => $status === Booking::STATUS_IN_PROGRESS,
                 'cancel' => $status === Booking::STATUS_CONFIRMED,
+                'confirmCash' => $stage === Payment::STAGE_CASH_DUE
+                    && in_array($status, [Booking::STATUS_IN_PROGRESS, Booking::STATUS_COMPLETED], true),
+                'receipt' => $receipt,
             ],
             default => [],
         };
+    }
+
+    private function paymentData(?string $viewer): array
+    {
+        $payment = $this->payment;
+        $stage = $payment->stage($this->resource);
+        $payTo = null;
+        if ($viewer === 'resident' && $stage === Payment::STAGE_AWAITING_PAYMENT) {
+            $account = Setting::paymentMethods()[$payment->payment_method] ?? null;
+            $payTo = $account && $account['enabled']
+                ? ['accountName' => $account['accountName'], 'accountNumber' => $account['accountNumber']]
+                : null;
+        }
+
+        return [
+            'id' => $payment->id,
+            'method' => $payment->payment_method,
+            'methodLabel' => $payment->methodLabel(),
+            'status' => $payment->status,
+            'stage' => $stage,
+            'amount' => (float) $payment->amount,
+            'receiptNumber' => $payment->receiptNumber(),
+            'referenceNumber' => $payment->reference_number,
+            'submittedAt' => $payment->submitted_at?->toIso8601String(),
+            'paidAt' => $payment->paid_at?->toIso8601String(),
+            // Why the last reference number was not accepted (shown until a new one is sent).
+            'remarks' => $stage === Payment::STAGE_AWAITING_PAYMENT || $stage === Payment::STAGE_FAILED ? $payment->remarks : null,
+            'refundedAt' => $payment->refunded_at?->toIso8601String(),
+            'refundReference' => $payment->refund_reference,
+            'payTo' => $payTo,
+        ];
     }
 
     private function personName($user, bool $full): string
