@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import MarketplaceLayout from '../../layouts/MarketplaceLayout';
 import ProviderAvatar from '../../components/marketplace/ProviderAvatar';
 import { StarPicker, Stars } from '../../components/reviews/Stars';
+import BookingChat from '../../components/messages/BookingChat';
 import api, { getErrorMessage } from '../../api/client';
 import { useBooking } from '../../hooks/useBooking';
 import { formatRating, peso } from '../../utils/providers';
@@ -217,6 +218,8 @@ const BookingDetails = () => {
                   )}
                 </div>
               </div>
+
+              <BookingChat bookingId={booking.id} autoFocus={searchParams.get('chat') === '1'} />
 
               {/* Service Details */}
               <div className="section-card">

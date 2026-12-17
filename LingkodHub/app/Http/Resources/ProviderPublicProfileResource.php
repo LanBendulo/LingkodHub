@@ -61,6 +61,8 @@ class ProviderPublicProfileResource extends ProviderListingResource
                     : 'LingkodHub resident',
                 'createdAt' => $review->created_at?->toIso8601String(),
             ])->values(),
+            // The viewer's booking with this provider they can message about (residents only), or null.
+            'messageBookingId' => $this->message_booking_id,
         ]);
     }
 }

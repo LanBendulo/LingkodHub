@@ -171,7 +171,13 @@ const ProviderProfile = () => {
                     <i className="bi bi-calendar-check"></i>
                     Book Service
                   </button>
-                  <button type="button" className="btn-message-hero" disabled title="Messaging is coming soon">
+                  <button
+                    type="button"
+                    className="btn-message-hero"
+                    disabled={!provider.messageBookingId}
+                    title={provider.messageBookingId ? 'Message about your booking' : 'Book a service first: messages are about a booking'}
+                    onClick={() => navigate(`/resident/bookings/${provider.messageBookingId}?chat=1`)}
+                  >
                     <i className="bi bi-chat-dots"></i>
                     Send Message
                   </button>

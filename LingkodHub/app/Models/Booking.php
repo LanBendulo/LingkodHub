@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
 class Booking extends Model
 {
@@ -22,6 +23,9 @@ class Booking extends Model
 
     /** Once the provider has accepted, both sides can see each other's contact details. */
     public const CONTACT_STATUSES = [self::STATUS_CONFIRMED, 'scheduled', self::STATUS_IN_PROGRESS, self::STATUS_COMPLETED];
+
+    /** Residents and providers can keep messaging for this many days after a job is completed. */
+    public const MESSAGING_DAYS_AFTER_COMPLETION = 7;
 
     /** Davao City time, used for "today" when checking booking dates. */
     public const TIMEZONE = 'Asia/Manila';
@@ -73,6 +77,63 @@ class Booking extends Model
     public function history(): HasMany
     {
         return $this->hasMany(BookingStatusHistory::class)->orderBy('created_at')->orderBy('id');
+    }
+
+    public function messages(): HasMany
+    {
+        return $this->hasMany(Message::class)->orderBy('id');
+    }
+
+    public function latestMessage(): HasOne
+    {
+        return $this->hasOne(Message::class)->latestOfMany();
+    }
+
+    /**
+     * 'resident' or 'provider' if $user is one of the two people in this booking, otherwise null.
+     * Needs providerService.provider and resident (loaded on demand).
+     */
+    public function participantRole(User $user): ?string
+    {
+        if ($this->resident?->user_id === $user->id) {
+            return 'resident';
+        }
+        if ($this->providerService?->provider?->user_id === $user->id) {
+            return 'provider';
+        }
+
+        return null;
+    }
+
+    /** The other person in the conversation with $user. */
+    public function otherParticipant(User $user): ?User
+    {
+        return match ($this->participantRole($user)) {
+            'resident' => $this->providerService->provider->user,
+            'provider' => $this->resident->user,
+            default => null,
+        };
+    }
+
+    /**
+     * Why new messages can't be sent, or null if the conversation is open.
+     * Open while the booking is active, and for a week after the job is completed.
+     */
+    public function messagingClosedReason(): ?string
+    {
+        if (in_array($this->status, [self::STATUS_CANCELLED, self::STATUS_DECLINED], true)) {
+            return "This booking was {$this->status}, so the conversation is closed.";
+        }
+
+        if ($this->status === self::STATUS_COMPLETED) {
+            $completedAt = $this->history()->where('status', self::STATUS_COMPLETED)->latest('id')->value('created_at')
+                ?? $this->updated_at;
+            if (now()->greaterThan(Carbon::parse($completedAt)->addDays(self::MESSAGING_DAYS_AFTER_COMPLETION))) {
+                return 'Messaging closes '.self::MESSAGING_DAYS_AFTER_COMPLETION.' days after the job is completed.';
+            }
+        }
+
+        return null;
     }
 
     /** Bookings for any of this provider's services. */

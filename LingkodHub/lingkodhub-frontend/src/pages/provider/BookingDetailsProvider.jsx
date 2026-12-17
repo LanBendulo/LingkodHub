@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import ProviderLayout from '../../layouts/ProviderLayout';
+import BookingChat from '../../components/messages/BookingChat';
 import api, { getErrorMessage } from '../../api/client';
 import { useBooking } from '../../hooks/useBooking';
 import { initials, peso } from '../../utils/providers';
@@ -43,6 +44,7 @@ const Row = ({ label, children }) => (
 const BookingDetailsProvider = () => {
   const navigate = useNavigate();
   const { bookingId } = useParams();
+  const [searchParams] = useSearchParams();
   const { booking, error, notFound, setBooking, reload } = useBooking(`/provider/bookings/${bookingId}`);
 
   const [action, setAction] = useState(null); // key of ACTIONS while its modal is open
@@ -164,6 +166,13 @@ const BookingDetailsProvider = () => {
               </div>
             </div>
           </div>
+
+          <BookingChat
+            bookingId={booking.id}
+            autoFocus={searchParams.get('chat') === '1'}
+            cardClassName="detail-card-provider"
+            titleClassName="detail-card-title"
+          />
 
           {/* Service */}
           <div className="detail-card-provider">

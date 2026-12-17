@@ -1,0 +1,305 @@
+/* ===== Chat on a booking page ===== */
+.bc-card {
+  scroll-margin-top: 90px;
+}
+
+.bc-list {
+  height: 320px;
+  overflow-y: auto;
+  padding: 0.75rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.bc-empty {
+  margin: auto;
+  max-width: 320px;
+  text-align: center;
+  color: #64748b;
+  font-size: 0.875rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.bc-empty i {
+  font-size: 1.5rem;
+  color: #cbd5e1;
+}
+
+.bc-day {
+  text-align: center;
+  margin: 0.5rem 0 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.bc-row {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.bc-row.is-mine {
+  justify-content: flex-end;
+}
+
+.bc-bubble {
+  max-width: 75%;
+  padding: 0.5rem 0.75rem;
+  border-radius: 1rem 1rem 1rem 0.25rem;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  color: #0f172a;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.bc-row.is-mine .bc-bubble {
+  border-radius: 1rem 1rem 0.25rem 1rem;
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.bc-text {
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bc-time {
+  align-self: flex-end;
+  font-size: 0.6875rem;
+  color: #94a3b8;
+}
+
+.bc-row.is-mine .bc-time {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.bc-seen {
+  text-align: right;
+  font-size: 0.6875rem;
+  color: #94a3b8;
+  margin-top: 0.125rem;
+}
+
+.bc-composer {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-end;
+  margin-top: 0.75rem;
+}
+
+.bc-input {
+  flex: 1;
+  resize: none;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.75rem;
+  font-size: 0.9375rem;
+  font-family: inherit;
+  line-height: 1.4;
+}
+
+.bc-input:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.bc-send {
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 0.75rem;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 1.125rem;
+  cursor: pointer;
+}
+
+.bc-send:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.bc-send:disabled {
+  background: #93c5fd;
+  cursor: not-allowed;
+}
+
+.bc-hint {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.375rem;
+  font-size: 0.75rem;
+  color: #94a3b8;
+}
+
+.bc-closed {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.75rem;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 0.875rem;
+}
+
+/* ===== Inbox (list of conversations) ===== */
+.cl-wrapper {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  overflow: hidden;
+}
+
+.cl-item {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  width: 100%;
+  padding: 0.875rem 1rem;
+  border: none;
+  border-bottom: 1px solid #f1f5f9;
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cl-item:last-child {
+  border-bottom: none;
+}
+
+.cl-item:hover {
+  background: #f8fafc;
+}
+
+.cl-item.has-unread {
+  background: #f5f9ff;
+}
+
+.cl-avatar {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #dbeafe 0%, #e0e7ff 100%);
+  color: #1e40af;
+  font-weight: 700;
+}
+
+.cl-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.cl-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.cl-name {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.cl-time {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  color: #94a3b8;
+}
+
+.cl-meta {
+  font-size: 0.8125rem;
+  color: #64748b;
+}
+
+.cl-preview {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+  color: #475569;
+}
+
+.cl-preview-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cl-item.has-unread .cl-preview-text {
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.cl-unread {
+  flex-shrink: 0;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
+.cl-empty {
+  padding: 3rem 1rem;
+  text-align: center;
+  color: #64748b;
+}
+
+.cl-empty i {
+  display: block;
+  font-size: 2rem;
+  color: #cbd5e1;
+  margin-bottom: 0.5rem;
+}
+
+.cl-pager {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.875rem;
+  border-top: 1px solid #e2e8f0;
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
+.cl-pager button {
+  padding: 0.4375rem 0.875rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  background: #ffffff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cl-pager button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

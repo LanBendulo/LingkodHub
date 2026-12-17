@@ -22,6 +22,7 @@ import MyBookings from './pages/resident/MyBookings';
 import BookingDetails from './pages/resident/BookingDetails';
 import ResidentReviews from './pages/resident/ResidentReviews';
 import ResidentNotifications from './pages/resident/ResidentNotifications';
+import ResidentMessages from './pages/resident/ResidentMessages';
 import ResidentProfile from './pages/resident/ResidentProfile';
 
 // Provider Pages
@@ -33,6 +34,7 @@ import ServiceInProgress from './pages/provider/ServiceInProgress';
 import AvailabilityCalendar from './pages/provider/AvailabilityCalendar';
 import ServicesManagement from './pages/provider/ServicesManagement';
 import ProviderNotifications from './pages/provider/ProviderNotifications';
+import ProviderMessages from './pages/provider/ProviderMessages';
 import ProviderReviews from './pages/provider/ProviderReviews';
 import ProviderAnalytics from './pages/provider/ProviderAnalytics';
 import ProviderProfilePage from './pages/provider/ProviderProfilePage';
@@ -71,6 +73,7 @@ function App() {
           <Route path="/resident/bookings/:bookingId" element={<BookingDetails />} />
           <Route path="/resident/reviews" element={<ResidentReviews />} />
           <Route path="/resident/notifications" element={<ResidentNotifications />} />
+          <Route path="/resident/messages" element={<ResidentMessages />} />
           <Route path="/resident/profile" element={<ResidentProfile />} />
         </Route>
 
@@ -87,6 +90,7 @@ function App() {
           <Route path="/provider/analytics" element={<ProviderAnalytics />} />
           <Route path="/provider/profile" element={<ProviderProfilePage />} />
           <Route path="/provider/notifications" element={<ProviderNotifications />} />
+          <Route path="/provider/messages" element={<ProviderMessages />} />
         </Route>
 
         {/* Admin Routes */}

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ProviderListingResource;
 use App\Http\Resources\ProviderPublicProfileResource;
+use App\Models\Booking;
 use App\Models\ProviderProfile;
 use App\Models\ProviderService;
 use App\Models\Review;
@@ -86,7 +87,7 @@ class ProviderDirectoryController extends Controller
         )->additional(['summary' => $this->summary()]);
     }
 
-    public function show(int $provider): ProviderPublicProfileResource
+    public function show(Request $request, int $provider): ProviderPublicProfileResource
     {
         $profile = ProviderProfile::query()
             ->listed()
@@ -120,7 +121,26 @@ class ProviderDirectoryController extends Controller
             ->with(['resident.user', 'booking.providerService.service'])
             ->latest()->limit(5)->get());
 
+        $profile->setAttribute('message_booking_id', $this->openConversationWith($request, $profile));
+
         return new ProviderPublicProfileResource($profile);
+    }
+
+    /** The resident's latest booking with this provider whose chat is still open (for "Send Message"), or null. */
+    private function openConversationWith(Request $request, ProviderProfile $profile): ?int
+    {
+        $residentId = $request->user()->residentProfile?->id;
+        if (! $residentId) {
+            return null;
+        }
+
+        $booking = Booking::query()->forProvider($profile->id)
+            ->where('resident_id', $residentId)
+            ->whereNotIn('status', [Booking::STATUS_CANCELLED, Booking::STATUS_DECLINED])
+            ->latest('id')
+            ->first();
+
+        return $booking && $booking->messagingClosedReason() === null ? $booking->id : null;
     }
 
     private function applySearch(Builder $query, string $term): void

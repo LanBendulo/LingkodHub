@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\Admin\ProviderReviewController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BarangayController;
 use App\Http\Controllers\Api\BookingController;
+use App\Http\Controllers\Api\MessageController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\Provider\BookingController as ProviderBookingController;
 use App\Http\Controllers\Api\Provider\ReviewController as ReceivedReviewController;
@@ -36,6 +37,13 @@ Route::middleware('auth:sanctum')->group(function () {
     // Provider directory (approved providers only)
     Route::get('/providers', [ProviderDirectoryController::class, 'index']);
     Route::get('/providers/{provider}', [ProviderDirectoryController::class, 'show'])->whereNumber('provider');
+
+    // Chat between a booking's resident and provider (others get 404)
+    Route::middleware('role:resident,provider')->group(function () {
+        Route::get('/conversations', [MessageController::class, 'conversations']);
+        Route::get('/bookings/{booking}/messages', [MessageController::class, 'index']);
+        Route::post('/bookings/{booking}/messages', [MessageController::class, 'store'])->middleware('throttle:30,1');
+    });
 
     // Residents only: their own bookings and reviews
     Route::middleware('role:resident')->group(function () {
