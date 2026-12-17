@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import api from '../api/client';
 import NotificationBell from '../components/notifications/NotificationBell';
 import SignOutButton from '../components/common/SignOutButton';
 import { dropdownMenuProps, useDropdown } from '../hooks/useDropdown';
@@ -13,6 +14,16 @@ const ProviderLayout = ({ children }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { open: menuOpen, ref: menuRef, toggle: toggleMenu, close: closeMenu } = useDropdown();
   const [signOut, signingOut] = useSignOut();
+  const [pendingRequests, setPendingRequests] = useState(0);
+
+  // Requests waiting for an answer; checked again on every page change so the badge follows accepts and declines.
+  useEffect(() => {
+    let cancelled = false;
+    api.get('/provider/bookings', { params: { status: 'pending', per_page: 1 } })
+      .then(({ data }) => { if (!cancelled) setPendingRequests(data.meta?.total ?? 0); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [location.pathname]);
 
   const menuSections = [
     {
@@ -25,7 +36,7 @@ const ProviderLayout = ({ children }) => {
     {
       title: 'OPERATIONS',
       items: [
-        { path: '/provider/requests', label: 'Booking Requests', icon: 'bi-inbox', badge: 2, badgeType: 'warning' },
+        { path: '/provider/requests', label: 'Booking Requests', icon: 'bi-inbox', badge: pendingRequests },
         { path: '/provider/schedule', label: 'Working Hours & Areas', icon: 'bi-calendar-week' },
         { path: '/provider/services', label: 'Services Management', icon: 'bi-tools' },
         { path: '/provider/messages', label: 'Messages', icon: 'bi-chat-dots' },
@@ -71,7 +82,7 @@ const ProviderLayout = ({ children }) => {
                 >
                   <i className={`${item.icon}`}></i>
                   <span>{item.label}</span>
-                  {item.badge && <span className="nav-badge">{item.badge}</span>}
+                  {item.badge > 0 && <span className="nav-badge" aria-label={`${item.badge} waiting`}>{item.badge}</span>}
                 </Link>
               ))}
             </div>

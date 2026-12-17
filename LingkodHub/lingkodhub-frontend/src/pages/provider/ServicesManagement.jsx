@@ -1,308 +1,239 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import ProviderLayout from '../../layouts/ProviderLayout';
-import { serviceCategories } from '../../data/mockData';
+import api, { getErrorMessage } from '../../api/client';
+import { peso } from '../../utils/providers';
 import './ProviderPages.css';
+import './ProviderTools.css';
 
+const firstError = (err) => {
+  const errors = err.response?.data?.errors;
+  return errors ? Object.values(errors)[0][0] : getErrorMessage(err);
+};
+
+/** Add a service, or edit an offered one: price (inside the service's range) and experience. */
+const ServiceDialog = ({ catalog, editing, onClose, onSaved }) => {
+  const [serviceId, setServiceId] = useState(editing ? editing.serviceId : '');
+  const [price, setPrice] = useState(editing ? String(editing.price) : '');
+  const [experience, setExperience] = useState(editing?.experience ?? '');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const service = editing ?? catalog.find((s) => String(s.id) === String(serviceId));
+
+  const save = async (e) => {
+    e.preventDefault();
+    if (!service) {
+      setError('Choose a service.');
+      return;
+    }
+    const value = Number(price);
+    if (!price || Number.isNaN(value) || value < service.minPrice || value > service.maxPrice) {
+      setError(`Enter a price between ${peso(service.minPrice)} and ${peso(service.maxPrice)}.`);
+      return;
+    }
+    setSaving(true);
+    setError('');
+    try {
+      const body = { price: value, experience: experience.trim() || null };
+      const { data } = editing
+        ? await api.patch(`/provider/services/${editing.id}`, body)
+        : await api.post('/provider/services', { service_id: service.id, ...body });
+      onSaved(data.data, data.message);
+    } catch (err) {
+      setError(firstError(err));
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="pv-overlay" onClick={() => !saving && onClose()}>
+      <form className="pv-modal" onClick={(e) => e.stopPropagation()} onSubmit={save} noValidate role="dialog" aria-modal="true" aria-labelledby="pv-service-title">
+        <h3 id="pv-service-title">{editing ? `Edit ${editing.name}` : 'Add a service'}</h3>
+        <div className="pv-form">
+          {!editing && (
+            <div className="pv-field">
+              <label htmlFor="pv-service">Service</label>
+              <select id="pv-service" className="pv-input" value={serviceId} onChange={(e) => { setServiceId(e.target.value); setError(''); }} disabled={saving}>
+                <option value="">Choose a service</option>
+                {Object.entries(catalog.reduce((groups, s) => ({ ...groups, [s.category]: [...(groups[s.category] ?? []), s] }), {}))
+                  .sort(([a], [b]) => a.localeCompare(b))
+                  .map(([category, services]) => (
+                    <optgroup key={category} label={category}>
+                      {services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                    </optgroup>
+                  ))}
+              </select>
+            </div>
+          )}
+          {service && (
+            <p className="pv-hint" style={{ marginTop: 0 }}>
+              {service.description} · Usually takes {service.estimatedDuration}.
+            </p>
+          )}
+          <div className="pv-field">
+            <label htmlFor="pv-price">Your price (₱)</label>
+            <input id="pv-price" className="pv-input" type="number" step="1" min={service?.minPrice} max={service?.maxPrice}
+              value={price} onChange={(e) => { setPrice(e.target.value); setError(''); }} disabled={saving || !service} />
+            {service && (
+              <div className="pv-hint">
+                Allowed: {peso(service.minPrice)} – {peso(service.maxPrice)} (typical {peso(service.basePrice)}).
+                Residents pay this plus LingkodHub&apos;s platform fee. Changes apply to new bookings only.
+              </div>
+            )}
+          </div>
+          <div className="pv-field">
+            <label htmlFor="pv-experience">Your experience with this service (optional)</label>
+            <textarea id="pv-experience" className="pv-input" rows={3} maxLength={1000} value={experience}
+              onChange={(e) => setExperience(e.target.value)} disabled={saving} placeholder="e.g. 8 years fixing household plumbing" />
+          </div>
+          {error && <div className="pv-error">{error}</div>}
+          <div className="pv-actions">
+            <button type="button" className="pv-button pv-outline" onClick={onClose} disabled={saving}>Cancel</button>
+            <button type="submit" className="pv-button pv-primary" disabled={saving}>{saving ? 'Saving…' : editing ? 'Save changes' : 'Add service'}</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  );
+};
+
+/** The services a provider offers: prices, show/hide, and adding more from LingkodHub's catalog. */
 const ServicesManagement = () => {
-  const [services, setServices] = useState([
-    { id: 1, name: 'Plumbing', rate: 350, active: true, bookings: 45, rating: 4.8, icon: 'bi-droplet-fill' },
-    { id: 2, name: 'Electrical', rate: 400, active: true, bookings: 38, rating: 4.9, icon: 'bi-lightning-charge-fill' },
-    { id: 3, name: 'House Cleaning', rate: 800, active: true, bookings: 52, rating: 4.9, icon: 'bi-house-fill' },
-    { id: 4, name: 'Air Conditioner Cleaning', rate: 600, active: true, bookings: 31, rating: 4.7, icon: 'bi-snow' },
-  ]);
+  const [data, setData] = useState(null);
+  const [loadError, setLoadError] = useState('');
+  const [dialog, setDialog] = useState(null); // { editing } or {}
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const [busyId, setBusyId] = useState(null);
 
-  const activeServices = services.filter(s => s.active).length;
-  const totalBookings = services.reduce((sum, s) => sum + s.bookings, 0);
-  const avgRating = (services.reduce((sum, s) => sum + s.rating, 0) / services.length).toFixed(1);
-  const monthlyRevenue = services.reduce((sum, s) => sum + (s.rate * s.bookings), 0);
+  useEffect(() => {
+    let cancelled = false;
+    api.get('/provider/services')
+      .then(({ data: res }) => { if (!cancelled) setData(res.data); })
+      .catch((err) => { if (!cancelled) setLoadError(getErrorMessage(err, 'Could not load your services.')); });
+    return () => { cancelled = true; };
+  }, []);
 
+  const services = useMemo(() => data?.services ?? [], [data]);
+  const shown = services.filter((s) => s.isAvailable).length;
+
+  const toggle = async (service) => {
+    setBusyId(service.id);
+    setError('');
+    setNotice('');
+    try {
+      const { data: res } = await api.patch(`/provider/services/${service.id}`, { is_available: !service.isAvailable });
+      setData(res.data);
+      setNotice(res.message);
+    } catch (err) {
+      setError(firstError(err));
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   return (
     <ProviderLayout>
-      {/* Page Header */}
       <div className="page-header">
         <div>
           <div className="breadcrumb-nav">
             <i className="bi bi-house-door"></i>
             <span>Operations</span>
             <i className="bi bi-chevron-right"></i>
-            <span>Services Management</span>
+            <span>Services</span>
           </div>
-          <h1 className="page-title">Services Management</h1>
-          <p className="page-subtitle">Manage your service offerings, rates, and availability</p>
+          <h1 className="page-title">Services &amp; Prices</h1>
+          <p className="page-subtitle">What residents can book from you, and what you charge</p>
         </div>
-        <button className="action-btn action-btn-primary" style={{ width: 'auto', padding: '0.625rem 1.5rem', height: 'auto' }}>
-          <i className="bi bi-plus-circle me-2"></i>
-          Add New Service
-        </button>
+        {data && (
+          <div className="header-actions-right">
+            <button type="button" className="pv-button pv-primary" onClick={() => { setDialog({}); setNotice(''); }} disabled={data.catalog.length === 0}>
+              <i className="bi bi-plus-lg"></i> Add a service
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* KPI Cards */}
-      <div className="kpi-grid">
-        <div className="kpi-card">
-          <div className="kpi-header">
-            <div className="kpi-icon bg-primary-soft">
-              <i className="bi bi-tools text-primary"></i>
-            </div>
-            <div className="kpi-trend positive">
-              <i className="bi bi-arrow-up"></i>
-              <span>+2</span>
-            </div>
-          </div>
-          <div className="kpi-body">
-            <div className="kpi-value">{activeServices}</div>
-            <div className="kpi-label">Active Services</div>
-            <div className="kpi-meta">
-              <span className="meta-item">
-                <i className="bi bi-check-circle"></i>
-                {services.length} total
-              </span>
-            </div>
-          </div>
-        </div>
+      {loadError && <div className="pv-alert pv-alert-danger">{loadError}</div>}
+      {error && <div className="pv-alert pv-alert-danger">{error}</div>}
+      {notice && <div className="pv-alert pv-alert-success"><i className="bi bi-check-circle me-1"></i>{notice}</div>}
+      {!data && !loadError && <div className="pv-loading">Loading…</div>}
 
-        <div className="kpi-card">
-          <div className="kpi-header">
-            <div className="kpi-icon bg-success-soft">
-              <i className="bi bi-calendar-check text-success"></i>
+      {data && (
+        <>
+          <div className="pv-stats">
+            <div className="pv-stat">
+              <div className="pv-stat-label"><i className="bi bi-tools"></i> Services offered</div>
+              <div className="pv-stat-value">{services.length}</div>
+              <div className="pv-stat-note">{shown} bookable, {services.length - shown} hidden</div>
             </div>
-            <div className="kpi-trend positive">
-              <i className="bi bi-arrow-up"></i>
-              <span>+15%</span>
+            <div className="pv-stat">
+              <div className="pv-stat-label"><i className="bi bi-check2-all"></i> Completed jobs</div>
+              <div className="pv-stat-value">{services.reduce((sum, s) => sum + s.completedJobs, 0)}</div>
             </div>
-          </div>
-          <div className="kpi-body">
-            <div className="kpi-value">{totalBookings}</div>
-            <div className="kpi-label">Total Bookings</div>
-            <div className="kpi-meta">
-              <span className="meta-item">
-                <i className="bi bi-graph-up"></i>
-                All services
-              </span>
+            <div className="pv-stat">
+              <div className="pv-stat-label"><i className="bi bi-calendar-check"></i> Open bookings</div>
+              <div className="pv-stat-value">{services.reduce((sum, s) => sum + s.openBookings, 0)}</div>
+              <div className="pv-stat-note">Requests and accepted jobs</div>
             </div>
           </div>
-        </div>
 
-        <div className="kpi-card">
-          <div className="kpi-header">
-            <div className="kpi-icon bg-warning-soft">
-              <i className="bi bi-star-fill text-warning"></i>
+          {shown === 0 && (
+            <div className="pv-alert pv-alert-info">
+              <i className="bi bi-eye-slash me-1"></i> All your services are hidden, so residents can&apos;t find or book you. Turn at least one on.
             </div>
-            <div className="kpi-trend positive">
-              <i className="bi bi-arrow-up"></i>
-              <span>+0.3</span>
-            </div>
-          </div>
-          <div className="kpi-body">
-            <div className="kpi-value">{avgRating}</div>
-            <div className="kpi-label">Average Rating</div>
-            <div className="kpi-meta">
-              <span className="meta-item">
-                <i className="bi bi-star"></i>
-                Across all services
-              </span>
-            </div>
-          </div>
-        </div>
+          )}
 
-        <div className="kpi-card">
-          <div className="kpi-header">
-            <div className="kpi-icon bg-info-soft">
-              <i className="bi bi-currency-dollar text-info"></i>
-            </div>
-            <div className="kpi-trend positive">
-              <i className="bi bi-arrow-up"></i>
-              <span>+18%</span>
-            </div>
-          </div>
-          <div className="kpi-body">
-            <div className="kpi-value">₱{(monthlyRevenue / 1000).toFixed(1)}K</div>
-            <div className="kpi-label">Revenue (Est.)</div>
-            <div className="kpi-meta">
-              <span className="meta-item">
-                <i className="bi bi-graph-up"></i>
-                This month
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Services Grid */}
-      <div className="section-header">
-        <h2 className="section-title">
-          <i className="bi bi-tools"></i>
-          Your Services
-        </h2>
-      </div>
-
-      <div className="provider-grid">
-        {services.map((service) => (
-          <div key={service.id} className="provider-card">
-            <div className="provider-header" style={{ marginBottom: '1.125rem' }}>
-              <div style={{ 
-                width: '56px', 
-                height: '56px', 
-                borderRadius: '0.75rem',
-                background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.1) 0%, rgba(59, 130, 246, 0.05) 100%)',
-                border: '1px solid rgba(37, 99, 235, 0.15)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '1.75rem',
-                color: '#2563eb'
-              }}>
-                <i className={service.icon}></i>
-              </div>
-              <div style={{ flex: 1 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                  <h4 className="provider-name" style={{ margin: 0 }}>{service.name}</h4>
-                  <span className={`status-badge ${service.active ? 'status-active' : 'status-inactive'}`}>
-                    {service.active ? 'Active' : 'Inactive'}
+          <div className="pv-services">
+            {services.map((service) => (
+              <article key={service.id} className={`pv-service ${service.isAvailable ? '' : 'pv-service-off'}`}>
+                <div className="pv-service-head">
+                  <div className="pv-service-icon"><i className={`bi ${service.categoryIcon || 'bi-tools'}`}></i></div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div className="pv-service-name">{service.name}</div>
+                    <div className="pv-service-cat">{service.category} · {service.estimatedDuration}</div>
+                  </div>
+                  <span className="pv-badge" style={service.isAvailable ? { color: '#166534', background: '#dcfce7' } : { color: '#475569', background: '#f1f5f9' }}>
+                    {service.isAvailable ? 'Bookable' : 'Hidden'}
                   </span>
                 </div>
-                <div className="provider-rating">
-                  <i className="bi bi-star-fill" style={{ color: '#fbbf24', fontSize: '0.875rem' }}></i>
-                  <span className="provider-rating-value">{service.rating}</span>
-                  <span className="provider-rating-count">({service.bookings} bookings)</span>
+                <div>
+                  <div className="pv-service-price">{peso(service.price)}</div>
+                  <div className="pv-service-range">
+                    Allowed {peso(service.minPrice)} – {peso(service.maxPrice)}
+                    {(service.price < service.minPrice || service.price > service.maxPrice) && (
+                      <span style={{ color: '#b45309' }}> · outside the range: update it when you next edit</span>
+                    )}
+                  </div>
                 </div>
-              </div>
-            </div>
-
-            <div style={{ marginBottom: '1.125rem' }}>
-              <div style={{ 
-                padding: '1rem', 
-                background: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)',
-                borderRadius: '0.625rem',
-                border: '1px solid #f1f5f9',
-                textAlign: 'center'
-              }}>
-                <div style={{ fontSize: '0.75rem', fontWeight: '700', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.375rem' }}>
-                  Hourly Rate
+                {service.experience && <div className="pv-hint" style={{ marginTop: 0 }}>{service.experience}</div>}
+                <div className="pv-service-stats">
+                  <span><i className="bi bi-check2-all me-1"></i>{service.completedJobs} completed</span>
+                  <span><i className="bi bi-calendar-check me-1"></i>{service.openBookings} open</span>
                 </div>
-                <div style={{ fontSize: '2rem', fontWeight: '800', color: '#0f172a', lineHeight: '1', letterSpacing: '-0.04em' }}>
-                  ₱{service.rate}
+                {!service.isActive && <div className="pv-hint" style={{ color: '#b45309' }}>LingkodHub has paused this service, so residents can&apos;t book it.</div>}
+                <div className="pv-service-actions">
+                  <button type="button" className="pv-button pv-outline" onClick={() => { setDialog({ editing: service }); setNotice(''); }}>
+                    <i className="bi bi-pencil"></i> Edit price
+                  </button>
+                  <label className="pv-toggle">
+                    <input type="checkbox" checked={service.isAvailable} onChange={() => toggle(service)} disabled={busyId === service.id} />
+                    Residents can book this
+                  </label>
                 </div>
-                <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>
-                  per hour
-                </div>
-              </div>
-            </div>
-
-            <div className="provider-meta" style={{ borderTop: '1px solid #f1f5f9', paddingTop: '1rem', marginTop: '1rem' }}>
-              <div className="action-btn-group">
-                <button className="action-btn" title="Edit Service">
-                  <i className="bi bi-pencil"></i>
-                </button>
-                <button className="action-btn" title="View Analytics">
-                  <i className="bi bi-graph-up"></i>
-                </button>
-                <button className="action-btn action-btn-danger" title="Delete Service">
-                  <i className="bi bi-trash"></i>
-                </button>
-              </div>
-            </div>
+              </article>
+            ))}
           </div>
-        ))}
+        </>
+      )}
 
-        {/* Add Service Card */}
-        <div className="provider-card" style={{ 
-          background: 'linear-gradient(135deg, #f8fafc 0%, #ffffff 100%)',
-          border: '2px dashed #cbd5e1',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          minHeight: '320px',
-          cursor: 'pointer',
-          transition: 'all 0.2s ease'
-        }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.borderColor = '#2563eb';
-          e.currentTarget.style.background = 'linear-gradient(135deg, rgba(37, 99, 235, 0.02) 0%, #ffffff 100%)';
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.borderColor = '#cbd5e1';
-          e.currentTarget.style.background = 'linear-gradient(135deg, #f8fafc 0%, #ffffff 100%)';
-        }}
-        >
-          <div style={{
-            width: '64px',
-            height: '64px',
-            borderRadius: '50%',
-            background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.1) 0%, rgba(59, 130, 246, 0.05) 100%)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginBottom: '1rem'
-          }}>
-            <i className="bi bi-plus-lg" style={{ fontSize: '1.75rem', color: '#2563eb' }}></i>
-          </div>
-          <h4 style={{ fontSize: '1rem', fontWeight: '700', color: '#0f172a', marginBottom: '0.375rem' }}>
-            Add New Service
-          </h4>
-          <p style={{ fontSize: '0.8125rem', color: '#64748b', margin: 0, textAlign: 'center' }}>
-            Expand your offerings
-          </p>
-        </div>
-      </div>
-
-      {/* Available Service Categories */}
-      <div className="section-header" style={{ marginTop: '2.5rem' }}>
-        <h2 className="section-title">
-          <i className="bi bi-grid-3x3-gap"></i>
-          Available Service Categories
-        </h2>
-      </div>
-
-      <div className="settings-card">
-        <div className="settings-card-body">
-          <div className="service-tags" style={{ gap: '0.75rem' }}>
-            {serviceCategories.map((cat) => {
-              const isOffered = services.some(s => s.name === cat.name);
-              return (
-                <div
-                  key={cat.id}
-                  style={{
-                    padding: '0.75rem 1.125rem',
-                    background: isOffered 
-                      ? 'linear-gradient(135deg, rgba(37, 99, 235, 0.1) 0%, rgba(59, 130, 246, 0.05) 100%)'
-                      : 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)',
-                    border: isOffered ? '1px solid #2563eb' : '1px solid #e2e8f0',
-                    borderRadius: '0.5rem',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.625rem',
-                    cursor: isOffered ? 'default' : 'pointer',
-                    transition: 'all 0.15s ease',
-                    opacity: isOffered ? 1 : 0.8
-                  }}
-                  onMouseEnter={(e) => {
-                    if (!isOffered) {
-                      e.currentTarget.style.borderColor = '#2563eb';
-                      e.currentTarget.style.transform = 'translateY(-1px)';
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!isOffered) {
-                      e.currentTarget.style.borderColor = '#e2e8f0';
-                      e.currentTarget.style.transform = 'translateY(0)';
-                    }
-                  }}
-                >
-                  <i className={`${cat.icon}`} style={{ fontSize: '1.125rem', color: isOffered ? '#2563eb' : '#64748b' }}></i>
-                  <span style={{ fontSize: '0.875rem', fontWeight: '600', color: isOffered ? '#2563eb' : '#0f172a' }}>
-                    {cat.name}
-                  </span>
-                  {isOffered && (
-                    <i className="bi bi-check-circle-fill" style={{ fontSize: '0.875rem', color: '#2563eb', marginLeft: 'auto' }}></i>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+      {dialog && (
+        <ServiceDialog
+          catalog={data.catalog}
+          editing={dialog.editing}
+          onClose={() => setDialog(null)}
+          onSaved={(next, message) => { setData(next); setNotice(message); setDialog(null); }}
+        />
+      )}
     </ProviderLayout>
   );
 };

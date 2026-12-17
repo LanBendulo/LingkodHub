@@ -13,7 +13,9 @@ use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\Provider\BookingController as ProviderBookingController;
 use App\Http\Controllers\Api\Provider\EarningsController;
+use App\Http\Controllers\Api\Provider\InsightsController as ProviderInsightsController;
 use App\Http\Controllers\Api\Provider\ScheduleController as ProviderScheduleController;
+use App\Http\Controllers\Api\Provider\ServicesController as ProviderServicesController;
 use App\Http\Controllers\Api\Provider\ReviewController as ReceivedReviewController;
 use App\Http\Controllers\Api\ProviderDirectoryController;
 use App\Http\Controllers\Api\ProviderProfileController;
@@ -75,6 +77,14 @@ Route::middleware('auth:sanctum')->group(function () {
     // Providers only
     Route::middleware('role:provider')->prefix('provider')->group(function () {
         Route::get('/profile', [ProviderProfileController::class, 'show']);
+        Route::put('/profile', [ProviderProfileController::class, 'update']);
+        Route::post('/profile/logo', [ProviderProfileController::class, 'uploadLogo'])->middleware('throttle:10,1');
+        Route::delete('/profile/logo', [ProviderProfileController::class, 'deleteLogo']);
+        Route::get('/dashboard', [ProviderInsightsController::class, 'dashboard']);
+        Route::get('/analytics', [ProviderInsightsController::class, 'analytics']);
+        Route::get('/services', [ProviderServicesController::class, 'index']);
+        Route::post('/services', [ProviderServicesController::class, 'store']);
+        Route::patch('/services/{providerService}', [ProviderServicesController::class, 'update']);
 
         Route::get('/bookings', [ProviderBookingController::class, 'index']);
         Route::get('/bookings/{booking}', [ProviderBookingController::class, 'show']);

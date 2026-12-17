@@ -1,23 +1,125 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import ProviderLayout from '../../layouts/ProviderLayout';
-import { useAuth } from '../../context/AuthContext';
-import '../provider/ProviderPages.css';
+import api, { getErrorMessage } from '../../api/client';
+import { formatDateTime } from '../../utils/bookings';
+import { formatRating, initials, peso } from '../../utils/providers';
+import './ProviderPages.css';
+import './ProviderTools.css';
 
+const VERIFICATION = {
+  approved: { label: 'Verified by LingkodHub', color: '#166534', bg: '#dcfce7', icon: 'bi-patch-check-fill' },
+  pending: { label: 'Waiting for review', color: '#92400e', bg: '#fef3c7', icon: 'bi-hourglass-split' },
+  rejected: { label: 'Not approved', color: '#991b1b', bg: '#fee2e2', icon: 'bi-x-circle-fill' },
+};
+
+const toForm = (p) => ({
+  business_phone: p.businessPhone ?? '',
+  experience_years: String(p.experienceYears ?? 0),
+  address: p.address ?? '',
+  barangay: p.barangay ?? '',
+  postal_code: p.postalCode ?? '',
+  bio: p.bio ?? '',
+  introduction: p.introduction ?? '',
+});
+
+/** The provider's business profile. Everything but the business name can be changed here. */
 const ProviderProfilePage = () => {
-  const { user } = useAuth();
-  const [editing, setEditing] = useState(false);
-  const [activeSection, setActiveSection] = useState('profile');
+  const [profile, setProfile] = useState(null);
+  const [barangays, setBarangays] = useState([]);
+  const [loadError, setLoadError] = useState('');
+  const [form, setForm] = useState(null); // set while editing
+  const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const logoInput = useRef(null);
 
-  const profileSections = [
-    { id: 'profile', label: 'Profile Overview', icon: 'bi-person' },
-    { id: 'business', label: 'Business Information', icon: 'bi-briefcase' },
-    { id: 'verification', label: 'Verification', icon: 'bi-patch-check' },
-    { id: 'preferences', label: 'Preferences', icon: 'bi-sliders' },
-  ];
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([api.get('/provider/profile'), api.get('/barangays')])
+      .then(([p, b]) => {
+        if (cancelled) return;
+        setProfile(p.data.data);
+        setBarangays(b.data.data);
+      })
+      .catch((err) => { if (!cancelled) setLoadError(getErrorMessage(err, 'Could not load your profile.')); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const startEditing = () => { setForm(toForm(profile)); setErrors({}); setNotice(''); setError(''); };
+  const change = (e) => {
+    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    setErrors((prev) => ({ ...prev, [e.target.name]: undefined }));
+  };
+
+  const save = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setError('');
+    try {
+      const { data } = await api.put('/provider/profile', { ...form, experience_years: Number(form.experience_years) });
+      setProfile(data.data);
+      setForm(null);
+      setNotice(data.message);
+    } catch (err) {
+      const fieldErrors = err.response?.status === 422 ? err.response.data.errors : null;
+      if (fieldErrors) setErrors(Object.fromEntries(Object.entries(fieldErrors).map(([k, v]) => [k, v[0]])));
+      else setError(getErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const uploadLogo = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setError('The logo must be 5 MB or smaller.');
+      return;
+    }
+    const body = new FormData();
+    body.append('logo', file);
+    setSaving(true);
+    setError('');
+    try {
+      const { data } = await api.post('/provider/profile/logo', body);
+      setProfile(data.data);
+      setNotice(data.message);
+    } catch (err) {
+      setError(err.response?.data?.errors?.logo?.[0] ?? getErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const removeLogo = async () => {
+    if (!window.confirm('Remove your logo?')) return;
+    setSaving(true);
+    try {
+      const { data } = await api.delete('/provider/profile/logo');
+      setProfile(data.data);
+      setNotice(data.message);
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const field = (name, label, input, hint) => (
+    <div className="pv-field">
+      <label htmlFor={`pv-${name}`}>{label}</label>
+      {input}
+      {errors[name] ? <div className="pv-error">{errors[name]}</div> : hint && <div className="pv-hint">{hint}</div>}
+    </div>
+  );
+
+  const status = VERIFICATION[profile?.verificationStatus] ?? VERIFICATION.pending;
 
   return (
     <ProviderLayout>
-      {/* Page Header */}
       <div className="page-header">
         <div>
           <div className="breadcrumb-nav">
@@ -26,401 +128,134 @@ const ProviderProfilePage = () => {
             <i className="bi bi-chevron-right"></i>
             <span>Profile</span>
           </div>
-          <h1 className="page-title">Provider Profile</h1>
-          <p className="page-subtitle">Manage your account and business information</p>
+          <h1 className="page-title">Business Profile</h1>
+          <p className="page-subtitle">What residents see about you when they choose a provider</p>
         </div>
+        {profile && (
+          <div className="header-actions-right">
+            <Link to={`/resident/provider/${profile.id}`} className="pv-button pv-outline" target="_blank" rel="noreferrer">
+              <i className="bi bi-box-arrow-up-right"></i> Public page
+            </Link>
+          </div>
+        )}
       </div>
 
-      <div className="row g-4">
-        {/* Profile Navigation */}
-        <div className="col-lg-3">
-          <div className="settings-card">
-            <div className="settings-card-header">
-              <h3 className="settings-card-title">Settings</h3>
-            </div>
-            <div style={{ padding: '0.75rem' }}>
-              {profileSections.map((section) => (
-                <button
-                  key={section.id}
-                  onClick={() => setActiveSection(section.id)}
-                  className={`settings-nav-item ${activeSection === section.id ? 'active' : ''}`}
-                  style={{
-                    width: '100%',
-                    padding: '0.75rem 1rem',
-                    border: 'none',
-                    background: activeSection === section.id ? 'rgba(37, 99, 235, 0.08)' : 'transparent',
-                    borderRadius: '0.5rem',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.75rem',
-                    fontSize: '0.875rem',
-                    fontWeight: activeSection === section.id ? '700' : '500',
-                    color: activeSection === section.id ? '#2563eb' : '#64748b',
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease',
-                    marginBottom: '0.375rem',
-                    textAlign: 'left'
-                  }}
-                >
-                  <i className={section.icon} style={{ fontSize: '1.125rem' }}></i>
-                  {section.label}
+      {loadError && <div className="pv-alert pv-alert-danger">{loadError}</div>}
+      {error && <div className="pv-alert pv-alert-danger">{error}</div>}
+      {notice && <div className="pv-alert pv-alert-success"><i className="bi bi-check-circle me-1"></i>{notice}</div>}
+      {!profile && !loadError && <div className="pv-loading">Loading…</div>}
+
+      {profile && (
+        <>
+          <section className="pv-card">
+            <div className="pv-profile-head">
+              {profile.logo
+                ? <img src={profile.logo} alt={`${profile.businessName} logo`} className="pv-logo" />
+                : <div className="pv-logo" aria-hidden="true">{initials(profile.businessName)}</div>}
+              <div style={{ flex: 1, minWidth: 220 }}>
+                <h2 style={{ fontSize: '1.375rem', fontWeight: 700, margin: 0, color: '#0f172a' }}>{profile.businessName}</h2>
+                <div className="pv-hint" style={{ marginTop: '0.125rem' }}>
+                  <i className="bi bi-lock me-1"></i>The business name was approved by LingkodHub. To change it, message LingkodHub support.
+                </div>
+                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
+                  <span className="pv-badge" style={{ color: status.color, background: status.bg }}><i className={`bi ${status.icon} me-1`}></i>{status.label}</span>
+                  <span className="pv-badge" style={{ color: '#1e293b', background: '#f1f5f9' }}>★ {formatRating(profile.averageRating)} · {profile.totalReviews} reviews</span>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <input ref={logoInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={uploadLogo} aria-label="Logo file" />
+                <button type="button" className="pv-button pv-outline" onClick={() => logoInput.current?.click()} disabled={saving}>
+                  <i className="bi bi-image"></i> {profile.logo ? 'Change logo' : 'Add logo'}
                 </button>
-              ))}
+                {profile.logo && <button type="button" className="pv-button pv-danger" onClick={removeLogo} disabled={saving}>Remove</button>}
+              </div>
             </div>
+            {profile.application?.remarks && profile.verificationStatus !== 'approved' && (
+              <div className="pv-alert pv-alert-info" style={{ marginTop: '1rem', marginBottom: 0 }}>Admin remarks: {profile.application.remarks}</div>
+            )}
+          </section>
+
+          <section className="pv-card">
+            <div className="pv-card-head">
+              <h2><i className="bi bi-briefcase"></i> Business details</h2>
+              {!form && <button type="button" className="pv-button pv-primary" onClick={startEditing}><i className="bi bi-pencil"></i> Edit</button>}
+            </div>
+
+            {!form ? (
+              <dl className="pv-dl">
+                <dt>Business phone</dt><dd>{profile.businessPhone || '—'}</dd>
+                <dt>Experience</dt><dd>{profile.experienceYears} year{profile.experienceYears === 1 ? '' : 's'}</dd>
+                <dt>Address</dt><dd>{[profile.address, profile.barangay, 'Davao City', profile.postalCode].filter(Boolean).join(', ')}</dd>
+                <dt>Introduction</dt><dd>{profile.introduction || '—'}</dd>
+                <dt>About the business</dt><dd style={{ whiteSpace: 'pre-line' }}>{profile.bio || '—'}</dd>
+              </dl>
+            ) : (
+              <form className="pv-form" onSubmit={save} noValidate>
+                <div className="pv-form-row">
+                  {field('business_phone', 'Business phone', <input id="pv-business_phone" name="business_phone" className="pv-input" value={form.business_phone} onChange={change} disabled={saving} placeholder="09171234567" />, 'Shown to residents after you accept their booking.')}
+                  {field('experience_years', 'Years of experience', <input id="pv-experience_years" name="experience_years" type="number" min="0" max="80" className="pv-input" value={form.experience_years} onChange={change} disabled={saving} />)}
+                </div>
+                {field('address', 'House no. and street', <input id="pv-address" name="address" className="pv-input" maxLength={255} value={form.address} onChange={change} disabled={saving} />)}
+                <div className="pv-form-row">
+                  {field('barangay', 'Barangay', (
+                    <select id="pv-barangay" name="barangay" className="pv-input" value={form.barangay} onChange={change} disabled={saving}>
+                      <option value="">Choose a barangay</option>
+                      {barangays.map((b) => <option key={b.id} value={b.name}>{b.name}</option>)}
+                    </select>
+                  ), 'Where your business is. The barangays you serve are set on Working Hours & Areas.')}
+                  {field('postal_code', 'Postal code', <input id="pv-postal_code" name="postal_code" className="pv-input" inputMode="numeric" maxLength={4} value={form.postal_code} onChange={change} disabled={saving} />)}
+                </div>
+                {field('introduction', 'Short introduction', <textarea id="pv-introduction" name="introduction" className="pv-input" rows={2} maxLength={1000} value={form.introduction} onChange={change} disabled={saving} />, 'One or two sentences at the top of your public page.')}
+                {field('bio', 'About the business', <textarea id="pv-bio" name="bio" className="pv-input" rows={5} maxLength={2000} value={form.bio} onChange={change} disabled={saving} />)}
+                <div className="pv-actions">
+                  <button type="button" className="pv-button pv-outline" onClick={() => setForm(null)} disabled={saving}>Cancel</button>
+                  <button type="submit" className="pv-button pv-primary" disabled={saving}>{saving ? 'Saving…' : 'Save profile'}</button>
+                </div>
+              </form>
+            )}
+          </section>
+
+          <div className="pv-grid-2">
+            <section className="pv-card">
+              <div className="pv-card-head">
+                <h2><i className="bi bi-tools"></i> Services</h2>
+                <Link to="/provider/services" className="pv-link">Manage <i className="bi bi-arrow-right"></i></Link>
+              </div>
+              <ul className="pv-jobs">
+                {profile.services.map((s) => (
+                  <li key={s.id} className="pv-job" style={{ padding: '0.5rem 0.75rem' }}>
+                    <div className="pv-job-main"><div className="pv-job-title" style={{ fontSize: '0.875rem' }}>{s.name}</div></div>
+                    <strong>{peso(s.price)}</strong>
+                    {!s.isAvailable && <span className="pv-badge" style={{ color: '#475569', background: '#f1f5f9' }}>Hidden</span>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section className="pv-card">
+              <div className="pv-card-head">
+                <h2><i className="bi bi-geo-alt"></i> Service areas</h2>
+                <Link to="/provider/schedule" className="pv-link">Manage <i className="bi bi-arrow-right"></i></Link>
+              </div>
+              <div className="pv-chips">
+                {profile.serviceAreas.length
+                  ? profile.serviceAreas.map((a) => <span key={a} className="pv-chip">{a}</span>)
+                  : <span className="pv-hint">Only your own barangay ({profile.barangay}).</span>}
+              </div>
+            </section>
           </div>
 
-          {/* Profile Card */}
-          <div className="settings-card" style={{ marginTop: '1rem' }}>
-            <div className="settings-card-body" style={{ textAlign: 'center' }}>
-              <img 
-                src={user?.avatar} 
-                alt={user?.name} 
-                style={{ 
-                  width: '96px', 
-                  height: '96px', 
-                  borderRadius: '0.75rem', 
-                  border: '3px solid #e2e8f0',
-                  marginBottom: '1rem'
-                }} 
-              />
-              <h4 style={{ fontSize: '1.0625rem', fontWeight: '700', color: '#0f172a', marginBottom: '0.375rem' }}>
-                {user?.name}
-              </h4>
-              <p style={{ fontSize: '0.8125rem', color: '#64748b', marginBottom: '1rem' }}>
-                {user?.email}
-              </p>
-              <div className="status-badge status-active" style={{ marginBottom: '0.75rem' }}>
-                <i className="bi bi-patch-check-fill me-1"></i>
-                Verified Provider
-              </div>
-              <button 
-                className="action-btn" 
-                style={{ width: '100%', padding: '0.625rem', height: 'auto', fontWeight: '600' }}
-              >
-                <i className="bi bi-camera me-2"></i>
-                Change Photo
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Profile Content */}
-        <div className="col-lg-9">
-          {/* Profile Overview */}
-          {activeSection === 'profile' && (
-            <div>
-              <div className="settings-card" style={{ marginBottom: '1.5rem' }}>
-                <div className="settings-card-header">
-                  <h3 className="settings-card-title">Profile Overview</h3>
-                </div>
-                <div className="settings-card-body">
-                  <div className="row g-4">
-                    <div className="col-md-6">
-                      <div className="form-group-enhanced">
-                        <label className="form-label-enhanced">Full Name</label>
-                        <input
-                          type="text"
-                          className="form-input-enhanced"
-                          defaultValue={user?.name}
-                          disabled={!editing}
-                        />
-                      </div>
-                    </div>
-                    <div className="col-md-6">
-                      <div className="form-group-enhanced">
-                        <label className="form-label-enhanced">Email Address</label>
-                        <input
-                          type="email"
-                          className="form-input-enhanced"
-                          defaultValue={user?.email}
-                          disabled={!editing}
-                        />
-                      </div>
-                    </div>
-                    <div className="col-md-6">
-                      <div className="form-group-enhanced">
-                        <label className="form-label-enhanced">Phone Number</label>
-                        <input
-                          type="tel"
-                          className="form-input-enhanced"
-                          defaultValue="+63 912 345 6789"
-                          disabled={!editing}
-                        />
-                      </div>
-                    </div>
-                    <div className="col-md-6">
-                      <div className="form-group-enhanced">
-                        <label className="form-label-enhanced">Location</label>
-                        <input
-                          type="text"
-                          className="form-input-enhanced"
-                          defaultValue="Davao City"
-                          disabled={!editing}
-                        />
-                      </div>
-                    </div>
-                    <div className="col-12">
-                      <div className="form-group-enhanced">
-                        <label className="form-label-enhanced">About / Bio</label>
-                        <textarea
-                          className="form-input-enhanced"
-                          rows="4"
-                          disabled={!editing}
-                          defaultValue="Professional service provider with 10+ years of experience in home services. Specializing in plumbing, electrical work, and general maintenance."
-                        />
-                      </div>
-                    </div>
-                  </div>
-                  <div style={{ marginTop: '1.5rem', display: 'flex', gap: '0.75rem' }}>
-                    {!editing ? (
-                      <button
-                        className="action-btn action-btn-primary"
-                        onClick={() => setEditing(true)}
-                        style={{ width: 'auto', padding: '0.625rem 1.5rem', height: 'auto' }}
-                      >
-                        <i className="bi bi-pencil me-2"></i>
-                        Edit Profile
-                      </button>
-                    ) : (
-                      <>
-                        <button
-                          className="action-btn action-btn-primary"
-                          onClick={() => setEditing(false)}
-                          style={{ width: 'auto', padding: '0.625rem 1.5rem', height: 'auto' }}
-                        >
-                          <i className="bi bi-check-circle me-2"></i>
-                          Save Changes
-                        </button>
-                        <button
-                          className="action-btn"
-                          onClick={() => setEditing(false)}
-                          style={{ width: 'auto', padding: '0.625rem 1.5rem', height: 'auto' }}
-                        >
-                          Cancel
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Statistics */}
-              <div className="stats-grid-small">
-                <div className="stat-card-small">
-                  <div className="stat-label-small">Member Since</div>
-                  <div className="stat-value-small" style={{ fontSize: '1.125rem' }}>Jan 2024</div>
-                </div>
-                <div className="stat-card-small">
-                  <div className="stat-label-small">Response Rate</div>
-                  <div className="stat-value-small" style={{ fontSize: '1.125rem' }}>98%</div>
-                </div>
-                <div className="stat-card-small">
-                  <div className="stat-label-small">Completed Jobs</div>
-                  <div className="stat-value-small" style={{ fontSize: '1.125rem' }}>458</div>
-                </div>
-                <div className="stat-card-small">
-                  <div className="stat-label-small">Rating</div>
-                  <div className="stat-value-small" style={{ fontSize: '1.125rem' }}>4.8 ⭐</div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Business Information */}
-          {activeSection === 'business' && (
-            <div className="settings-card">
-              <div className="settings-card-header">
-                <h3 className="settings-card-title">Business Information</h3>
-              </div>
-              <div className="settings-card-body">
-                <div className="row g-4">
-                  <div className="col-md-6">
-                    <div className="form-group-enhanced">
-                      <label className="form-label-enhanced">Business Name</label>
-                      <input
-                        type="text"
-                        className="form-input-enhanced"
-                        defaultValue="Juan's Professional Services"
-                      />
-                    </div>
-                  </div>
-                  <div className="col-md-6">
-                    <div className="form-group-enhanced">
-                      <label className="form-label-enhanced">Business Type</label>
-                      <select className="form-input-enhanced">
-                        <option>Sole Proprietor</option>
-                        <option>Partnership</option>
-                        <option>Corporation</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div className="col-md-6">
-                    <div className="form-group-enhanced">
-                      <label className="form-label-enhanced">Years of Experience</label>
-                      <input
-                        type="number"
-                        className="form-input-enhanced"
-                        defaultValue="10"
-                      />
-                    </div>
-                  </div>
-                  <div className="col-md-6">
-                    <div className="form-group-enhanced">
-                      <label className="form-label-enhanced">Service Area</label>
-                      <input
-                        type="text"
-                        className="form-input-enhanced"
-                        defaultValue="Davao City & Surrounding Areas"
-                      />
-                    </div>
-                  </div>
-                  <div className="col-12">
-                    <div className="form-group-enhanced">
-                      <label className="form-label-enhanced">Business Description</label>
-                      <textarea
-                        className="form-input-enhanced"
-                        rows="4"
-                        defaultValue="We provide reliable and professional home services including plumbing, electrical work, AC repair, and general maintenance. Licensed and insured."
-                      />
-                    </div>
-                  </div>
-                </div>
-                <button
-                  className="action-btn action-btn-primary"
-                  style={{ width: 'auto', padding: '0.625rem 1.5rem', height: 'auto', marginTop: '1.5rem' }}
-                >
-                  <i className="bi bi-check-circle me-2"></i>
-                  Save Changes
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Verification */}
-          {activeSection === 'verification' && (
-            <div>
-              <div className="settings-card" style={{ marginBottom: '1.5rem' }}>
-                <div className="settings-card-header">
-                  <h3 className="settings-card-title">Account Verification</h3>
-                </div>
-                <div className="settings-card-body">
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1.125rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1.125rem', background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.08) 0%, rgba(59, 130, 246, 0.04) 100%)', borderRadius: '0.625rem', border: '1px solid rgba(37, 99, 235, 0.2)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                        <i className="bi bi-patch-check-fill" style={{ fontSize: '2rem', color: '#2563eb' }}></i>
-                        <div>
-                          <div style={{ fontWeight: '700', color: '#0f172a', marginBottom: '0.25rem' }}>Identity Verified</div>
-                          <div style={{ fontSize: '0.8125rem', color: '#64748b' }}>Government ID verified</div>
-                        </div>
-                      </div>
-                      <span className="status-badge status-active">Verified</span>
-                    </div>
-
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1.125rem', background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.08) 0%, rgba(59, 130, 246, 0.04) 100%)', borderRadius: '0.625rem', border: '1px solid rgba(37, 99, 235, 0.2)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                        <i className="bi bi-envelope-check-fill" style={{ fontSize: '2rem', color: '#2563eb' }}></i>
-                        <div>
-                          <div style={{ fontWeight: '700', color: '#0f172a', marginBottom: '0.25rem' }}>Email Verified</div>
-                          <div style={{ fontSize: '0.8125rem', color: '#64748b' }}>{user?.email}</div>
-                        </div>
-                      </div>
-                      <span className="status-badge status-active">Verified</span>
-                    </div>
-
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1.125rem', background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.08) 0%, rgba(59, 130, 246, 0.04) 100%)', borderRadius: '0.625rem', border: '1px solid rgba(37, 99, 235, 0.2)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                        <i className="bi bi-phone-fill" style={{ fontSize: '2rem', color: '#2563eb' }}></i>
-                        <div>
-                          <div style={{ fontWeight: '700', color: '#0f172a', marginBottom: '0.25rem' }}>Phone Verified</div>
-                          <div style={{ fontSize: '0.8125rem', color: '#64748b' }}>+63 912 345 6789</div>
-                        </div>
-                      </div>
-                      <span className="status-badge status-active">Verified</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="settings-card">
-                <div className="settings-card-header">
-                  <h3 className="settings-card-title">Documents</h3>
-                </div>
-                <div className="settings-card-body">
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1rem', background: '#f8fafc', borderRadius: '0.5rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                        <i className="bi bi-file-earmark-text" style={{ fontSize: '1.5rem', color: '#64748b' }}></i>
-                        <div>
-                          <div style={{ fontWeight: '600', color: '#0f172a', fontSize: '0.875rem' }}>Business Permit</div>
-                          <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Uploaded Jan 15, 2024</div>
-                        </div>
-                      </div>
-                      <span className="status-badge status-active">Approved</span>
-                    </div>
-
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1rem', background: '#f8fafc', borderRadius: '0.5rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                        <i className="bi bi-file-earmark-text" style={{ fontSize: '1.5rem', color: '#64748b' }}></i>
-                        <div>
-                          <div style={{ fontWeight: '600', color: '#0f172a', fontSize: '0.875rem' }}>Insurance Certificate</div>
-                          <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Uploaded Jan 15, 2024</div>
-                        </div>
-                      </div>
-                      <span className="status-badge status-active">Approved</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Preferences */}
-          {activeSection === 'preferences' && (
-            <div className="settings-card">
-              <div className="settings-card-header">
-                <h3 className="settings-card-title">Notification Preferences</h3>
-              </div>
-              <div className="settings-card-body">
-                <div className="form-switch-enhanced">
-                  <div>
-                    <div className="form-switch-label">Booking Notifications</div>
-                    <small style={{ color: '#64748b', fontSize: '0.8125rem' }}>Get notified when you receive new booking requests</small>
-                  </div>
-                  <input type="checkbox" className="form-check-input" defaultChecked />
-                </div>
-                <div className="form-switch-enhanced">
-                  <div>
-                    <div className="form-switch-label">Email Notifications</div>
-                    <small style={{ color: '#64748b', fontSize: '0.8125rem' }}>Receive email updates about your bookings and account</small>
-                  </div>
-                  <input type="checkbox" className="form-check-input" defaultChecked />
-                </div>
-                <div className="form-switch-enhanced">
-                  <div>
-                    <div className="form-switch-label">SMS Notifications</div>
-                    <small style={{ color: '#64748b', fontSize: '0.8125rem' }}>Get SMS alerts for urgent booking updates</small>
-                  </div>
-                  <input type="checkbox" className="form-check-input" />
-                </div>
-                <div className="form-switch-enhanced">
-                  <div>
-                    <div className="form-switch-label">Marketing Updates</div>
-                    <small style={{ color: '#64748b', fontSize: '0.8125rem' }}>Receive tips, promotions, and platform updates</small>
-                  </div>
-                  <input type="checkbox" className="form-check-input" defaultChecked />
-                </div>
-                <button
-                  className="action-btn action-btn-primary"
-                  style={{ width: 'auto', padding: '0.625rem 1.5rem', height: 'auto', marginTop: '1.5rem' }}
-                >
-                  <i className="bi bi-check-circle me-2"></i>
-                  Save Preferences
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
+          <section className="pv-card">
+            <div className="pv-card-head"><h2><i className="bi bi-person"></i> Account owner</h2></div>
+            <dl className="pv-dl">
+              <dt>Name</dt><dd>{profile.owner?.name}</dd>
+              <dt>Email</dt><dd>{profile.owner?.email}</dd>
+              <dt>Phone</dt><dd>{profile.owner?.phone || '—'}</dd>
+              <dt>Member since</dt><dd>{profile.memberSince ? formatDateTime(profile.memberSince) : '—'}</dd>
+            </dl>
+          </section>
+        </>
+      )}
     </ProviderLayout>
   );
 };

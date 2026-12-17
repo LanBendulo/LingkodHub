@@ -11,7 +11,8 @@ use Illuminate\Validation\Rule;
 
 /**
  * Shared booking list for residents, providers and admins.
- * Filters: ?status=pending (or several: status=cancelled,declined), ?q=text, ?sort=newest|oldest|date|price-high|price-low.
+ * Filters: ?status=pending (or several: status=cancelled,declined), ?q=text, ?from=/?to=YYYY-MM-DD (booking date),
+ * ?sort=newest|oldest|date|price-high|price-low.
  * meta.counts has the number of bookings per status and meta.completedValue the value of completed ones (both ignoring filters).
  */
 trait ListsBookings
@@ -29,6 +30,8 @@ trait ListsBookings
             'q' => ['nullable', 'string', 'max:100'],
             'sort' => ['nullable', Rule::in(['newest', 'oldest', 'date', 'price-high', 'price-low'])],
             'per_page' => ['nullable', 'integer', 'between:1,50'],
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d'],
         ]);
 
         $statuses = array_values(array_intersect(
@@ -40,7 +43,9 @@ trait ListsBookings
 
         $query = (clone $scope)->with(self::LIST_RELATIONS)
             ->when($statuses, fn (Builder $q) => $q->whereIn('status', $statuses))
-            ->when($filters['q'] ?? null, fn (Builder $q, string $term) => $this->searchBookings($q, mb_strtolower(trim($term))));
+            ->when($filters['q'] ?? null, fn (Builder $q, string $term) => $this->searchBookings($q, mb_strtolower(trim($term))))
+            ->when($filters['from'] ?? null, fn (Builder $q, string $from) => $q->whereDate('booking_date', '>=', $from))
+            ->when($filters['to'] ?? null, fn (Builder $q, string $to) => $q->whereDate('booking_date', '<=', $to));
 
         match ($filters['sort'] ?? 'newest') {
             'oldest' => $query->orderBy('created_at'),
