@@ -12,6 +12,7 @@ use App\Models\ProviderProfile;
 use App\Models\ProviderService;
 use App\Models\ResidentProfile;
 use App\Models\Setting;
+use App\Notifications\BookingNotification;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -112,6 +113,8 @@ class BookingController extends Controller
             throw $e;
         }
 
+        BookingNotification::send($booking, BookingNotification::REQUESTED);
+
         return $this->bookingDetail($booking)
             ->additional(['message' => 'Booking request sent. The provider will confirm it soon.'])
             ->response()
@@ -134,7 +137,9 @@ class BookingController extends Controller
             $booking->payment()->where('status', 'pending')->update(['status' => 'failed']);
         });
 
-        return $this->bookingDetail($booking->refresh())->additional(['message' => 'Booking cancelled.']);
+        BookingNotification::send($booking->refresh(), BookingNotification::CANCELLED_BY_RESIDENT, $data['reason'] ?? null);
+
+        return $this->bookingDetail($booking)->additional(['message' => 'Booking cancelled.']);
     }
 
     private function resident(Request $request): ResidentProfile

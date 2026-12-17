@@ -7,6 +7,7 @@ use App\Http\Resources\AdminProviderResource;
 use App\Models\ActivityLog;
 use App\Models\ProviderApplication;
 use App\Models\ProviderProfile;
+use App\Notifications\ProviderApplicationNotification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -125,6 +126,12 @@ class ProviderReviewController extends Controller
                 'message' => "This application is no longer pending (it is {$status}).",
             ], 409);
         }
+
+        $provider->user?->notify(new ProviderApplicationNotification(
+            $provider,
+            $approved ? ProviderApplicationNotification::APPROVED : ProviderApplicationNotification::REJECTED,
+            $remarks,
+        ));
 
         return (new AdminProviderResource($provider->fresh(self::SUMMARY_RELATIONS)))
             ->additional(['message' => $approved ? 'Provider approved.' : 'Provider rejected.'])

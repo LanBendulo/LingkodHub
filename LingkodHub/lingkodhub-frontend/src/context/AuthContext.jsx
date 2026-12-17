@@ -59,14 +59,19 @@ export const AuthProvider = ({ children }) => {
     return appUser;
   };
 
+  /**
+   * Ends the session here first (so nothing else is sent with this token and the user isn't kept waiting),
+   * then asks the backend to revoke the token. Never throws.
+   */
   const logout = async () => {
+    const token = tokenStorage.get();
+    tokenStorage.clear();
+    setUser(null);
+    if (!token) return;
     try {
-      await api.post('/logout');
+      await api.post('/logout', null, { headers: { Authorization: `Bearer ${token}` } });
     } catch {
-      // Token already invalid or server unreachable: still log out locally.
-    } finally {
-      tokenStorage.clear();
-      setUser(null);
+      // Token already invalid or server unreachable: the local session is gone anyway.
     }
   };
 

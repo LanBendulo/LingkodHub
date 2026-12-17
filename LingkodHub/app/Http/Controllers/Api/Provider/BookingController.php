@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\BookingResource;
 use App\Models\Booking;
 use App\Models\ProviderProfile;
+use App\Notifications\BookingNotification;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -118,7 +119,16 @@ class BookingController extends Controller
             }
         });
 
-        return $this->bookingDetail($booking->refresh())->additional(['message' => $message]);
+        // Tell the resident (after the change is saved).
+        BookingNotification::send($booking->refresh(), match ($to) {
+            Booking::STATUS_CONFIRMED => BookingNotification::ACCEPTED,
+            Booking::STATUS_DECLINED => BookingNotification::DECLINED,
+            Booking::STATUS_IN_PROGRESS => BookingNotification::STARTED,
+            Booking::STATUS_COMPLETED => BookingNotification::COMPLETED,
+            Booking::STATUS_CANCELLED => BookingNotification::CANCELLED_BY_PROVIDER,
+        }, $reason);
+
+        return $this->bookingDetail($booking)->additional(['message' => $message]);
     }
 
     private function provider(Request $request): ProviderProfile

@@ -1,18 +1,19 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import NotificationBell from '../components/notifications/NotificationBell';
+import SignOutButton from '../components/common/SignOutButton';
+import { dropdownMenuProps, useDropdown } from '../hooks/useDropdown';
+import { useSignOut } from '../hooks/useSignOut';
 import './MarketplaceLayout.css';
 
 const MarketplaceLayout = ({ children, showSearch = true, searchPlaceholder = "Search services, providers..." }) => {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
-
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
-  };
+  const { open: menuOpen, ref: menuRef, toggle: toggleMenu, close: closeMenu } = useDropdown();
+  const [signOut, signingOut] = useSignOut();
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -68,18 +69,15 @@ const MarketplaceLayout = ({ children, showSearch = true, searchPlaceholder = "S
           )}
 
           <div className="header-right">
-            <button className="btn-icon" title="Notifications">
-              <i className="bi bi-bell"></i>
-              <span className="notification-dot"></span>
-            </button>
+            <NotificationBell buttonClassName="btn-icon" viewAllPath="/resident/notifications" />
 
-            <div className="dropdown">
-              <button className="user-menu-btn" data-bs-toggle="dropdown">
+            <div className="dropdown" ref={menuRef}>
+              <button type="button" className="user-menu-btn" onClick={toggleMenu} aria-haspopup="true" aria-expanded={menuOpen}>
                 <img src={user?.avatar} alt={user?.name} />
                 <span className="user-menu-name">{user?.name}</span>
                 <i className="bi bi-chevron-down"></i>
               </button>
-              <ul className="dropdown-menu dropdown-menu-end">
+              <ul {...dropdownMenuProps(menuOpen)} onClick={closeMenu}>
                 <li className="dropdown-header">
                   <div className="dropdown-user-info">
                     <div className="dropdown-user-name">{user?.name}</div>
@@ -113,13 +111,15 @@ const MarketplaceLayout = ({ children, showSearch = true, searchPlaceholder = "S
                 </li>
                 <li><hr className="dropdown-divider" /></li>
                 <li>
-                  <button onClick={handleLogout} className="dropdown-item text-danger">
+                  <button type="button" onClick={signOut} className="dropdown-item text-danger" disabled={signingOut}>
                     <i className="bi bi-box-arrow-right"></i>
-                    Logout
+                    {signingOut ? 'Signing out…' : 'Sign out'}
                   </button>
                 </li>
               </ul>
             </div>
+
+            <SignOutButton variant="header" />
           </div>
         </div>
       </header>

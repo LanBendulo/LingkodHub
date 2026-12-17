@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\RegisterProviderRequest;
 use App\Models\Barangay;
 use App\Models\User;
+use App\Notifications\ProviderApplicationNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -112,6 +113,8 @@ class RegisterProviderController extends Controller
             }
             throw $e;
         }
+
+        ProviderApplicationNotification::toAdmins($user->providerProfile);
 
         return response()->json([
             'message' => 'Application submitted. An administrator will review it before you can receive bookings.',

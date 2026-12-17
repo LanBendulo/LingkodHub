@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { NotificationsProvider } from './context/NotificationsContext';
 import ProtectedRoute from './components/common/ProtectedRoute';
 
 // Public Pages
@@ -31,6 +32,7 @@ import TodaysSchedule from './pages/provider/TodaysSchedule';
 import ServiceInProgress from './pages/provider/ServiceInProgress';
 import AvailabilityCalendar from './pages/provider/AvailabilityCalendar';
 import ServicesManagement from './pages/provider/ServicesManagement';
+import ProviderNotifications from './pages/provider/ProviderNotifications';
 import ProviderReviews from './pages/provider/ProviderReviews';
 import ProviderAnalytics from './pages/provider/ProviderAnalytics';
 import ProviderProfilePage from './pages/provider/ProviderProfilePage';
@@ -48,6 +50,7 @@ import Settings from './pages/admin/Settings';
 function App() {
   return (
     <AuthProvider>
+      <NotificationsProvider>
       <Routes>
         {/* Public Routes */}
         <Route path="/" element={<LandingPage />} />
@@ -83,6 +86,7 @@ function App() {
           <Route path="/provider/reviews" element={<ProviderReviews />} />
           <Route path="/provider/analytics" element={<ProviderAnalytics />} />
           <Route path="/provider/profile" element={<ProviderProfilePage />} />
+          <Route path="/provider/notifications" element={<ProviderNotifications />} />
         </Route>
 
         {/* Admin Routes */}
@@ -100,6 +104,7 @@ function App() {
         {/* Catch all - redirect to home */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </NotificationsProvider>
     </AuthProvider>
   );
 }

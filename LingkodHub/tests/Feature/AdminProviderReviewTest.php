@@ -142,6 +142,17 @@ class AdminProviderReviewTest extends TestCase
         $this->actingAsRole('pedro@example.com')->getJson('/api/provider/profile')
             ->assertJsonPath('data.verificationStatus', 'approved')
             ->assertJsonPath('data.application.remarks', 'Documents look good.');
+
+        // Admins were told about the application; the provider about the decision.
+        $this->admin()->getJson('/api/notifications')
+            ->assertJsonPath('meta.unreadCount', 1)
+            ->assertJsonPath('data.0.kind', 'provider.submitted')
+            ->assertJsonPath('data.0.message', 'Garcia Plumbing (Pedro Garcia) applied to offer services and is waiting for review.')
+            ->assertJsonPath('data.0.link', '/admin/providers');
+        $this->actingAsRole('pedro@example.com')->getJson('/api/notifications')
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.title', 'Your application was approved')
+            ->assertJsonPath('data.0.link', '/provider/dashboard');
     }
 
     public function test_rejecting_needs_a_reason_that_the_provider_can_see(): void
@@ -160,6 +171,10 @@ class AdminProviderReviewTest extends TestCase
         $this->actingAsRole('pedro@example.com')->getJson('/api/provider/profile')
             ->assertJsonPath('data.verificationStatus', 'rejected')
             ->assertJsonPath('data.application.remarks', 'ID photo is blurry.');
+        $this->actingAsRole('pedro@example.com')->getJson('/api/notifications')
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.title', 'Your application was not approved')
+            ->assertJsonPath('data.0.message', 'Garcia Plumbing was not approved. Reason: ID photo is blurry.');
     }
 
     public function test_an_application_can_only_be_decided_once(): void
@@ -171,6 +186,7 @@ class AdminProviderReviewTest extends TestCase
             ->assertStatus(409)
             ->assertJsonPath('message', 'This application is no longer pending (it is approved).');
         $this->assertSame('approved', $provider->fresh()->verification_status);
+        $this->assertSame(1, $provider->user->notifications()->count()); // no second decision notice
     }
 
     public function test_unknown_provider_returns_404(): void

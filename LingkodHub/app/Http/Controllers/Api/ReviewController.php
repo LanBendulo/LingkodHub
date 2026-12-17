@@ -9,6 +9,7 @@ use App\Models\Booking;
 use App\Models\ProviderProfile;
 use App\Models\ResidentProfile;
 use App\Models\Review;
+use App\Notifications\ReviewNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -82,6 +83,8 @@ class ReviewController extends Controller
 
             return $review;
         });
+
+        $booking->providerService->provider->user?->notify(new ReviewNotification($review));
 
         return (new ReviewResource($review->load(self::REVIEW_RELATIONS)))
             ->additional(['message' => 'Thank you! Your review has been posted.'])

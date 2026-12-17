@@ -1,18 +1,18 @@
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import NotificationBell from '../components/notifications/NotificationBell';
+import SignOutButton from '../components/common/SignOutButton';
+import { dropdownMenuProps, useDropdown } from '../hooks/useDropdown';
+import { useSignOut } from '../hooks/useSignOut';
 import './AdminLayout.css';
 
 const AdminLayout = ({ children }) => {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const location = useLocation();
-  const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
-  };
+  const { open: menuOpen, ref: menuRef, toggle: toggleMenu, close: closeMenu } = useDropdown();
+  const [signOut, signingOut] = useSignOut();
 
   const menuSections = [
     {
@@ -84,6 +84,7 @@ const AdminLayout = ({ children }) => {
               <div className="user-role">Administrator</div>
             </div>
           </div>
+          <SignOutButton variant="sidebar" />
         </div>
       </aside>
 
@@ -110,56 +111,15 @@ const AdminLayout = ({ children }) => {
               <i className="bi bi-plus-circle"></i>
             </button>
 
-            <div className="dropdown">
-              <button className="btn-header-action position-relative" data-bs-toggle="dropdown">
-                <i className="bi bi-bell"></i>
-                <span className="notification-dot"></span>
-              </button>
-              <ul className="dropdown-menu dropdown-menu-end notification-dropdown">
-                <li className="dropdown-header">Notifications</li>
-                <li>
-                  <a className="dropdown-item notification-item" href="/admin/notifications">
-                    <div className="notification-icon bg-warning">
-                      <i className="bi bi-exclamation-triangle"></i>
-                    </div>
-                    <div className="notification-content">
-                      <div className="notification-title">12 Pending Approvals</div>
-                      <div className="notification-time">2 minutes ago</div>
-                    </div>
-                  </a>
-                </li>
-                <li>
-                  <a className="dropdown-item notification-item" href="/admin/notifications">
-                    <div className="notification-icon bg-success">
-                      <i className="bi bi-check-circle"></i>
-                    </div>
-                    <div className="notification-content">
-                      <div className="notification-title">New provider verified</div>
-                      <div className="notification-time">1 hour ago</div>
-                    </div>
-                  </a>
-                </li>
-                <li><hr className="dropdown-divider" /></li>
-                <li>
-                  <Link to="/admin/notifications" className="dropdown-item text-center text-primary">
-                    View All
-                  </Link>
-                </li>
-              </ul>
-            </div>
+            <NotificationBell buttonClassName="btn-header-action" viewAllPath="/admin/notifications" />
 
-            <div className="dropdown">
-              <button className="user-menu" data-bs-toggle="dropdown">
+            <div className="dropdown" ref={menuRef}>
+              <button type="button" className="user-menu" onClick={toggleMenu} aria-haspopup="true" aria-expanded={menuOpen}>
                 <img src={user?.avatar} alt={user?.name} />
                 <span className="d-none d-md-inline">{user?.name}</span>
                 <i className="bi bi-chevron-down"></i>
               </button>
-              <ul className="dropdown-menu dropdown-menu-end">
-                <li>
-                  <Link to="/admin/profile" className="dropdown-item">
-                    <i className="bi bi-person me-2"></i>Profile
-                  </Link>
-                </li>
+              <ul {...dropdownMenuProps(menuOpen)} onClick={closeMenu}>
                 <li>
                   <Link to="/admin/settings" className="dropdown-item">
                     <i className="bi bi-gear me-2"></i>Settings
@@ -167,8 +127,8 @@ const AdminLayout = ({ children }) => {
                 </li>
                 <li><hr className="dropdown-divider" /></li>
                 <li>
-                  <button onClick={handleLogout} className="dropdown-item text-danger">
-                    <i className="bi bi-box-arrow-right me-2"></i>Logout
+                  <button type="button" onClick={signOut} className="dropdown-item text-danger" disabled={signingOut}>
+                    <i className="bi bi-box-arrow-right me-2"></i>{signingOut ? 'Signing out…' : 'Sign out'}
                   </button>
                 </li>
               </ul>

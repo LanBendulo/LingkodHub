@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\Admin\ProviderReviewController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BarangayController;
 use App\Http\Controllers\Api\BookingController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\Provider\BookingController as ProviderBookingController;
 use App\Http\Controllers\Api\Provider\ReviewController as ReceivedReviewController;
 use App\Http\Controllers\Api\ProviderDirectoryController;
@@ -26,6 +27,11 @@ Route::get('/barangays', [BarangayController::class, 'index']);
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
+
+    // In-app notifications (every role)
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::post('/notifications/read-all', [NotificationController::class, 'readAll']);
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'read'])->whereUuid('id');
 
     // Provider directory (approved providers only)
     Route::get('/providers', [ProviderDirectoryController::class, 'index']);

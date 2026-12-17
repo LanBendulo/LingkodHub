@@ -248,8 +248,8 @@
   color: rgba(255, 255, 255, 0.6);
 }
 
-/* Dropdown Overrides */
-.dropdown-menu {
+/* Dropdown Overrides (scoped: other pages' CSS also styles .dropdown-item) */
+.marketplace-header .dropdown-menu {
   border: 1px solid #e2e8f0;
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
   border-radius: 0.75rem;
@@ -258,29 +258,31 @@
   min-width: 220px;
 }
 
-.dropdown-header {
+.marketplace-header .dropdown-header {
   padding: 0.75rem 1rem;
   background: none;
+  text-transform: none;
+  letter-spacing: normal;
 }
 
-.dropdown-user-info {
+.marketplace-header .dropdown-user-info {
   margin-bottom: 0;
 }
 
-.dropdown-user-name {
+.marketplace-header .dropdown-user-name {
   font-size: 0.9375rem;
   font-weight: 700;
   color: #0f172a;
   letter-spacing: -0.01em;
 }
 
-.dropdown-user-email {
+.marketplace-header .dropdown-user-email {
   font-size: 0.8125rem;
   color: #64748b;
   margin-top: 0.125rem;
 }
 
-.dropdown-item {
+.marketplace-header .dropdown-item {
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -292,18 +294,18 @@
   transition: all 0.15s ease;
 }
 
-.dropdown-item:hover {
+.marketplace-header .dropdown-item:hover {
   background: #f1f5f9;
   color: #2563eb;
 }
 
-.dropdown-item i {
+.marketplace-header .dropdown-item i {
   font-size: 1.125rem;
   width: 18px;
   text-align: center;
 }
 
-.dropdown-item.text-danger:hover {
+.marketplace-header .dropdown-item.text-danger:hover {
   background: #fee2e2;
   color: #dc2626;
 }
