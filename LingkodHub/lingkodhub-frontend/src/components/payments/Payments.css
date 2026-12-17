@@ -508,3 +508,10 @@
   gap: 0.5rem;
   margin-top: 1.25rem;
 }
+
+/* An extra-charge payment (price went up after the e-wallet payment was sent). */
+.pc-extra {
+  border-top: 1px dashed #cbd5e1;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+}

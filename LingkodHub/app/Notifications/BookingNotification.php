@@ -52,6 +52,15 @@ class BookingNotification extends AppNotification
 
     public const CANCELLED_BY_ADMIN = 'cancelled-by-admin'; // to both
 
+    // Price changes for extra work agreed on site ($reason holds "₱old → ₱new (why)")
+    public const PRICE_PROPOSED = 'price-proposed';       // to the resident
+
+    public const PRICE_WITHDRAWN = 'price-withdrawn';     // to the resident
+
+    public const PRICE_APPROVED = 'price-approved';       // to the provider
+
+    public const PRICE_DECLINED = 'price-declined';       // to the provider
+
     public function __construct(public Booking $booking, public string $event, public ?string $reason = null)
     {
         $this->booking->loadMissing(['providerService.service', 'providerService.provider', 'resident.user']);
@@ -61,7 +70,10 @@ class BookingNotification extends AppNotification
     public static function send(Booking $booking, string $event, ?string $reason = null): void
     {
         $notification = new self($booking, $event, $reason);
-        $recipient = in_array($event, [self::REQUESTED, self::CANCELLED_BY_RESIDENT, self::RESPONSE_REMINDER, self::CONFIRMED, self::DISPUTED], true)
+        $recipient = in_array($event, [
+            self::REQUESTED, self::CANCELLED_BY_RESIDENT, self::RESPONSE_REMINDER, self::CONFIRMED, self::DISPUTED,
+            self::PRICE_APPROVED, self::PRICE_DECLINED,
+        ], true)
             ? $booking->providerService->provider->user
             : $booking->resident->user;
 
@@ -125,6 +137,15 @@ class BookingNotification extends AppNotification
                 ? ['Report resolved: booking cancelled', "LingkodHub reviewed the problem reported on {$service} for {$resident} and cancelled the booking.{$reason}", $providerLink, 'bi-x-circle', 'danger']
                 : ['Report resolved: booking cancelled', "LingkodHub reviewed your report on {$service} and cancelled the booking.{$reason}"
                     .($booking->payment?->status === 'paid' ? ' Your payment will be refunded.' : ''), $residentLink, 'bi-shield-check', 'primary'],
+            self::PRICE_PROPOSED => ['New price to approve',
+                "{$business} proposed a new price for your {$service}: {$this->reason}. Please approve or decline it.",
+                $residentLink, 'bi-tag', 'warning'],
+            self::PRICE_WITHDRAWN => ['Price change withdrawn',
+                "{$business} withdrew the price change for your {$service}: {$this->reason}.", $residentLink, 'bi-tag', 'secondary'],
+            self::PRICE_APPROVED => ['Price change approved',
+                "{$resident} approved the new price for {$service}: {$this->reason}.", $providerLink, 'bi-tag', 'success'],
+            self::PRICE_DECLINED => ['Price change declined',
+                "{$resident} declined the new price for {$service}: {$this->reason}. The price stays the same.", $providerLink, 'bi-tag', 'danger'],
             self::CANCELLED_BY_ADMIN => ['Booking cancelled by LingkodHub',
                 ($toProvider ? "{$service} for {$resident}" : "Your {$service} with {$business}")." on {$when} was cancelled by LingkodHub.{$reason}"
                     .(! $toProvider && $booking->payment?->status === 'paid' ? ' Your payment will be refunded.' : ''),

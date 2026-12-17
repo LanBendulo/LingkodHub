@@ -16,6 +16,7 @@ use App\Models\Setting;
 use App\Notifications\BookingNotification;
 use App\Services\BookingCompletion;
 use App\Services\PaymentService;
+use App\Services\PriceChanges;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -174,6 +175,23 @@ class BookingController extends Controller
 
         return $this->bookingDetail($booking)
             ->additional(['message' => 'Problem reported. LingkodHub will look into it and get back to you.']);
+    }
+
+    /** Approve or decline the new price the provider proposed for extra work. */
+    public function respondToPrice(Request $request, Booking $booking, PriceChanges $prices): BookingResource
+    {
+        $this->ensureOwn($request, $booking);
+        $data = $request->validate([
+            'decision' => ['required', Rule::in(['approve', 'decline'])],
+            'note' => ['nullable', 'string', 'max:500'],
+        ]);
+        $approve = $data['decision'] === 'approve';
+
+        $prices->respond($booking, $request->user(), $approve, isset($data['note']) ? (trim($data['note']) ?: null) : null);
+
+        return $this->bookingDetail($booking)->additional(['message' => $approve
+            ? 'New price approved.'
+            : 'Price change declined. The price stays the same.']);
     }
 
     private function resident(Request $request): ResidentProfile

@@ -13,10 +13,12 @@ use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Tests\Concerns\AddsWorkPhotos;
 use Tests\TestCase;
 
 class ReviewTest extends TestCase
 {
+    use AddsWorkPhotos;
     use RefreshDatabase;
 
     private ProviderService $leakRepair;
@@ -56,6 +58,9 @@ class ReviewTest extends TestCase
         ])->assertCreated()->json('data.id');
 
         foreach (['accept', 'start', 'complete'] as $action) {
+            if ($action === 'complete') {
+                $this->addAfterPhoto($id);
+            }
             $this->as('provider@demo.com')->postJson("/api/provider/bookings/{$id}/{$action}")->assertOk();
         }
         $this->as($resident)->postJson("/api/bookings/{$id}/confirm")->assertOk();

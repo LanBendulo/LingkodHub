@@ -14,10 +14,12 @@ use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Tests\Concerns\AddsWorkPhotos;
 use Tests\TestCase;
 
 class PaymentTest extends TestCase
 {
+    use AddsWorkPhotos;
     use RefreshDatabase;
 
     private ProviderService $leakRepair;
@@ -171,9 +173,9 @@ class PaymentTest extends TestCase
         // Earnings count once the job is completed.
         $earnings = fn () => $this->as('provider@demo.com')->getJson('/api/provider/earnings')->assertOk();
         $earnings()->assertJsonPath('data.balance.balance', 0);
-        foreach (['start', 'complete'] as $action) {
-            $this->provider($action, $booking)->assertOk();
-        }
+        $this->provider('start', $booking)->assertOk();
+        $this->addAfterPhoto($booking->id);
+        $this->provider('complete', $booking)->assertOk();
         $earnings()->assertJsonPath('data.balance.balance', 0)  // not until the resident confirms
             ->assertJsonPath('data.jobs.0.status', 'for-confirmation');
         $this->as('resident@demo.com')->postJson("/api/bookings/{$booking->id}/confirm")->assertOk();
@@ -206,6 +208,7 @@ class PaymentTest extends TestCase
             ->assertJsonPath('message', 'You can confirm the cash payment once the job has started.');
 
         $this->provider('start', $booking)->assertOk()->assertJsonPath('data.can.confirmCash', true);
+        $this->addAfterPhoto($booking->id);
         $this->provider('complete', $booking)->assertOk();
         $this->as('resident@demo.com')->postJson("/api/bookings/{$booking->id}/confirm")->assertOk();
         $this->as('provider@demo.com')->getJson('/api/provider/earnings')

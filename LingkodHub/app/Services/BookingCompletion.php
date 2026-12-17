@@ -4,7 +4,7 @@ namespace App\Services;
 
 use App\Models\Booking;
 use App\Models\BookingDispute;
-use App\Models\Payment;
+use App\Models\PriceAdjustment;
 use App\Models\User;
 use App\Notifications\BookingNotification;
 use App\Notifications\DisputeNotification;
@@ -104,12 +104,15 @@ class BookingCompletion
         $refundDue = $this->change($booking, Booking::ACTIVE_STATUSES, null, function (Booking $locked) use ($admin, $reason) {
             $locked->cancel_reason = $reason;
             $locked->changeStatus(Booking::STATUS_CANCELLED, $admin, $reason);
+            // A price change still waiting for an answer can't be approved any more.
+            $locked->priceAdjustments()->where('status', PriceAdjustment::PENDING)
+                ->update(['status' => PriceAdjustment::WITHDRAWN, 'responded_at' => now()]);
 
             return $this->payments->bookingClosed($locked);
         });
 
         BookingNotification::sendToBoth($booking->refresh(), BookingNotification::CANCELLED_BY_ADMIN, $reason);
-        $this->payments->notifyRefundDue($refundDue instanceof Payment ? $refundDue : null);
+        $this->payments->notifyRefundDue($refundDue);
 
         return $booking;
     }

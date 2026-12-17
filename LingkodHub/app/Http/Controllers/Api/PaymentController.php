@@ -35,14 +35,17 @@ class PaymentController extends Controller
         abort_unless($booking->resident_id === $request->user()->residentProfile?->id, 404);
 
         $data = $request->validate(
-            ['reference_number' => ['required', 'string', 'regex:/^[A-Za-z0-9\- ]{6,40}$/']],
+            [
+                'reference_number' => ['required', 'string', 'regex:/^[A-Za-z0-9\- ]{6,40}$/'],
+                'payment_id' => ['nullable', 'integer'], // which payment, when there is an extra charge too
+            ],
             [
                 'reference_number.required' => 'Please enter the reference number from your receipt.',
                 'reference_number.regex' => 'Reference numbers are 6 to 40 letters or numbers.',
             ],
         );
 
-        $this->payments->submitReference($booking, strtoupper(str_replace(' ', '', $data['reference_number'])));
+        $this->payments->submitReference($booking, strtoupper(str_replace(' ', '', $data['reference_number'])), $data['payment_id'] ?? null);
 
         return $this->bookingDetail($booking)
             ->additional(['message' => 'Thanks! We will check your payment and let you know once it is confirmed.']);

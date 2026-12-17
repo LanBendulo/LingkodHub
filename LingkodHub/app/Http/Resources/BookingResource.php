@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\Booking;
 use App\Models\Payment;
+use App\Models\PriceAdjustment;
 use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -84,7 +85,10 @@ class BookingResource extends JsonResource
                 'phone' => $showContact ? $residentUser->phone : null,
                 'email' => $isAdmin ? $residentUser->email : null,
             ],
-            'payment' => $this->payment ? $this->paymentData($viewer) : null,
+            'payment' => $this->payment ? $this->paymentData($this->payment, $viewer) : null,
+            // Extra charges after a price increase, when a GCash/Maya payment had already been sent.
+            'extraPayments' => $this->extraPayments->map(fn (Payment $p) => $this->paymentData($p, $viewer))->values(),
+            'priceAdjustments' => $this->whenLoaded('priceAdjustments', fn () => $this->priceAdjustments->map->toData()->values()),
             'review' => $this->review ? [
                 'id' => $this->review->id,
                 'rating' => $this->review->rating,
@@ -94,7 +98,13 @@ class BookingResource extends JsonResource
             'images' => $this->whenLoaded('images', fn () => $this->images->map(fn ($image) => [
                 'id' => $image->id,
                 'stage' => $image->stage,
+                'caption' => $image->caption,
+                'by' => $image->uploaded_by === $residentUser->id ? 'resident' : 'provider',
+                'createdAt' => $image->created_at?->toIso8601String(),
                 'url' => $this->photoUrl($image->image_path),
+                // Providers can remove their own work photos while the job is in progress.
+                'canDelete' => $viewer === 'provider' && $image->stage !== 'before'
+                    && $image->uploaded_by === $request->user()?->id && $this->status === Booking::STATUS_IN_PROGRESS,
             ])->values()),
             'history' => $this->whenLoaded('history', fn () => $this->history->map(fn ($entry) => [
                 'status' => $entry->status,
@@ -113,6 +123,10 @@ class BookingResource extends JsonResource
         $today = now(Booking::TIMEZONE)->toDateString();
         $stage = $this->payment?->stage($this->resource);
         $receipt = in_array($stage, [Payment::STAGE_PAID, Payment::STAGE_REFUND_DUE, Payment::STAGE_REFUNDED], true);
+        $awaiting = $stage === Payment::STAGE_AWAITING_PAYMENT
+            || $this->extraPayments->contains(fn (Payment $p) => $p->stage($this->resource) === Payment::STAGE_AWAITING_PAYMENT);
+        $pendingPrice = $this->priceAdjustments->contains('status', PriceAdjustment::PENDING);
+        $inProgress = $status === Booking::STATUS_IN_PROGRESS;
 
         return match ($viewer) {
             'resident' => [
@@ -120,14 +134,18 @@ class BookingResource extends JsonResource
                 'review' => $status === Booking::STATUS_COMPLETED && ! $this->review,
                 'confirm' => $status === Booking::STATUS_FOR_CONFIRMATION,
                 'report' => $status === Booking::STATUS_FOR_CONFIRMATION,
-                'pay' => $stage === Payment::STAGE_AWAITING_PAYMENT && in_array($status, Booking::PAYABLE_STATUSES, true),
+                'pay' => $awaiting && in_array($status, Booking::PAYABLE_STATUSES, true),
                 'receipt' => $receipt,
+                'respondToPrice' => $inProgress && $pendingPrice,
             ],
             'provider' => [
                 'accept' => $status === Booking::STATUS_PENDING,
                 'decline' => $status === Booking::STATUS_PENDING,
                 'start' => $status === Booking::STATUS_CONFIRMED && $this->booking_date->format('Y-m-d') <= $today,
-                'complete' => $status === Booking::STATUS_IN_PROGRESS,
+                'complete' => $inProgress,
+                'proposePrice' => $inProgress && ! $pendingPrice,
+                'withdrawPrice' => $inProgress && $pendingPrice,
+                'addPhotos' => $inProgress,
                 'cancel' => $status === Booking::STATUS_CONFIRMED,
                 'confirmCash' => $stage === Payment::STAGE_CASH_DUE
                     && in_array($status, Booking::STARTED_STATUSES, true),
@@ -140,9 +158,8 @@ class BookingResource extends JsonResource
         };
     }
 
-    private function paymentData(?string $viewer): array
+    private function paymentData(Payment $payment, ?string $viewer): array
     {
-        $payment = $this->payment;
         $stage = $payment->stage($this->resource);
         $payTo = null;
         if ($viewer === 'resident' && $stage === Payment::STAGE_AWAITING_PAYMENT) {
@@ -154,6 +171,7 @@ class BookingResource extends JsonResource
 
         return [
             'id' => $payment->id,
+            'kind' => $payment->kind,
             'method' => $payment->payment_method,
             'methodLabel' => $payment->methodLabel(),
             'status' => $payment->status,

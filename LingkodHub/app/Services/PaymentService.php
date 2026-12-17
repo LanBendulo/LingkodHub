@@ -18,12 +18,20 @@ use Illuminate\Validation\ValidationException;
  */
 class PaymentService
 {
-    /** The resident sent an e-wallet payment and gives the reference number for an admin to check. */
-    public function submitReference(Booking $booking, string $reference): Payment
+    /**
+     * The resident sent an e-wallet payment and gives the reference number for an admin to check.
+     * $paymentId picks which one (the booking's own payment or an extra charge); by default the first one still to pay.
+     */
+    public function submitReference(Booking $booking, string $reference, ?int $paymentId = null): Payment
     {
-        $payment = DB::transaction(function () use ($booking, $reference) {
+        $payment = DB::transaction(function () use ($booking, $reference, $paymentId) {
             $locked = Booking::query()->lockForUpdate()->findOrFail($booking->id);
-            $payment = $this->lockedPayment($locked);
+            $payments = $this->lockedPayments($locked);
+            abort_if($payments->isEmpty(), 409, 'This booking has no payment record.');
+            $payment = $paymentId
+                ? $payments->firstWhere('id', $paymentId) ?? abort(404, 'Payment not found for this booking.')
+                : ($payments->first(fn (Payment $p) => $p->stage($locked) === Payment::STAGE_AWAITING_PAYMENT)
+                    ?? $payments->firstWhere('kind', Payment::KIND_BOOKING) ?? $payments->first());
 
             abort_unless($payment->isEwallet(), 409, 'This booking is paid in cash to the provider.');
             abort_unless(in_array($locked->status, Booking::PAYABLE_STATUSES, true), 409,
@@ -135,27 +143,94 @@ class PaymentService
     /**
      * The booking was cancelled or declined (call inside its transaction). Unpaid payments are closed;
      * a payment that is being checked stays for the admin; a paid one becomes a refund.
-     * Returns the payment if a refund is now due, so the caller can tell the admins after saving.
+     * Returns the payments now due for a refund, so the caller can tell the admins after saving.
+     *
+     * @return array<int, Payment>
      */
-    public function bookingClosed(Booking $booking): ?Payment
+    public function bookingClosed(Booking $booking): array
     {
-        $payment = $this->latestPayment($booking);
-        if (! $payment) {
-            return null;
+        $refunds = [];
+        foreach ($this->lockedPayments($booking) as $payment) {
+            if ($payment->status === Payment::PENDING && ! $payment->submitted_at) {
+                $payment->update(['status' => Payment::FAILED]);
+            }
+            if ($payment->status === Payment::PAID) {
+                $refunds[] = $payment;
+            }
         }
 
-        if ($payment->status === Payment::PENDING && ! $payment->submitted_at) {
-            $payment->update(['status' => Payment::FAILED]);
-        }
-
-        return $payment->status === Payment::PAID ? $payment : null;
+        return $refunds;
     }
 
-    public function notifyRefundDue(?Payment $payment): void
+    /** @param  array<int, Payment>|Payment|null  $payments */
+    public function notifyRefundDue(array|Payment|null $payments): void
     {
-        if ($payment) {
+        foreach (is_array($payments) ? $payments : array_filter([$payments]) as $payment) {
             PaymentNotification::toAdmins($payment->refresh(), PaymentNotification::REFUND_DUE);
         }
+    }
+
+    /**
+     * Why the booking's total can't become $newTotal, or null if it can.
+     * Cash: not once the provider has recorded the cash. E-wallet: never below what the resident already sent
+     * (that would need a partial refund).
+     */
+    public function priceChangeBlocker(Booking $booking, float $newTotal): ?string
+    {
+        $payments = Payment::query()->where('booking_id', $booking->id)->orderBy('id')->get();
+        $main = $payments->firstWhere('kind', Payment::KIND_BOOKING);
+        if (! $main) {
+            return 'This booking has no payment record.';
+        }
+
+        if (! $main->isEwallet()) {
+            return $main->status === Payment::PENDING
+                ? null
+                : 'The cash payment has already been recorded, so the price can no longer be changed.';
+        }
+
+        $sent = (float) $payments->filter(fn (Payment $p) => $p->isSent())->sum('amount');
+
+        return $newTotal + 0.001 < $sent
+            ? 'The resident has already sent '.PaymentNotification::peso($sent).', so the total can\'t go below that.'
+            : null;
+    }
+
+    /**
+     * The resident approved a new total (call inside the booking's transaction, after priceChangeBlocker).
+     * Cash, or e-wallet not sent yet: the payment amount changes. E-wallet already sent: the rest is an extra payment.
+     * Returns the extra payment the resident now has to send, if any.
+     */
+    public function applyPriceChange(Booking $booking, float $newTotal): ?Payment
+    {
+        $payments = $this->lockedPayments($booking);
+        $main = $payments->firstWhere('kind', Payment::KIND_BOOKING);
+
+        if (! $main->isEwallet() || ! $main->isSent()) {
+            $main->update(['amount' => $newTotal]);
+
+            return $main->isEwallet() ? $main : null;
+        }
+
+        $sent = (float) $payments->filter(fn (Payment $p) => $p->isSent())->sum('amount');
+        $remaining = round($newTotal - $sent, 2);
+        $unsentExtra = $payments->first(fn (Payment $p) => $p->isExtra() && $p->status === Payment::PENDING && ! $p->submitted_at);
+
+        if ($remaining <= 0) {
+            $unsentExtra?->delete();
+
+            return null;
+        }
+        if ($unsentExtra) {
+            $unsentExtra->update(['amount' => $remaining, 'remarks' => null]);
+
+            return $unsentExtra;
+        }
+
+        return Payment::create([
+            'booking_id' => $booking->id, 'kind' => Payment::KIND_EXTRA, 'amount' => $remaining,
+            'payment_method' => $main->payment_method, 'status' => Payment::PENDING,
+        ]);
     }
 
     /** The one place a payment becomes paid (by an admin, the provider, or later a gateway webhook). */
@@ -166,20 +241,23 @@ class PaymentService
         return $payment;
     }
 
+    /** The booking's own payment (not an extra charge), locked. */
     private function lockedPayment(Booking $booking): Payment
     {
-        $payment = $this->latestPayment($booking);
+        $payment = $this->lockedPayments($booking)->firstWhere('kind', Payment::KIND_BOOKING);
         abort_unless($payment, 409, 'This booking has no payment record.');
 
         return $payment;
     }
 
     /**
-     * The booking's payment, locked. (Not through the latestOfMany relation:
+     * All the booking's payments, oldest first, locked. (Not through the payment relation:
      * PostgreSQL does not allow FOR UPDATE on its GROUP BY subquery.)
+     *
+     * @return \Illuminate\Database\Eloquent\Collection<int, Payment>
      */
-    private function latestPayment(Booking $booking): ?Payment
+    private function lockedPayments(Booking $booking): \Illuminate\Database\Eloquent\Collection
     {
-        return Payment::query()->where('booking_id', $booking->id)->latest('id')->lockForUpdate()->first();
+        return Payment::query()->where('booking_id', $booking->id)->orderBy('id')->lockForUpdate()->get();
     }
 }

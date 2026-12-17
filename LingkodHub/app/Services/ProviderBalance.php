@@ -6,12 +6,12 @@ use App\Models\Booking;
 use App\Models\Payment;
 use App\Models\ProviderProfile;
 use App\Models\ProviderSettlement;
-use Illuminate\Support\Facades\DB;
 
 /**
  * What LingkodHub and a provider owe each other.
  *
- * - E-wallet jobs: the resident paid LingkodHub, so LingkodHub owes the provider the service price.
+ * - E-wallet jobs: the resident paid LingkodHub, so LingkodHub owes the provider what was paid minus the fee
+ *   (including any paid extra charge after a price increase).
  * - Cash jobs: the provider kept all the cash, so they owe LingkodHub the platform fee.
  * - Payouts (LingkodHub -> provider) and remittances (provider -> LingkodHub) settle the difference.
  *
@@ -29,7 +29,12 @@ class ProviderBalance
         $cash = $completed()->whereHas('payment', fn ($q) => $q
             ->where('payment_method', 'cash')->whereIn('status', [Payment::PENDING, Payment::PAID]));
 
-        $ewalletEarnings = (float) (clone $ewallet)->sum(DB::raw('total_amount - platform_fee'));
+        // Everything actually paid by e-wallet on completed jobs (booking payments and extra charges), minus their fees.
+        $ewalletPaid = (float) Payment::query()
+            ->whereIn('payment_method', Payment::EWALLETS)->where('status', Payment::PAID)
+            ->whereHas('booking', fn ($q) => $q->forProvider($provider->id)->where('status', Booking::STATUS_COMPLETED))
+            ->sum('amount');
+        $ewalletEarnings = $ewalletPaid - (float) (clone $ewallet)->sum('platform_fee');
         $ewalletJobs = (clone $ewallet)->count();
         $cashCollected = (float) (clone $cash)->sum('total_amount');
         $cashFees = (float) (clone $cash)->sum('platform_fee');

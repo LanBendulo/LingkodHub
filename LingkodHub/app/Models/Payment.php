@@ -7,7 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One payment for a booking: the service price plus the platform fee.
+ * One payment for a booking: the service price plus the platform fee (kind 'booking').
+ * If the price goes up after the resident already sent a GCash/Maya payment, the difference
+ * is a second payment of kind 'extra' that goes through the same steps.
  *
  * Cash: the resident pays the provider on the spot and the provider confirms it.
  * GCash / Maya: the resident sends the money to LingkodHub's account and enters the
@@ -22,6 +24,10 @@ class Payment extends Model
     public const EWALLETS = ['gcash', 'maya'];
 
     public const METHOD_LABELS = ['cash' => 'Cash', 'gcash' => 'GCash', 'maya' => 'Maya'];
+
+    public const KIND_BOOKING = 'booking';
+
+    public const KIND_EXTRA = 'extra';   // the difference after a price increase
 
     // Status column
     public const PENDING = 'pending';
@@ -39,7 +45,7 @@ class Payment extends Model
     public const STAGE_FAILED = 'failed';                     // booking closed before payment
 
     protected $fillable = [
-        'booking_id', 'amount', 'payment_method', 'reference_number', 'submitted_at', 'status', 'paid_at',
+        'booking_id', 'kind', 'amount', 'payment_method', 'reference_number', 'submitted_at', 'status', 'paid_at',
         'confirmed_by', 'remarks', 'refunded_at', 'refund_reference', 'refunded_by',
     ];
 
@@ -61,6 +67,17 @@ class Payment extends Model
     public function confirmedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'confirmed_by');
+    }
+
+    public function isExtra(): bool
+    {
+        return $this->kind === self::KIND_EXTRA;
+    }
+
+    /** Sent by the resident (paid, or waiting for an admin to check it). */
+    public function isSent(): bool
+    {
+        return $this->status === self::PAID || ($this->status === self::PENDING && $this->submitted_at !== null);
     }
 
     public function isEwallet(): bool

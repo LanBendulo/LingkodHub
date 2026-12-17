@@ -6,13 +6,18 @@ use App\Http\Controllers\Api\Concerns\ListsBookings;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\BookingResource;
 use App\Models\Booking;
+use App\Models\BookingImage;
+use App\Models\PriceAdjustment;
 use App\Models\ProviderProfile;
 use App\Notifications\BookingNotification;
 use App\Services\PaymentService;
+use App\Services\PriceChanges;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 /** Bookings for the logged-in provider's services. All routes are provider-only. */
 class BookingController extends Controller
@@ -77,7 +82,99 @@ class BookingController extends Controller
         // The resident confirms (or reports a problem); it is confirmed automatically if they don't answer.
         return $this->transition($request, $booking, [Booking::STATUS_IN_PROGRESS], Booking::STATUS_FOR_CONFIRMATION,
             'Marked as done. The resident has '.Booking::CONFIRM_WITHIN_HOURS.' hours to confirm it.', null,
-            fn (Booking $locked) => $locked->marked_done_at = now());
+            function (Booking $locked) {
+                abort_if($locked->priceAdjustments()->where('status', PriceAdjustment::PENDING)->exists(), 409,
+                    'The resident has not answered your price change yet. Wait for them, or withdraw it.');
+                abort_unless($locked->images()->where('stage', 'after')->exists(), 422,
+                    'Add at least one "after" photo of the finished work before marking the job as done.');
+                $locked->marked_done_at = now();
+            });
+    }
+
+    /** Extra work agreed on site: propose a new service price for the resident to approve. */
+    public function proposePrice(Request $request, Booking $booking, PriceChanges $prices): BookingResource
+    {
+        $this->ensureOwn($request, $booking);
+        $data = $request->validate([
+            'price' => ['required', 'numeric', 'min:1', 'max:'.PriceAdjustment::MAX_PRICE],
+            'reason' => ['required', 'string', 'min:5', 'max:500'],
+        ], [
+            'price.required' => 'Enter the new price for your service.',
+            'price.max' => 'The price can be at most ₱'.number_format(PriceAdjustment::MAX_PRICE).'.',
+            'reason.required' => 'Explain what changed, e.g. the extra work or part needed.',
+            'reason.min' => 'Explain what changed in a few more words.',
+        ]);
+
+        $prices->propose($booking, $request->user(), round((float) $data['price'], 2), trim($data['reason']));
+
+        return $this->bookingDetail($booking)->additional(['message' => 'Price change sent. The resident will be asked to approve it.']);
+    }
+
+    public function withdrawPrice(Request $request, Booking $booking, PriceChanges $prices): BookingResource
+    {
+        $this->ensureOwn($request, $booking);
+        $prices->withdraw($booking);
+
+        return $this->bookingDetail($booking)->additional(['message' => 'Price change withdrawn.']);
+    }
+
+    /** Proof of work: "during" and "after" photos, while the job is in progress. */
+    public function addPhotos(Request $request, Booking $booking): BookingResource
+    {
+        $this->ensureOwn($request, $booking);
+        $data = $request->validate([
+            'stage' => ['required', Rule::in(['during', 'after'])],
+            'caption' => ['nullable', 'string', 'max:200'],
+            'images' => ['required', 'array', 'min:1', 'max:5'],
+            'images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ], [
+            'images.required' => 'Choose at least one photo.',
+            'images.max' => 'You can add up to 5 photos at a time.',
+            'images.*.max' => 'Each photo must be 5 MB or smaller.',
+            'images.*.image' => 'Photos must be images (JPG, PNG or WebP).',
+            'images.*.mimes' => 'Photos must be images (JPG, PNG or WebP).',
+        ]);
+
+        $stored = [];
+        try {
+            DB::transaction(function () use ($request, $booking, $data, &$stored) {
+                $locked = Booking::query()->lockForUpdate()->findOrFail($booking->id);
+                abort_unless($locked->status === Booking::STATUS_IN_PROGRESS, 409, 'You can add work photos while the job is in progress.');
+                $existing = $locked->images()->whereIn('stage', ['during', 'after'])->count();
+                abort_if($existing + count($data['images']) > self::MAX_WORK_PHOTOS, 422,
+                    'A job can have up to '.self::MAX_WORK_PHOTOS.' work photos. Remove some first.');
+
+                foreach ($data['images'] as $image) {
+                    $path = $image->store('booking-images', 'local'); // private disk
+                    $stored[] = $path;
+                    $locked->images()->create([
+                        'uploaded_by' => $request->user()->id, 'image_path' => $path,
+                        'stage' => $data['stage'], 'caption' => $data['caption'] ?? null,
+                    ]);
+                }
+            });
+        } catch (\Throwable $e) {
+            Storage::disk('local')->delete($stored); // don't leave files without a database row
+
+            throw $e;
+        }
+
+        $count = count($data['images']);
+
+        return $this->bookingDetail($booking)->additional(['message' => $count === 1 ? 'Photo added.' : "{$count} photos added."]);
+    }
+
+    public function deletePhoto(Request $request, Booking $booking, BookingImage $image): BookingResource
+    {
+        $this->ensureOwn($request, $booking);
+        abort_unless($image->booking_id === $booking->id && $image->uploaded_by === $request->user()->id && $image->stage !== 'before', 404);
+        abort_unless($booking->status === Booking::STATUS_IN_PROGRESS, 409, 'Photos can only be removed while the job is in progress.');
+
+        $path = $image->getRawOriginal('image_path');
+        $image->delete();
+        Storage::disk('local')->delete($path);
+
+        return $this->bookingDetail($booking)->additional(['message' => 'Photo removed.']);
     }
 
     public function cancel(Request $request, Booking $booking): BookingResource
@@ -90,6 +187,8 @@ class BookingController extends Controller
         return $this->transition($request, $booking, [Booking::STATUS_CONFIRMED, 'scheduled'], Booking::STATUS_CANCELLED,
             'Booking cancelled.', $reason);
     }
+
+    private const MAX_WORK_PHOTOS = 20;
 
     private ?int $providerId = null;
 

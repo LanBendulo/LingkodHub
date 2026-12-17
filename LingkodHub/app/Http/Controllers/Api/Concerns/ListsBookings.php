@@ -17,7 +17,7 @@ use Illuminate\Validation\Rule;
 trait ListsBookings
 {
     protected const LIST_RELATIONS = [
-        'providerService.service.category', 'providerService.provider.user', 'resident.user', 'barangay', 'payment', 'review',
+        'providerService.service.category', 'providerService.provider.user', 'resident.user', 'barangay', 'payment', 'extraPayments', 'priceAdjustments', 'review',
     ];
 
     protected const ALL_STATUSES = Booking::ALL_STATUSES;

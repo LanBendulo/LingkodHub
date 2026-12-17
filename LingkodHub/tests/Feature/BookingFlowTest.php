@@ -16,10 +16,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\AddsWorkPhotos;
 use Tests\TestCase;
 
 class BookingFlowTest extends TestCase
 {
+    use AddsWorkPhotos;
     use RefreshDatabase;
 
     private ProviderService $leakRepair;
@@ -129,7 +131,7 @@ class BookingFlowTest extends TestCase
             ->assertJsonPath('data.address', null)
             ->assertJsonPath('data.barangay', 'Buhangin Proper')
             ->assertJsonPath('data.notes', 'Kitchen sink is leaking under the basin.')
-            ->assertJsonPath('data.can', ['accept' => true, 'decline' => true, 'start' => false, 'complete' => false, 'cancel' => false, 'confirmCash' => false, 'receipt' => false]);
+            ->assertJsonPath('data.can', ['accept' => true, 'decline' => true, 'start' => false, 'complete' => false, 'proposePrice' => false, 'withdrawPrice' => false, 'addPhotos' => false, 'cancel' => false, 'confirmCash' => false, 'receipt' => false]);
         // The resident always sees their own address.
         $this->as('resident@demo.com')->getJson("/api/bookings/{$booking->id}")->assertJsonPath('data.address', '12 Rizal St');
 
@@ -158,6 +160,9 @@ class BookingFlowTest extends TestCase
         $this->provider('start', $booking)->assertOk()->assertJsonPath('data.status', 'in-progress');
         $this->as('resident@demo.com')->postJson("/api/bookings/{$booking->id}/cancel")->assertStatus(409);
 
+        // Proof of work first.
+        $this->provider('complete', $booking)->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, '"after" photo'));
+        $this->addAfterPhoto($booking->id);
         $this->provider('complete', $booking)->assertOk()
             ->assertJsonPath('data.status', 'for-confirmation')
             ->assertJsonPath('data.payment.stage', 'cash-due')  // the provider confirms the cash separately

@@ -100,9 +100,31 @@ class Booking extends Model
         return $this->hasOne(Review::class);
     }
 
+    /** The booking's own payment (service price + platform fee). Extra charges are in extraPayments. */
     public function payment(): HasOne
     {
-        return $this->hasOne(Payment::class)->latestOfMany();
+        return $this->hasOne(Payment::class)->ofMany(['id' => 'max'], fn ($q) => $q->where('kind', Payment::KIND_BOOKING));
+    }
+
+    /** Payments for price increases made after a GCash/Maya payment was already sent. */
+    public function extraPayments(): HasMany
+    {
+        return $this->hasMany(Payment::class)->where('kind', Payment::KIND_EXTRA)->orderBy('id');
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class)->orderBy('id');
+    }
+
+    public function priceAdjustments(): HasMany
+    {
+        return $this->hasMany(PriceAdjustment::class)->orderBy('id');
+    }
+
+    public function servicePrice(): float
+    {
+        return round((float) $this->total_amount - (float) $this->platform_fee, 2);
     }
 
     public function dispute(): HasOne

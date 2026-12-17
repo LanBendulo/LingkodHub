@@ -8,10 +8,12 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\AddsWorkPhotos;
 use Tests\TestCase;
 
 class NotificationTest extends TestCase
 {
+    use AddsWorkPhotos;
     use RefreshDatabase;
 
     private ProviderService $leakRepair;
@@ -68,6 +70,7 @@ class NotificationTest extends TestCase
 
         $this->provider('accept', $id);
         $this->provider('start', $id);
+        $this->addAfterPhoto($id);
         $this->provider('complete', $id);
 
         $this->as('resident@demo.com')->getJson('/api/notifications')

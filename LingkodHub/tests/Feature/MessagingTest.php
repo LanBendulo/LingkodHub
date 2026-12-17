@@ -13,10 +13,12 @@ use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Tests\Concerns\AddsWorkPhotos;
 use Tests\TestCase;
 
 class MessagingTest extends TestCase
 {
+    use AddsWorkPhotos;
     use RefreshDatabase;
 
     private ProviderService $leakRepair;
@@ -177,6 +179,9 @@ class MessagingTest extends TestCase
         // Completed jobs stay open for a week.
         $done = $this->book('13:00');
         foreach (['accept', 'start', 'complete'] as $action) {
+            if ($action === 'complete') {
+                $this->addAfterPhoto($done);
+            }
             $this->as('provider@demo.com')->postJson("/api/provider/bookings/{$done}/{$action}")->assertOk();
         }
         $this->as('resident@demo.com')->postJson("/api/bookings/{$done}/confirm")->assertOk();

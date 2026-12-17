@@ -6,6 +6,8 @@ import { StarPicker, Stars } from '../../components/reviews/Stars';
 import BookingChat from '../../components/messages/BookingChat';
 import PaymentCard from '../../components/payments/PaymentCard';
 import JobConfirmation from '../../components/bookings/JobConfirmation';
+import WorkPhotos from '../../components/bookings/WorkPhotos';
+import PriceChange from '../../components/bookings/PriceChange';
 import PaymentStageBadge from '../../components/payments/PaymentStageBadge';
 import api, { getErrorMessage } from '../../api/client';
 import { useBooking } from '../../hooks/useBooking';
@@ -321,21 +323,9 @@ const BookingDetails = () => {
                 <p className="description-text">{booking.notes}</p>
               </div>
 
-              {booking.images?.length > 0 && (
-                <div className="section-card">
-                  <h3 className="section-title">
-                    <i className="bi bi-images"></i>
-                    Uploaded Photos ({booking.images.length})
-                  </h3>
-                  <div className="images-grid">
-                    {booking.images.map((image, index) => (
-                      <a key={image.id} className="image-thumbnail" href={image.url} target="_blank" rel="noreferrer">
-                        <img src={image.url} alt={`Problem photo ${index + 1}`} />
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              )}
+              <WorkPhotos booking={booking} viewer="resident" onUpdated={(updated, message) => { setBooking(updated); setNotice(message); }} />
+
+              <PriceChange booking={booking} viewer="resident" onUpdated={(updated, message) => { setBooking(updated); setNotice(message); }} />
 
               {/* Pricing */}
               <div className="section-card pricing-summary-section">
@@ -366,7 +356,7 @@ const BookingDetails = () => {
                   </div>
                   <div className="pricing-disclaimer">
                     <i className="bi bi-info-circle"></i>
-                    <span>The price was locked in when you booked. Agree on any extra work with the provider before they start.</span>
+                    <span>The price was set when you booked. If extra work is needed, the provider must ask you to approve a new price here.</span>
                   </div>
                 </div>
               </div>

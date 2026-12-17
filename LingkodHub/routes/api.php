@@ -61,6 +61,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel']);
         Route::post('/bookings/{booking}/confirm', [BookingController::class, 'confirm']);
         Route::post('/bookings/{booking}/report-problem', [BookingController::class, 'reportProblem'])->middleware('throttle:10,1');
+        Route::post('/bookings/{booking}/price-change/respond', [BookingController::class, 'respondToPrice']);
         Route::post('/bookings/{booking}/review', [ReviewController::class, 'store'])->middleware('throttle:20,1');
         Route::post('/bookings/{booking}/payment', [PaymentController::class, 'submit'])->middleware('throttle:10,1');
         Route::get('/reviews', [ReviewController::class, 'index']);
@@ -76,6 +77,10 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post("/bookings/{booking}/{$action}", [ProviderBookingController::class, $action]);
         }
         Route::post('/bookings/{booking}/payment/confirm-cash', [PaymentController::class, 'confirmCash']);
+        Route::post('/bookings/{booking}/price-change', [ProviderBookingController::class, 'proposePrice'])->middleware('throttle:20,1');
+        Route::post('/bookings/{booking}/price-change/withdraw', [ProviderBookingController::class, 'withdrawPrice']);
+        Route::post('/bookings/{booking}/photos', [ProviderBookingController::class, 'addPhotos'])->middleware('throttle:20,1');
+        Route::delete('/bookings/{booking}/photos/{image}', [ProviderBookingController::class, 'deletePhoto']);
 
         Route::get('/reviews', [ReceivedReviewController::class, 'index']);
         Route::get('/earnings', EarningsController::class);

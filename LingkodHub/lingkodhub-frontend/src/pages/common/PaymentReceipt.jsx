@@ -13,6 +13,10 @@ const PaymentReceipt = ({ viewer }) => {
   const backPath = isResident ? `/resident/bookings/${bookingId}` : `/provider/booking/${bookingId}`;
   const { booking, error } = useBooking(apiPath);
   const payment = booking?.payment;
+  // Extra charges (the price went up after the e-wallet payment was sent). Unsent ones that were dropped are left out.
+  const extras = (booking?.extraPayments ?? []).filter((extra) => extra.stage !== 'failed');
+  const settled = (p) => ['paid', 'refund-due', 'refunded'].includes(p.stage);
+  const totalPaid = payment ? [payment, ...extras].filter((p, i) => i === 0 || settled(p)).reduce((sum, p) => sum + p.amount, 0) : 0;
 
   let body;
   if (error) {
@@ -59,7 +63,19 @@ const PaymentReceipt = ({ viewer }) => {
         <div className="pc-receipt-section">
           <div className="pc-receipt-row"><span>Service price</span><span>{peso(booking.servicePrice)}</span></div>
           <div className="pc-receipt-row"><span>Platform fee</span><span>{peso(booking.platformFee)}</span></div>
-          <div className="pc-receipt-total"><span>Total paid</span><span>{peso(payment.amount)}</span></div>
+          {extras.length > 0 && (
+            <div className="pc-receipt-row"><span>First payment</span><span>{peso(payment.amount)}</span></div>
+          )}
+          {extras.map((extra) => (
+            <div key={extra.id} className="pc-receipt-row">
+              <span>
+                Extra charge{extra.referenceNumber ? ` (${extra.methodLabel} ref. ${extra.referenceNumber})` : ''}
+                {!settled(extra) && <> · <PaymentStageBadge stage={extra.stage} /></>}
+              </span>
+              <span>{peso(extra.amount)}</span>
+            </div>
+          ))}
+          <div className="pc-receipt-total"><span>Total paid</span><span>{peso(totalPaid)}</span></div>
         </div>
 
         {payment.stage !== 'paid' && (

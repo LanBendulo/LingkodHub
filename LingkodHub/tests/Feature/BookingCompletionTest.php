@@ -9,11 +9,13 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\AddsWorkPhotos;
 use Tests\TestCase;
 
 /** The resident confirms the job (or reports a problem an admin resolves); admins can cancel active bookings. */
 class BookingCompletionTest extends TestCase
 {
+    use AddsWorkPhotos;
     use RefreshDatabase;
 
     private ProviderService $leakRepair;
@@ -69,6 +71,7 @@ class BookingCompletionTest extends TestCase
         $this->as('resident@demo.com')->postJson("/api/bookings/{$booking->id}/payment", ['reference_number' => "GC{$booking->id}2345678"])->assertOk();
         $this->as('admin@demo.com')->postJson("/api/admin/payments/{$booking->payment->id}/verify")->assertOk();
         $this->provider('start', $booking)->assertOk();
+        $this->addAfterPhoto($booking->id);
         $this->provider('complete', $booking)->assertOk();
 
         return $booking->refresh();

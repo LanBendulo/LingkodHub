@@ -138,7 +138,7 @@ const AdminPayments = () => {
                 </td>
                 <td className="pc-num">
                   <strong>{peso(p.amount)}</strong>
-                  <div className="pc-muted">fee {peso(p.booking.platformFee)}</div>
+                  <div className="pc-muted">{p.kind === 'extra' ? 'extra charge (price went up)' : `fee ${peso(p.booking.platformFee)}`}</div>
                 </td>
                 <td>
                   <PaymentStageBadge stage={p.stage} />
@@ -293,7 +293,7 @@ const AdminPayments = () => {
     return (
       <Dialog title={config.title} onClose={close}>
         <p className="pc-message">
-          {p.booking.reference} · {p.resident.name} · <strong>{peso(p.amount)}</strong> by {p.methodLabel}
+          {p.booking.reference} · {p.resident.name} · <strong>{peso(p.amount)}</strong>{p.kind === 'extra' && ' extra charge'} by {p.methodLabel}
           {p.referenceNumber && <> · reference <code>{p.referenceNumber}</code></>}
         </p>
         {config.text && <p className="pc-message">{config.text}</p>}

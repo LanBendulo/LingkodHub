@@ -4,6 +4,8 @@ import ProviderLayout from '../../layouts/ProviderLayout';
 import BookingChat from '../../components/messages/BookingChat';
 import PaymentCard from '../../components/payments/PaymentCard';
 import JobConfirmation from '../../components/bookings/JobConfirmation';
+import WorkPhotos from '../../components/bookings/WorkPhotos';
+import PriceChange from '../../components/bookings/PriceChange';
 import api, { getErrorMessage } from '../../api/client';
 import { useBooking } from '../../hooks/useBooking';
 import { initials, peso } from '../../utils/providers';
@@ -100,6 +102,12 @@ const BookingDetailsProvider = () => {
   const can = booking.can ?? {};
   const timeline = buildTimeline(booking);
   const today = booking.status === 'confirmed' && !can.start;
+  // The server refuses "done" without an after photo or while a price change is unanswered; say why up front.
+  const completeBlocker = !(booking.images ?? []).some((image) => image.stage === 'after')
+    ? 'Add a photo of the finished work (below) before marking the job as done.'
+    : (booking.priceAdjustments ?? []).some((a) => a.status === 'pending')
+      ? 'Wait for the resident to answer your price change first.'
+      : null;
   const mapsQuery = booking.address ? `${booking.address}, ${booking.barangay}, Davao City` : null;
 
   return (
@@ -245,25 +253,21 @@ const BookingDetailsProvider = () => {
             </div>
           </div>
 
-          {booking.images?.length > 0 && (
-            <div className="detail-card-provider">
-              <h3 className="detail-card-title">
-                <i className="bi bi-images"></i>
-                Uploaded Photos ({booking.images.length})
-              </h3>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '1rem' }}>
-                {booking.images.map((image, index) => (
-                  <a key={image.id} href={image.url} target="_blank" rel="noreferrer">
-                    <img
-                      src={image.url}
-                      alt={`Photo ${index + 1}`}
-                      style={{ width: '100%', height: '200px', objectFit: 'cover', borderRadius: '0.625rem', border: '2px solid #e2e8f0' }}
-                    />
-                  </a>
-                ))}
-              </div>
-            </div>
-          )}
+          <WorkPhotos
+            booking={booking}
+            viewer="provider"
+            onUpdated={(updated, message) => { setBooking(updated); setNotice(message); }}
+            cardClassName="detail-card-provider"
+            titleClassName="detail-card-title"
+          />
+
+          <PriceChange
+            booking={booking}
+            viewer="provider"
+            onUpdated={(updated, message) => { setBooking(updated); setNotice(message); }}
+            cardClassName="detail-card-provider"
+            titleClassName="detail-card-title"
+          />
         </div>
 
         {/* Sidebar */}
@@ -291,7 +295,7 @@ const BookingDetailsProvider = () => {
                 </div>
               </div>
               <div>
-                <div style={{ fontSize: '0.75rem', color: '#2563eb', marginBottom: '0.375rem' }}>Your Price (locked in)</div>
+                <div style={{ fontSize: '0.75rem', color: '#2563eb', marginBottom: '0.375rem' }}>Your Price</div>
                 <div style={{ fontSize: '1.75rem', fontWeight: '800', color: '#2563eb', letterSpacing: '-0.03em' }}>
                   {peso(booking.servicePrice)}
                 </div>
@@ -326,12 +330,19 @@ const BookingDetailsProvider = () => {
                 <button
                   type="button"
                   className="btn-booking-action btn-accept-booking"
-                  style={{ width: '100%', justifyContent: 'center', background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' }}
+                  style={{
+                    width: '100%', justifyContent: 'center', background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                    ...(completeBlocker ? { opacity: 0.5, cursor: 'not-allowed' } : {}),
+                  }}
                   onClick={() => openAction('complete')}
+                  disabled={Boolean(completeBlocker)}
                 >
                   <i className="bi bi-check-circle me-2"></i>
                   Mark Job as Done
                 </button>
+              )}
+              {can.complete && completeBlocker && (
+                <p style={{ fontSize: '0.8125rem', color: '#64748b', margin: 0, textAlign: 'center' }}>{completeBlocker}</p>
               )}
               {booking.resident.phone && (
                 <a className="btn-booking-action btn-view-details" style={{ width: '100%', justifyContent: 'center', textDecoration: 'none' }} href={`tel:${booking.resident.phone}`}>

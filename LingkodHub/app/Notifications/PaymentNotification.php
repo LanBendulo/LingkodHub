@@ -61,7 +61,7 @@ class PaymentNotification extends AppNotification
         $booking = $payment->booking;
         $service = $booking->providerService->service->name;
         $resident = self::shortName($booking->resident->user);
-        $amount = self::peso($payment->amount);
+        $amount = self::peso($payment->amount).($payment->isExtra() ? ' (extra charge)' : '');
         $method = $payment->methodLabel();
         $ref = $booking->reference();
         $residentLink = "/resident/bookings/{$booking->id}";
