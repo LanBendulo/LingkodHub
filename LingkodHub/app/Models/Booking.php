@@ -17,6 +17,8 @@ class Booking extends Model
     public const STATUS_COMPLETED = 'completed';
     public const STATUS_CANCELLED = 'cancelled';
     public const STATUS_DECLINED = 'declined';
+    public const STATUS_EXPIRED = 'expired';     // the provider never answered before the appointment time
+    public const STATUS_NO_SHOW = 'no-show';     // accepted, but never started
 
     /** The provider has committed to these jobs: they occupy the time slot. */
     public const BUSY_STATUSES = [self::STATUS_CONFIRMED, 'scheduled', self::STATUS_IN_PROGRESS];
@@ -25,7 +27,15 @@ class Booking extends Model
     public const CONTACT_STATUSES = [self::STATUS_CONFIRMED, 'scheduled', self::STATUS_IN_PROGRESS, self::STATUS_COMPLETED];
 
     /** The job will not happen. */
-    public const CLOSED_STATUSES = [self::STATUS_CANCELLED, self::STATUS_DECLINED];
+    public const CLOSED_STATUSES = [self::STATUS_CANCELLED, self::STATUS_DECLINED, self::STATUS_EXPIRED, self::STATUS_NO_SHOW];
+
+    public const ALL_STATUSES = [
+        self::STATUS_PENDING, self::STATUS_CONFIRMED, 'scheduled', self::STATUS_IN_PROGRESS, self::STATUS_COMPLETED,
+        self::STATUS_CANCELLED, self::STATUS_DECLINED, self::STATUS_EXPIRED, self::STATUS_NO_SHOW,
+    ];
+
+    /** Accepted jobs that have not started yet. */
+    public const UPCOMING_STATUSES = [self::STATUS_CONFIRMED, 'scheduled'];
 
     /** E-wallet payments can be sent once the provider has accepted (so declined requests never need a refund). */
     public const PAYABLE_STATUSES = [self::STATUS_CONFIRMED, 'scheduled', self::STATUS_IN_PROGRESS, self::STATUS_COMPLETED];
@@ -47,6 +57,9 @@ class Booking extends Model
             'booking_date' => 'date:Y-m-d',
             'platform_fee' => 'decimal:2',
             'total_amount' => 'decimal:2',
+            'response_reminder_sent_at' => 'datetime',
+            'reminder_sent_at' => 'datetime',
+            'overdue_notified_at' => 'datetime',
         ];
     }
 
@@ -127,8 +140,14 @@ class Booking extends Model
      */
     public function messagingClosedReason(): ?string
     {
-        if (in_array($this->status, [self::STATUS_CANCELLED, self::STATUS_DECLINED], true)) {
-            return "This booking was {$this->status}, so the conversation is closed.";
+        if (in_array($this->status, self::CLOSED_STATUSES, true)) {
+            $what = match ($this->status) {
+                self::STATUS_EXPIRED => 'request expired',
+                self::STATUS_NO_SHOW => 'job was never started',
+                default => "booking was {$this->status}",
+            };
+
+            return "This {$what}, so the conversation is closed.";
         }
 
         if ($this->status === self::STATUS_COMPLETED) {
@@ -153,13 +172,19 @@ class Booking extends Model
         return in_array($this->status, self::CONTACT_STATUSES, true);
     }
 
-    /** Changes the status and records who did it (and why) in the booking's history. */
-    public function changeStatus(string $status, User $by, ?string $remarks = null): void
+    /** Changes the status and records who did it (and why) in the booking's history. $by is null when LingkodHub did it. */
+    public function changeStatus(string $status, ?User $by, ?string $remarks = null): void
     {
         $this->status = $status;
         $this->save();
 
-        $this->history()->create(['status' => $status, 'remarks' => $remarks, 'changed_by' => $by->id]);
+        $this->history()->create(['status' => $status, 'remarks' => $remarks, 'changed_by' => $by?->id]);
+    }
+
+    /** The appointment as a moment in Davao City time. */
+    public function scheduledAt(): Carbon
+    {
+        return Carbon::parse($this->booking_date->format('Y-m-d').' '.$this->booking_time, self::TIMEZONE);
     }
 
     /** Booking reference shown to people, e.g. BK-000042. */

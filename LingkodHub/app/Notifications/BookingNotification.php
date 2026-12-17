@@ -28,6 +28,17 @@ class BookingNotification extends AppNotification
 
     public const CANCELLED_BY_PROVIDER = 'cancelled-by-provider';
 
+    // From the scheduled job (bookings:sweep)
+    public const RESPONSE_REMINDER = 'response-reminder'; // to the provider
+
+    public const EXPIRED = 'expired';                     // to both
+
+    public const REMINDER = 'reminder';                   // to both
+
+    public const OVERDUE = 'overdue';                     // to both
+
+    public const NO_SHOW = 'no-show';                     // to both
+
     public function __construct(public Booking $booking, public string $event, public ?string $reason = null)
     {
         $this->booking->loadMissing(['providerService.service', 'providerService.provider', 'resident.user']);
@@ -37,20 +48,35 @@ class BookingNotification extends AppNotification
     public static function send(Booking $booking, string $event, ?string $reason = null): void
     {
         $notification = new self($booking, $event, $reason);
-        $recipient = in_array($event, [self::REQUESTED, self::CANCELLED_BY_RESIDENT], true)
+        $recipient = in_array($event, [self::REQUESTED, self::CANCELLED_BY_RESIDENT, self::RESPONSE_REMINDER], true)
             ? $booking->providerService->provider->user
             : $booking->resident->user;
 
         $recipient?->notify($notification);
     }
 
+    /** Sends $event to the resident and the provider (each gets their own wording). */
+    public static function sendToBoth(Booking $booking, string $event): void
+    {
+        $notification = new self($booking, $event);
+        $booking->resident->user?->notify($notification);
+        $booking->providerService->provider->user?->notify($notification);
+    }
+
     protected function payload(User $notifiable): array
     {
         $booking = $this->booking;
+        $toProvider = $notifiable->id === $booking->providerService->provider->user_id;
         $service = $booking->providerService->service->name;
         $business = $booking->providerService->provider->business_name;
         $resident = self::shortName($booking->resident->user);
         $when = self::when($booking);
+        $time = date('g:i A', strtotime($booking->booking_time));
+        $day = match ($booking->booking_date->format('Y-m-d')) {
+            now(Booking::TIMEZONE)->toDateString() => 'today',
+            now(Booking::TIMEZONE)->addDay()->toDateString() => 'tomorrow',
+            default => 'on '.$booking->booking_date->format('M j'),
+        };
         $reason = $this->reason ? " Reason: {$this->reason}" : '';
         $providerLink = "/provider/booking/{$booking->id}";
         $residentLink = "/resident/bookings/{$booking->id}";
@@ -70,6 +96,26 @@ class BookingNotification extends AppNotification
                 "{$business} marked your {$service} as completed. How did it go? Leave a review.", "{$residentLink}?review=1", 'bi-star', 'success'],
             self::CANCELLED_BY_PROVIDER => ['Booking cancelled by provider',
                 "{$business} cancelled your {$service} on {$when}.{$reason}", $residentLink, 'bi-x-circle', 'danger'],
+            self::RESPONSE_REMINDER => ['Request waiting for your answer',
+                "{$resident} is waiting for you to accept or decline {$service} {$day} at {$time}. It expires at that time.",
+                $providerLink, 'bi-hourglass-split', 'warning'],
+            self::EXPIRED => $toProvider
+                ? ['Request expired', "{$resident}'s request for {$service} on {$when} expired because it was not answered in time.",
+                    $providerLink, 'bi-hourglass-bottom', 'secondary']
+                : ['Request expired', "{$business} did not respond to your {$service} request for {$when}. You can book another provider.",
+                    $residentLink, 'bi-hourglass-bottom', 'secondary'],
+            self::REMINDER => $toProvider
+                ? ['Upcoming job', "Reminder: {$service} for {$resident} {$day} at {$time}.", $providerLink, 'bi-alarm', 'primary']
+                : ['Upcoming service', "Reminder: {$business} is coming for your {$service} {$day} at {$time}.", $residentLink, 'bi-alarm', 'primary'],
+            self::OVERDUE => $toProvider
+                ? ['Job not started yet', "{$service} for {$resident} was due at {$time}. Tap Start when you begin, or cancel if you can't make it. It will be marked as a no-show after a day.",
+                    $providerLink, 'bi-exclamation-triangle', 'warning']
+                : ['Service not started yet', "{$business} has not started your {$service} that was due at {$time}. Message them, or cancel the booking if they did not come.",
+                    $residentLink, 'bi-exclamation-triangle', 'warning'],
+            self::NO_SHOW => $toProvider
+                ? ['Job marked as no-show', "{$service} for {$resident} on {$when} was never started, so it was closed.", $providerLink, 'bi-calendar-x', 'danger']
+                : ['Booking closed', "Your {$service} with {$business} on {$when} was never started, so it was closed.".($booking->payment?->status === 'paid' ? ' Your payment will be refunded.' : ''),
+                    $residentLink, 'bi-calendar-x', 'danger'],
             default => throw new InvalidArgumentException("Unknown booking event {$this->event}."),
         };
 

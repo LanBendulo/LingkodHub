@@ -4,7 +4,7 @@ import MarketplaceLayout from '../../layouts/MarketplaceLayout';
 import ProviderAvatar from '../../components/marketplace/ProviderAvatar';
 import { useBookingList } from '../../hooks/useBookingList';
 import { peso, formatRating } from '../../utils/providers';
-import { formatBookingDate, formatBookingTime, statusMeta } from '../../utils/bookings';
+import { closedLabel, formatBookingDate, formatBookingTime, isClosedStatus, statusMeta } from '../../utils/bookings';
 import './MyBookings.css';
 
 // Tab id -> status filter sent to the API
@@ -14,7 +14,7 @@ const TABS = [
   { id: 'pending', label: 'Pending', status: 'pending' },
   { id: 'in-progress', label: 'In Progress', status: 'in-progress' },
   { id: 'completed', label: 'Completed', status: 'completed' },
-  { id: 'cancelled', label: 'Cancelled', status: 'cancelled,declined' },
+  { id: 'cancelled', label: 'Cancelled', status: 'cancelled,declined,expired,no-show' },
 ];
 
 const countFor = (counts, tabId) => {
@@ -175,10 +175,10 @@ const MyBookings = () => {
                         <span className="price-value">{peso(booking.totalAmount)}</span>
                       </div>
 
-                      {['cancelled', 'declined'].includes(booking.status) && booking.cancelReason && (
+                      {isClosedStatus(booking.status) && booking.cancelReason && (
                         <div className="cancel-info">
                           <i className="bi bi-info-circle"></i>
-                          <span>{booking.status === 'declined' ? 'Declined' : 'Cancelled'}: {booking.cancelReason}</span>
+                          <span>{closedLabel(booking.status)}: {booking.cancelReason}</span>
                         </div>
                       )}
                     </div>

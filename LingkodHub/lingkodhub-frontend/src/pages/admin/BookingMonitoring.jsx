@@ -17,6 +17,8 @@ const STATUS_FILTERS = [
   { value: 'completed', label: 'Completed' },
   { value: 'cancelled', label: 'Cancelled' },
   { value: 'declined', label: 'Declined' },
+  { value: 'expired', label: 'Expired' },
+  { value: 'no-show', label: 'No-show' },
 ];
 
 /** Loads one booking's status history when its row is opened. */

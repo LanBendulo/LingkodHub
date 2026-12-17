@@ -20,7 +20,7 @@ trait ListsBookings
         'providerService.service.category', 'providerService.provider.user', 'resident.user', 'barangay', 'payment', 'review',
     ];
 
-    protected const ALL_STATUSES = ['pending', 'confirmed', 'scheduled', 'in-progress', 'completed', 'cancelled', 'declined'];
+    protected const ALL_STATUSES = Booking::ALL_STATUSES;
 
     protected function listBookings(Request $request, Builder $scope): AnonymousResourceCollection
     {

@@ -1,8 +1,21 @@
 <?php
 
+use App\Services\BookingSweeper;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+Artisan::command('bookings:sweep', function (BookingSweeper $sweeper) {
+    $done = $sweeper->run();
+    $this->info(sprintf(
+        'Expired %d request(s), marked %d no-show(s), sent %d response reminder(s), %d upcoming reminder(s), %d overdue notice(s).',
+        $done['expired'], $done['noShows'], $done['responseReminders'], $done['reminders'], $done['overdue'],
+    ));
+})->purpose('Expire unanswered requests, close jobs that never started, and send booking reminders');
+
+// Needs the scheduler running: `php artisan schedule:work` while developing, or a cron entry for `schedule:run` on a server.
+Schedule::command('bookings:sweep')->everyFiveMinutes()->withoutOverlapping();

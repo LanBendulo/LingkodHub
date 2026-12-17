@@ -13,7 +13,7 @@ const FILTERS = [
   { id: 'confirmed', label: 'Confirmed', status: 'confirmed,scheduled', color: '#2563eb' },
   { id: 'in-progress', label: 'In Progress', status: 'in-progress', color: '#8b5cf6' },
   { id: 'completed', label: 'Completed', status: 'completed', color: '#10b981' },
-  { id: 'declined', label: 'Declined / Cancelled', status: 'declined,cancelled', color: '#dc2626' },
+  { id: 'declined', label: 'Declined / Cancelled', status: 'declined,cancelled,expired,no-show', color: '#dc2626' },
 ];
 
 const countFor = (counts, filter) =>

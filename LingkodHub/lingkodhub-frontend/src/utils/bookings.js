@@ -9,7 +9,17 @@ export const STATUS_META = {
   completed: { label: 'Completed', longLabel: 'Completed', color: '#059669', bg: '#d1fae5', icon: 'bi-check-all' },
   cancelled: { label: 'Cancelled', longLabel: 'Cancelled', color: '#dc2626', bg: '#fee2e2', icon: 'bi-x-circle-fill' },
   declined: { label: 'Declined', longLabel: 'Declined by provider', color: '#dc2626', bg: '#fee2e2', icon: 'bi-x-circle-fill' },
+  expired: { label: 'Expired', longLabel: 'Request expired', color: '#64748b', bg: '#f1f5f9', icon: 'bi-hourglass-bottom' },
+  'no-show': { label: 'No-show', longLabel: 'Never started', color: '#b91c1c', bg: '#fee2e2', icon: 'bi-calendar-x' },
 };
+
+/** The job will not happen (matches Booking::CLOSED_STATUSES on the server). */
+export const CLOSED_STATUSES = ['cancelled', 'declined', 'expired', 'no-show'];
+
+export const isClosedStatus = (status) => CLOSED_STATUSES.includes(status);
+
+/** "Declined: reason" style prefix for the reason a booking was closed. */
+export const closedLabel = (status) => STATUS_META[status]?.label ?? 'Cancelled';
 
 export const statusMeta = (status) => STATUS_META[status] ?? STATUS_META.pending;
 
@@ -44,6 +54,8 @@ const HISTORY_LABELS = {
   completed: 'Service completed',
   cancelled: 'Booking cancelled',
   declined: 'Provider declined',
+  expired: 'Request expired',
+  'no-show': 'Closed as no-show',
 };
 
 const NORMAL_STEPS = ['pending', 'confirmed', 'in-progress', 'completed'];
@@ -58,10 +70,10 @@ export const buildTimeline = (booking) => {
     label: HISTORY_LABELS[entry.status] ?? entry.status,
     at: entry.at,
     remarks: entry.remarks,
-    by: entry.by,
+    by: entry.by === 'system' ? 'LingkodHub' : entry.by,
     done: true,
   }));
-  if (['cancelled', 'declined', 'completed'].includes(booking.status)) return happened;
+  if (isClosedStatus(booking.status) || booking.status === 'completed') return happened;
 
   const reached = (booking.history ?? []).map((entry) => entry.status);
   const upcoming = NORMAL_STEPS.filter((step) => !reached.includes(step)).map((step) => ({

@@ -5,6 +5,7 @@ export const TONE_COLORS = {
   warning: { color: '#d97706', bg: 'rgba(245, 158, 11, 0.14)' },
   danger: { color: '#dc2626', bg: 'rgba(220, 38, 38, 0.1)' },
   info: { color: '#0891b2', bg: 'rgba(6, 182, 212, 0.12)' },
+  secondary: { color: '#64748b', bg: 'rgba(100, 116, 139, 0.12)' },
 };
 
 export const toneColors = (tone) => TONE_COLORS[tone] ?? TONE_COLORS.primary;

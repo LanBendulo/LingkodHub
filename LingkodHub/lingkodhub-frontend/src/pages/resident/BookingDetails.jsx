@@ -10,7 +10,7 @@ import api, { getErrorMessage } from '../../api/client';
 import { useBooking } from '../../hooks/useBooking';
 import { formatRating, peso } from '../../utils/providers';
 import {
-  buildTimeline, formatBookingDate, formatBookingTime, formatDateTime, paymentLabel, statusMeta,
+  buildTimeline, formatBookingDate, formatBookingTime, formatDateTime, isClosedStatus, paymentLabel, statusMeta,
 } from '../../utils/bookings';
 import './BookingDetails.css';
 
@@ -94,7 +94,7 @@ const BookingDetails = () => {
   const statusBadge = statusMeta(booking.status);
   const timeline = buildTimeline(booking);
   const servicePrice = booking.servicePrice;
-  const isClosed = ['cancelled', 'declined'].includes(booking.status);
+  const isClosed = isClosedStatus(booking.status);
 
   return (
     <MarketplaceLayout showSearch={false}>
@@ -140,8 +140,13 @@ const BookingDetails = () => {
             <div className="modal-warning-box" style={{ marginBottom: '1rem' }}>
               <i className="bi bi-info-circle-fill"></i>
               <span>
-                {booking.status === 'declined' ? 'The provider declined this request: ' : 'This booking was cancelled: '}
+                {{
+                  declined: 'The provider declined this request: ',
+                  expired: 'This request expired. ',
+                  'no-show': 'This booking was closed. ',
+                }[booking.status] ?? 'This booking was cancelled: '}
                 {booking.cancelReason}
+                {booking.status === 'expired' && ' You can book another provider.'}
               </span>
             </div>
           )}

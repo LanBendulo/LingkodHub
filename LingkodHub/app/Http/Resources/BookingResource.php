@@ -96,7 +96,7 @@ class BookingResource extends JsonResource
             'history' => $this->whenLoaded('history', fn () => $this->history->map(fn ($entry) => [
                 'status' => $entry->status,
                 'remarks' => $entry->remarks,
-                'by' => $entry->changedBy?->role,
+                'by' => $entry->changed_by ? $entry->changedBy?->role : 'system',
                 'at' => $entry->created_at?->toIso8601String(),
             ])->values()),
             'can' => $this->allowedActions($viewer),

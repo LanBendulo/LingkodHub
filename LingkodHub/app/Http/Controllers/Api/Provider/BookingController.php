@@ -39,6 +39,8 @@ class BookingController extends Controller
     {
         return $this->transition($request, $booking, [Booking::STATUS_PENDING], Booking::STATUS_CONFIRMED,
             'Booking accepted.', null, function (Booking $locked) {
+                abort_if($locked->scheduledAt()->isPast(), 409,
+                    'The appointment time for this request has passed, so it can no longer be accepted.');
                 $clash = Booking::query()->forProvider($this->providerId)
                     ->whereKeyNot($locked->id)
                     ->whereDate('booking_date', $locked->booking_date)

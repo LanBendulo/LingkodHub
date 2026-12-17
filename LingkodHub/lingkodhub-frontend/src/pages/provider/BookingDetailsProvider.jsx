@@ -7,7 +7,7 @@ import api, { getErrorMessage } from '../../api/client';
 import { useBooking } from '../../hooks/useBooking';
 import { initials, peso } from '../../utils/providers';
 import {
-  buildTimeline, formatBookingDate, formatBookingTime, formatDateTime, paymentLabel, statusMeta,
+  buildTimeline, closedLabel, formatBookingDate, formatBookingTime, formatDateTime, isClosedStatus, paymentLabel, statusMeta,
 } from '../../utils/bookings';
 import './ProviderWorkflow.css';
 
@@ -126,10 +126,10 @@ const BookingDetailsProvider = () => {
           <span>{notice}</span>
         </div>
       )}
-      {['cancelled', 'declined'].includes(booking.status) && booking.cancelReason && (
+      {isClosedStatus(booking.status) && booking.cancelReason && (
         <div className="modal-warning" style={{ marginBottom: '1rem' }}>
           <i className="bi bi-info-circle"></i>
-          <span>{booking.status === 'declined' ? 'Declined' : 'Cancelled'}: {booking.cancelReason}</span>
+          <span>{closedLabel(booking.status)}: {booking.cancelReason}</span>
         </div>
       )}
 
