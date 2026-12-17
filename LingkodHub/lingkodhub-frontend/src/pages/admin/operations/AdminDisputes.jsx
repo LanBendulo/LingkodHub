@@ -1,0 +1,267 @@
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import AdminLayout from '../../../layouts/AdminLayout';
+import api, { getErrorMessage } from '../../../api/client';
+import { formatBookingDate, formatBookingTime, formatDateTime, statusMeta } from '../../../utils/bookings';
+import { peso } from '../../../utils/providers';
+import { stageMeta } from '../../../utils/payments';
+import '../../../components/payments/Payments.css';
+import './AdminDisputes.css';
+
+const TABS = [
+  { id: 'open', label: 'Open', icon: 'bi-flag' },
+  { id: 'resolved', label: 'Resolved', icon: 'bi-check2-all' },
+];
+
+const OUTCOMES = [
+  {
+    value: 'completed',
+    label: 'Count the job as done',
+    hint: 'The booking is completed: the provider is paid as usual and the resident can leave a review.',
+  },
+  {
+    value: 'cancelled',
+    label: 'Cancel the booking',
+    hint: 'No platform fee is charged. If the resident paid by GCash or Maya, the refund appears under Payments → Refunds.',
+  },
+];
+
+/** The booking's chat, loaded when the admin opens it. */
+const ChatLog = ({ disputeId }) => {
+  const [state, setState] = useState({ messages: null, error: '' });
+  useEffect(() => {
+    let cancelled = false;
+    api.get(`/admin/disputes/${disputeId}/messages`)
+      .then(({ data }) => { if (!cancelled) setState({ messages: data.data, error: '' }); })
+      .catch((err) => { if (!cancelled) setState({ messages: [], error: getErrorMessage(err) }); });
+    return () => { cancelled = true; };
+  }, [disputeId]);
+
+  if (state.error) return <div className="pc-alert pc-alert-danger"><span>{state.error}</span></div>;
+  if (!state.messages) return <div className="pc-muted">Loading chat…</div>;
+  if (state.messages.length === 0) return <div className="pc-muted">The resident and provider did not message each other.</div>;
+  return (
+    <div className="ad-chat">
+      {state.messages.map((m) => (
+        <div key={m.id} className={`ad-chat-msg ad-chat-${m.from}`}>
+          <div className="ad-chat-meta">{m.from === 'resident' ? 'Resident' : 'Provider'} · {formatDateTime(m.createdAt)}</div>
+          <div className="ad-chat-body">{m.body}</div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+const AdminDisputes = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = searchParams.get('tab') === 'resolved' ? 'resolved' : 'open';
+  const [search, setSearch] = useState('');
+  const [query, setQuery] = useState('');
+  const [tick, setTick] = useState(0);
+  const [result, setResult] = useState({ key: null, disputes: [], counts: {}, error: '' });
+  const [notice, setNotice] = useState('');
+  const [chatOpen, setChatOpen] = useState(null);
+
+  const [dialog, setDialog] = useState(null);
+  const [outcome, setOutcome] = useState('');
+  const [notes, setNotes] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState('');
+
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery(search.trim()), 350);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const requestKey = `${tab}|${query}#${tick}`;
+  useEffect(() => {
+    let cancelled = false;
+    api.get('/admin/disputes', { params: { tab, q: query || undefined, per_page: 50 } })
+      .then(({ data }) => { if (!cancelled) setResult({ key: requestKey, disputes: data.data, counts: data.meta.counts, error: '' }); })
+      .catch((err) => { if (!cancelled) setResult((current) => ({ ...current, key: requestKey, error: getErrorMessage(err, 'Could not load reports.') })); });
+    return () => { cancelled = true; };
+  }, [tab, query, requestKey]);
+
+  const loading = result.key !== requestKey;
+  const switchTab = (id) => { setNotice(''); setChatOpen(null); setSearchParams(id === 'open' ? {} : { tab: id }); };
+  const openResolve = (dispute) => { setDialog(dispute); setOutcome(''); setNotes(''); setFormError(''); };
+  const close = () => { if (!saving) setDialog(null); };
+
+  const resolve = async (e) => {
+    e.preventDefault();
+    if (!outcome) { setFormError('Choose how to resolve this report.'); return; }
+    if (!notes.trim()) { setFormError('Explain the decision. The resident and the provider will both see it.'); return; }
+    setSaving(true);
+    setFormError('');
+    try {
+      const { data } = await api.post(`/admin/disputes/${dialog.id}/resolve`, { outcome, notes: notes.trim() });
+      setNotice(`${dialog.booking.reference}: ${data.message}`);
+      setDialog(null);
+      setTick((t) => t + 1);
+    } catch (err) {
+      const errors = err.response?.data?.errors;
+      setFormError(errors ? Object.values(errors)[0][0] : getErrorMessage(err));
+      if (err.response?.status === 409) setTick((t) => t + 1);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <AdminLayout>
+      <div className="page-header">
+        <div>
+          <div className="breadcrumb-nav">
+            <i className="bi bi-house-door"></i>
+            <span>Dashboard</span>
+            <i className="bi bi-chevron-right" style={{ fontSize: '0.7rem', margin: '0 0.25rem' }}></i>
+            <span>Disputes</span>
+          </div>
+          <h1 className="page-title">Disputes</h1>
+          <p className="page-subtitle">Problems residents reported instead of confirming a job. Read the report and the chat, then decide.</p>
+        </div>
+      </div>
+
+      <div className="ad-toolbar">
+        <div className="pc-tabs" role="tablist">
+          {TABS.map((t) => (
+            <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={`pc-tab ${tab === t.id ? 'active' : ''}`} onClick={() => switchTab(t.id)}>
+              <i className={`bi ${t.icon}`}></i>
+              {t.label}
+              {result.counts[t.id] > 0 && <span className="pc-count">{result.counts[t.id]}</span>}
+            </button>
+          ))}
+        </div>
+        <input
+          className="pc-input ad-search"
+          type="search"
+          placeholder="Booking number, resident or provider…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          aria-label="Search reports"
+        />
+      </div>
+
+      {notice && (
+        <div className="pc-alert" style={{ background: '#ecfdf5', color: '#047857' }}>
+          <i className="bi bi-check-circle-fill"></i>
+          <span>{notice}</span>
+        </div>
+      )}
+      {result.error && <div className="pc-alert pc-alert-danger"><span>{result.error}</span></div>}
+
+      {result.disputes.length === 0 && (
+        <div className="pc-panel">
+          <div className="pc-empty">
+            {loading ? 'Loading…' : query ? 'No reports match your search.' : tab === 'open' ? 'No open reports. Nice!' : 'No resolved reports yet.'}
+          </div>
+        </div>
+      )}
+
+      <div className="ad-list" style={{ opacity: loading && result.disputes.length ? 0.6 : 1 }}>
+        {result.disputes.map((d) => {
+          const badge = statusMeta(d.booking.status);
+          const stage = d.booking.payment ? stageMeta(d.booking.payment.stage) : null;
+          return (
+            <div key={d.id} className="pc-panel ad-card">
+              <div className="ad-card-head">
+                <div>
+                  <strong className="ad-ref">{d.booking.reference}</strong>
+                  <span className="ad-sub">{d.booking.service} · {formatBookingDate(d.booking.date)} at {formatBookingTime(d.booking.time)}</span>
+                </div>
+                <span className="ad-badge" style={{ color: badge.color, background: badge.bg }}>
+                  <i className={`bi ${badge.icon}`}></i> {badge.label}
+                </span>
+              </div>
+
+              <div className="ad-grid">
+                <div>
+                  <div className="ad-label">Resident</div>
+                  {d.resident.name}
+                  <div className="pc-muted">{d.resident.phone || '—'} · {d.resident.email}</div>
+                </div>
+                <div>
+                  <div className="ad-label">Provider</div>
+                  {d.provider.businessName}
+                  <div className="pc-muted">{d.provider.phone || '—'} · {d.provider.email}</div>
+                </div>
+                <div>
+                  <div className="ad-label">Payment</div>
+                  <strong>{peso(d.booking.totalAmount)}</strong> by {d.booking.payment?.methodLabel ?? '—'}
+                  {stage && <div className="pc-muted">{stage.label}</div>}
+                </div>
+              </div>
+
+              <div className="ad-report">
+                <div className="ad-label">
+                  <i className="bi bi-flag-fill"></i> {d.reasonLabel} · reported {formatDateTime(d.createdAt)}
+                  {d.booking.markedDoneAt && <> (job marked done {formatDateTime(d.booking.markedDoneAt)})</>}
+                </div>
+                <p>{d.details}</p>
+              </div>
+
+              {d.status === 'resolved' && (
+                <div className="ad-resolution">
+                  <strong>{d.resolution === 'completed' ? 'Counted as done' : 'Booking cancelled'}</strong>
+                  {' '}by {d.resolvedBy ?? 'an admin'} on {formatDateTime(d.resolvedAt)}
+                  <p>{d.resolutionNotes}</p>
+                </div>
+              )}
+
+              <div className="pc-actions ad-actions">
+                <button type="button" className="pc-small-button" onClick={() => setChatOpen(chatOpen === d.id ? null : d.id)} aria-expanded={chatOpen === d.id}>
+                  <i className="bi bi-chat-dots"></i> {chatOpen === d.id ? 'Hide chat' : 'View chat'}
+                </button>
+                {d.status === 'open' && (
+                  <button type="button" className="pc-small-button pc-primary" onClick={() => openResolve(d)}>
+                    <i className="bi bi-shield-check"></i> Resolve
+                  </button>
+                )}
+              </div>
+              {chatOpen === d.id && <ChatLog disputeId={d.id} />}
+            </div>
+          );
+        })}
+      </div>
+
+      {dialog && (
+        <div className="pc-modal-backdrop" onClick={close}>
+          <div className="pc-modal" role="dialog" aria-modal="true" aria-label="Resolve report" onClick={(e) => e.stopPropagation()}>
+            <h3>Resolve {dialog.booking.reference}</h3>
+            <p className="pc-message">
+              {dialog.resident.name} reported: <strong>{dialog.reasonLabel}</strong>. {dialog.provider.businessName} ·{' '}
+              {peso(dialog.booking.totalAmount)} by {dialog.booking.payment?.methodLabel}.
+            </p>
+            <form onSubmit={resolve}>
+              <fieldset className="ad-outcomes" disabled={saving}>
+                <legend className="ad-label">Decision</legend>
+                {OUTCOMES.map((o) => (
+                  <label key={o.value} className={`ad-outcome ${outcome === o.value ? 'active' : ''}`}>
+                    <input type="radio" name="outcome" value={o.value} checked={outcome === o.value} onChange={() => { setOutcome(o.value); setFormError(''); }} />
+                    <span>
+                      <strong>{o.label}</strong>
+                      <span className="pc-muted">{o.hint}</span>
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+              <label htmlFor="ad-notes">Explanation (shown to both)</label>
+              <textarea id="ad-notes" className="pc-input" rows={3} maxLength={1000} value={notes}
+                onChange={(e) => setNotes(e.target.value)} disabled={saving}
+                placeholder="e.g., The chat shows the extra charge was agreed before the work." />
+              {formError && <div className="pc-alert pc-alert-danger" style={{ marginTop: '0.75rem' }}><span>{formError}</span></div>}
+              <div className="pc-modal-actions">
+                <button type="button" className="pc-small-button" onClick={close} disabled={saving}>Cancel</button>
+                <button type="submit" className={`pc-small-button ${outcome === 'cancelled' ? 'pc-danger' : 'pc-primary'}`} disabled={saving}>
+                  {saving ? 'Saving…' : 'Resolve'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </AdminLayout>
+  );
+};
+
+export default AdminDisputes;

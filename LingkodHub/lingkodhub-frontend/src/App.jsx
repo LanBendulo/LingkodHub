@@ -12,45 +12,44 @@ import ForgotPassword from './pages/public/ForgotPassword';
 
 // Resident Pages
 import ResidentHome from './pages/resident/ResidentHome';
-import FindServices from './pages/resident/FindServices';
-import ProviderDirectory from './pages/resident/ProviderDirectory';
-import ProviderProfile from './pages/resident/ProviderProfile';
-import BookingWizard from './pages/resident/BookingWizard';
-import BookService from './pages/resident/BookService';
-import MyBookings from './pages/resident/MyBookings';
-import BookingDetails from './pages/resident/BookingDetails';
-import ResidentReviews from './pages/resident/ResidentReviews';
-import ResidentNotifications from './pages/resident/ResidentNotifications';
-import ResidentMessages from './pages/resident/ResidentMessages';
-import ResidentProfile from './pages/resident/ResidentProfile';
+import FindServices from './pages/resident/providers/FindServices';
+import ProviderDirectory from './pages/resident/providers/ProviderDirectory';
+import ProviderProfile from './pages/resident/providers/ProviderProfile';
+import BookService from './pages/resident/bookings/BookService';
+import MyBookings from './pages/resident/bookings/MyBookings';
+import BookingDetails from './pages/resident/bookings/BookingDetails';
+import ResidentReviews from './pages/resident/account/ResidentReviews';
+import ResidentNotifications from './pages/resident/inbox/ResidentNotifications';
+import ResidentMessages from './pages/resident/inbox/ResidentMessages';
+import ResidentProfile from './pages/resident/account/ResidentProfile';
 
 // Provider Pages
 import ProviderDashboard from './pages/provider/ProviderDashboard';
-import BookingRequests from './pages/provider/BookingRequests';
-import BookingDetailsProvider from './pages/provider/BookingDetailsProvider';
-import TodaysSchedule from './pages/provider/TodaysSchedule';
-import ServiceInProgress from './pages/provider/ServiceInProgress';
-import WorkingHours from './pages/provider/WorkingHours';
-import ServicesManagement from './pages/provider/ServicesManagement';
-import ProviderNotifications from './pages/provider/ProviderNotifications';
-import ProviderMessages from './pages/provider/ProviderMessages';
-import ProviderReviews from './pages/provider/ProviderReviews';
-import ProviderAnalytics from './pages/provider/ProviderAnalytics';
-import ProviderProfilePage from './pages/provider/ProviderProfilePage';
-import ProviderEarnings from './pages/provider/ProviderEarnings';
+import BookingRequests from './pages/provider/jobs/BookingRequests';
+import JobDetails from './pages/provider/jobs/JobDetails';
+import TodaysSchedule from './pages/provider/jobs/TodaysSchedule';
+import ServiceInProgress from './pages/provider/jobs/ServiceInProgress';
+import WorkingHours from './pages/provider/business/WorkingHours';
+import ServicesManagement from './pages/provider/business/ServicesManagement';
+import ProviderNotifications from './pages/provider/inbox/ProviderNotifications';
+import ProviderMessages from './pages/provider/inbox/ProviderMessages';
+import ProviderReviews from './pages/provider/insights/ProviderReviews';
+import ProviderAnalytics from './pages/provider/insights/ProviderAnalytics';
+import BusinessProfile from './pages/provider/business/BusinessProfile';
+import ProviderEarnings from './pages/provider/insights/ProviderEarnings';
 
 // Admin Pages
 import AdminDashboard from './pages/admin/AdminDashboard';
-import DemandTrendAnalytics from './pages/admin/DemandTrendAnalytics';
-import UserManagement from './pages/admin/UserManagement';
-import ProviderManagement from './pages/admin/ProviderManagement';
-import BookingMonitoring from './pages/admin/BookingMonitoring';
-import Reports from './pages/admin/Reports';
-import ReportPrint from './pages/admin/ReportPrint';
-import AdminNotifications from './pages/admin/AdminNotifications';
-import Settings from './pages/admin/Settings';
-import AdminPayments from './pages/admin/AdminPayments';
-import AdminDisputes from './pages/admin/AdminDisputes';
+import DemandAnalytics from './pages/admin/analytics/DemandAnalytics';
+import UserManagement from './pages/admin/operations/UserManagement';
+import ProviderManagement from './pages/admin/operations/ProviderManagement';
+import BookingMonitoring from './pages/admin/operations/BookingMonitoring';
+import Reports from './pages/admin/analytics/Reports';
+import ReportPrint from './pages/admin/analytics/ReportPrint';
+import AdminNotifications from './pages/admin/system/AdminNotifications';
+import Settings from './pages/admin/system/Settings';
+import AdminPayments from './pages/admin/operations/AdminPayments';
+import AdminDisputes from './pages/admin/operations/AdminDisputes';
 import PaymentReceipt from './pages/common/PaymentReceipt';
 
 function App() {
@@ -71,7 +70,6 @@ function App() {
           <Route path="/resident/find-services" element={<FindServices />} />
           <Route path="/resident/providers" element={<ProviderDirectory />} />
           <Route path="/resident/provider/:id" element={<ProviderProfile />} />
-          <Route path="/resident/booking/:step?" element={<BookingWizard />} />
           <Route path="/resident/book-service" element={<BookService />} />
           <Route path="/resident/bookings" element={<MyBookings />} />
           <Route path="/resident/bookings/:bookingId" element={<BookingDetails />} />
@@ -86,7 +84,7 @@ function App() {
         <Route element={<ProtectedRoute role="provider" />}>
           <Route path="/provider/dashboard" element={<ProviderDashboard />} />
           <Route path="/provider/requests" element={<BookingRequests />} />
-          <Route path="/provider/booking/:bookingId" element={<BookingDetailsProvider />} />
+          <Route path="/provider/booking/:bookingId" element={<JobDetails />} />
           <Route path="/provider/booking/:bookingId/receipt" element={<PaymentReceipt viewer="provider" />} />
           <Route path="/provider/earnings" element={<ProviderEarnings />} />
           <Route path="/provider/todays-schedule" element={<TodaysSchedule />} />
@@ -96,7 +94,7 @@ function App() {
           <Route path="/provider/services" element={<ServicesManagement />} />
           <Route path="/provider/reviews" element={<ProviderReviews />} />
           <Route path="/provider/analytics" element={<ProviderAnalytics />} />
-          <Route path="/provider/profile" element={<ProviderProfilePage />} />
+          <Route path="/provider/profile" element={<BusinessProfile />} />
           <Route path="/provider/notifications" element={<ProviderNotifications />} />
           <Route path="/provider/messages" element={<ProviderMessages />} />
         </Route>
@@ -104,7 +102,7 @@ function App() {
         {/* Admin Routes */}
         <Route element={<ProtectedRoute role="admin" />}>
           <Route path="/admin/dashboard" element={<AdminDashboard />} />
-          <Route path="/admin/analytics" element={<DemandTrendAnalytics />} />
+          <Route path="/admin/analytics" element={<DemandAnalytics />} />
           <Route path="/admin/users" element={<UserManagement />} />
           <Route path="/admin/providers" element={<ProviderManagement />} />
           <Route path="/admin/bookings" element={<BookingMonitoring />} />

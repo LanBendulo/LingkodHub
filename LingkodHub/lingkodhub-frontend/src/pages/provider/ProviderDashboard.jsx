@@ -5,7 +5,7 @@ import JobList from '../../components/provider/JobList';
 import api, { getErrorMessage } from '../../api/client';
 import { formatRating, peso } from '../../utils/providers';
 import './ProviderPages.css';
-import './ProviderTools.css';
+import '../../styles/cards-and-charts.css';
 
 const RANGES = [
   { id: '7d', label: '7 days' },

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { RESIDENT_TODO, formatBookingDate, formatBookingTime } from '../../utils/bookings';
-import '../../pages/resident/ResidentAccount.css';
+import '../../styles/resident-account.css';
 
 /** Bookings waiting on the resident (`needsAction` from GET /resident/overview). Renders nothing when there are none. */
 const ResidentTodoList = ({ items }) => {

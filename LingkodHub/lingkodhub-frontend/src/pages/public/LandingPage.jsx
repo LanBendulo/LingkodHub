@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import PublicLayout from '../../layouts/PublicLayout';
-import { serviceCategories } from '../../data/mockData';
 
 const LandingPage = () => {
   const [scrolled, setScrolled] = useState(false);

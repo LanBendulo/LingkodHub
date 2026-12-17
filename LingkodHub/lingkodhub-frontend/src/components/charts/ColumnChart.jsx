@@ -1,4 +1,4 @@
-import '../../pages/provider/ProviderTools.css';
+import '../../styles/cards-and-charts.css';
 
 const compact = (n) => (n >= 10000 ? `${Math.round(n / 1000)}K` : n.toLocaleString('en-PH'));
 

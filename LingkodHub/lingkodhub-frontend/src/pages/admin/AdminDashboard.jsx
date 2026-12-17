@@ -5,9 +5,9 @@ import api, { getErrorMessage } from '../../api/client';
 import ColumnChart from '../../components/charts/ColumnChart';
 import { formatDateTime, statusMeta } from '../../utils/bookings';
 import { peso } from '../../utils/providers';
-import './AdminDashboard.css'; // page header styles shared by the admin pages
-import './AdminPages.css';
-import '../provider/ProviderTools.css';
+import '../../styles/page-base.css'; // page header styles shared by the admin pages
+import '../../styles/data-tables.css';
+import '../../styles/cards-and-charts.css';
 
 const RANGES = [
   { id: '7d', label: '7 days' },
