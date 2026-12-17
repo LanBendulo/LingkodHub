@@ -108,8 +108,8 @@ const ProviderProfile = () => {
     : '—';
   const verifications = [
     { label: 'Approved by LingkodHub', verified: provider.verifications.approvedByAdmin },
-    { label: 'Government ID verified', verified: provider.verifications.identityVerified },
-    { label: 'Face verified', verified: provider.verifications.faceVerified },
+    { label: 'Government ID checked by an admin', verified: provider.verifications.identityVerified },
+    { label: 'Selfie matched to ID by an admin', verified: provider.verifications.faceVerified },
   ];
 
   return (

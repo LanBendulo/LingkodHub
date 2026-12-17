@@ -602,146 +602,7 @@ textarea.form-input-enhanced {
   transform: scale(1.1);
 }
 
-/* OCR Status Card */
-.ocr-status-card {
-  background: white;
-  border: 2px solid #e2e8f0;
-  border-radius: 0.75rem;
-  padding: 1.5rem;
-  margin-top: 1.5rem;
-}
-
-.ocr-header {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 1.25rem;
-}
-
-.ocr-header i {
-  font-size: 1.5rem;
-  color: #2563eb;
-}
-
-.ocr-header h4 {
-  font-size: 1.125rem;
-  font-weight: 700;
-  color: #0f172a;
-  margin: 0;
-}
-
-.ocr-ready {
-  text-align: center;
-  padding: 1.5rem;
-}
-
-.ocr-ready i {
-  font-size: 3rem;
-  color: #2563eb;
-  margin-bottom: 0.75rem;
-  display: block;
-}
-
-.ocr-ready p {
-  font-size: 0.9375rem;
-  color: #64748b;
-  margin: 0 0 1.25rem 0;
-}
-
-.btn-verify {
-  padding: 0.875rem 2rem;
-  background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
-  color: white;
-  border: none;
-  border-radius: 0.625rem;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
-}
-
-.btn-verify:hover {
-  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
-}
-
-.ocr-processing {
-  padding: 2rem 1rem;
-}
-
-.processing-steps {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.processing-step {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.75rem 1rem;
-  background: #f8fafc;
-  border-radius: 0.5rem;
-  opacity: 0.5;
-  transition: opacity 0.3s;
-}
-
-.processing-step.active {
-  opacity: 1;
-}
-
-.step-spinner {
-  width: 24px;
-  height: 24px;
-  border: 3px solid #e2e8f0;
-  border-top-color: #2563eb;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-
-.processing-step span {
-  font-size: 0.9375rem;
-  font-weight: 500;
-  color: #0f172a;
-}
-
-.ocr-complete {
-  text-align: center;
-  padding: 2rem 1rem;
-}
-
-.ocr-complete i {
-  font-size: 4rem;
-  color: #2563eb;
-  margin-bottom: 1rem;
-  display: block;
-  animation: scaleIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.ocr-complete h5 {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: #0f172a;
-  margin: 0 0 0.5rem 0;
-}
-
-.ocr-complete p {
-  font-size: 0.9375rem;
-  color: #64748b;
-  margin: 0;
-}
-
-/* Face Verification */
-.face-verification-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1.5rem;
-  padding: 2rem 1rem;
-}
-
+/* Selfie step (camera frame, tips, buttons; the rest is in SelfieCapture.css) */
 .camera-placeholder {
   width: 100%;
   max-width: 500px;
@@ -842,105 +703,6 @@ textarea.form-input-enhanced {
   background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
   transform: translateY(-2px);
   box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
-}
-
-.camera-active {
-  width: 100%;
-  max-width: 500px;
-  aspect-ratio: 4/3;
-  background: #1e293b;
-  border-radius: 1rem;
-  position: relative;
-  overflow: hidden;
-}
-
-.face-frame {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.face-overlay {
-  width: 280px;
-  height: 350px;
-  border: 4px solid #2563eb;
-  border-radius: 50%;
-  position: relative;
-  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.5);
-  animation: pulse 2s ease-in-out infinite;
-}
-
-.verification-progress {
-  width: 100%;
-  max-width: 500px;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.progress-step-verif {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.875rem 1.25rem;
-  background: #f8fafc;
-  border-radius: 0.5rem;
-  opacity: 0.5;
-  transition: opacity 0.3s;
-}
-
-.progress-step-verif.active {
-  opacity: 1;
-  background: rgba(37, 99, 235, 0.05);
-}
-
-.progress-step-verif span {
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: #0f172a;
-}
-
-.verification-success {
-  text-align: center;
-  padding: 2rem 1rem;
-}
-
-.verification-success i {
-  font-size: 5rem;
-  color: #2563eb;
-  margin-bottom: 1rem;
-  display: block;
-  animation: scaleIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.verification-success h4 {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #0f172a;
-  margin: 0 0 0.5rem 0;
-}
-
-.verification-success p {
-  font-size: 0.9375rem;
-  color: #64748b;
-  margin: 0 0 1.5rem 0;
-}
-
-.face-capture-preview {
-  width: 200px;
-  height: 200px;
-  border-radius: 50%;
-  overflow: hidden;
-  margin: 1.5rem auto;
-  border: 4px solid #e2e8f0;
-}
-
-.face-capture-preview img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 
 .btn-retake {
@@ -1062,11 +824,6 @@ textarea.form-input-enhanced {
   background: white;
   border: 1px solid #e2e8f0;
   border-radius: 0.5rem;
-}
-
-.status-item.verified {
-  background: rgba(37, 99, 235, 0.05);
-  border-color: #2563eb;
 }
 
 .status-item i {
@@ -1589,8 +1346,7 @@ textarea.form-input-enhanced {
     flex-direction: column;
   }
 
-  .camera-placeholder,
-  .camera-active {
+  .camera-placeholder {
     max-width: 100%;
   }
 }
@@ -1625,11 +1381,6 @@ textarea.form-input-enhanced {
   .id-upload-area {
     padding: 1.5rem 1rem;
     min-height: 180px;
-  }
-
-  .face-overlay {
-    width: 200px;
-    height: 250px;
   }
 
   .verification-timeline {

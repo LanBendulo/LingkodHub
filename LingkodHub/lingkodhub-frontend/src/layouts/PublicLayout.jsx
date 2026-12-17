@@ -129,7 +129,7 @@ const PublicLayout = ({ children }) => {
                 <span className="fw-bold fs-5">LingkodHub</span>
               </div>
               <p className="text-white" style={{ opacity: 0.7, lineHeight: '1.7' }}>
-                Your trusted platform for home services in Davao City. Connecting residents with verified professionals since 2026.
+                Home services in Davao City. Connecting residents with local providers who are checked and approved by our admins.
               </p>
               <div className="d-flex gap-2 mt-3">
                 <a href="#" className="btn btn-sm btn-outline-light rounded-circle" style={{ width: '36px', height: '36px', padding: '0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

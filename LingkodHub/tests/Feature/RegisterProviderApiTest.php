@@ -123,13 +123,24 @@ class RegisterProviderApiTest extends TestCase
             ->assertJsonCount(2, 'data.services');
     }
 
-    public function test_selfie_logo_and_photo_are_optional(): void
+    public function test_logo_and_photo_are_optional(): void
     {
         $data = $this->validData();
-        unset($data['selfie'], $data['logo']);
+        unset($data['logo'], $data['profile_photo']);
 
         $this->register($data)->assertCreated();
-        $this->assertSame(0, ProviderProfile::first()->faceVerifications()->count());
+        $this->assertNull(ProviderProfile::first()->logo);
+    }
+
+    public function test_selfie_is_required(): void
+    {
+        $data = $this->validData();
+        unset($data['selfie']);
+
+        $this->register($data)
+            ->assertStatus(422)
+            ->assertJsonPath('errors.selfie.0', 'Please take a selfie holding your ID.');
+        $this->assertDatabaseCount('users', 0);
     }
 
     public function test_missing_ids_services_and_terms_are_rejected(): void

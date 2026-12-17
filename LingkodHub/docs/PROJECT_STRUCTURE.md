@@ -93,7 +93,7 @@ main.jsx, App.jsx    start-up and the list of routes (URL -> page)
 index.css            global styles (Bootstrap, icons, fonts)
 api/client.js        the one place that talks to the API (adds the login token)
 context/             app-wide state: who is logged in (AuthContext), notifications
-hooks/               data loaders used by pages: useBooking, useBookingList, usePlatform, ...
+hooks/               data loaders used by pages: useBooking, useBookingList, usePlatform, useHighlights, ...
 utils/               small helpers: dates, money (peso), status labels, report periods, ...
 data/                fixed lists: Davao City barangays, ID types
 layouts/             page frames: PublicLayout, MarketplaceLayout (resident), ProviderLayout, AdminLayout
@@ -105,7 +105,7 @@ components/          pieces used by more than one page, grouped by topic:
   reviews/           star rating
   marketplace/       provider card, avatar, filter panel
   admin/             payment settings, booking rules, provider review dialog
-  provider/          job list
+  provider/          job list, selfie capture (camera or upload, provider sign-up)
   charts/            ColumnChart (the bar chart used by the dashboards)
   common/            route guard (ProtectedRoute), loading spinner, sign-out button
 styles/              stylesheets shared by several pages (see "Styles" below)
@@ -118,7 +118,7 @@ pages/               one file per screen, by role, then by topic (table below)
 
 | URL | File |
 |---|---|
-| `/` | `LandingPage.jsx` |
+| `/` | `LandingPage.jsx` (real figures and latest reviews from `GET /api/highlights`) |
 | `/login`, `/forgot-password` | `LoginPage.jsx`, `ForgotPassword.jsx` |
 | `/register/resident`, `/register/provider` | `RegisterResident.jsx`, `RegisterProvider.jsx` |
 

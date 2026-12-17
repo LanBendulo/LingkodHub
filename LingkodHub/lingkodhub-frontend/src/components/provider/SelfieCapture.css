@@ -1,0 +1,162 @@
+/* Selfie step of provider registration (sc-). Buttons, the empty frame and the tips
+   reuse .btn-start-verification, .btn-retake, .camera-placeholder and
+   .verification-instructions from RegisterProvider.css. */
+
+.sc {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1.5rem 0;
+}
+
+.sc-live {
+  position: relative;
+  width: 100%;
+  max-width: 500px;
+  aspect-ratio: 4 / 3;
+  background: #0f172a;
+  border-radius: 1rem;
+  overflow: hidden;
+}
+
+.sc-live video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1); /* mirror view, like a mirror; the saved photo is not mirrored */
+}
+
+.sc-guide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6%;
+  pointer-events: none;
+}
+
+.sc-guide-face {
+  width: 34%;
+  aspect-ratio: 4 / 5;
+  border: 3px dashed rgba(255, 255, 255, 0.85);
+  border-radius: 50%;
+}
+
+.sc-guide-id {
+  width: 28%;
+  aspect-ratio: 85.6 / 54;
+  border: 3px dashed rgba(255, 255, 255, 0.85);
+  border-radius: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.9);
+  font-weight: 700;
+  font-size: 0.875rem;
+  letter-spacing: 0.05em;
+}
+
+.sc-starting {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #e2e8f0;
+  font-size: 0.9375rem;
+  background: rgba(15, 23, 42, 0.6);
+}
+
+.sc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.sc .btn-start-verification:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.sc-upload {
+  position: relative;
+  padding: 0.75rem 1.5rem;
+  background: white;
+  color: #2563eb;
+  border: 2px solid #bfdbfe;
+  border-radius: 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.sc-upload:hover,
+.sc-upload:focus-within {
+  background: #eff6ff;
+  border-color: #2563eb;
+}
+
+.sc-upload input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.sc-result {
+  width: 100%;
+  max-width: 420px;
+  border-radius: 1rem;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+.sc-result img {
+  display: block;
+  width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+}
+
+.sc-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  max-width: 420px;
+  margin: 0;
+  font-size: 0.9375rem;
+  color: #475569;
+}
+
+.sc-note i {
+  color: #16a34a;
+  margin-top: 0.125rem;
+}
+
+.sc-message {
+  width: 100%;
+  max-width: 500px;
+}
+
+@media (max-width: 480px) {
+  .sc-actions {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .sc-actions > * {
+    justify-content: center;
+  }
+}

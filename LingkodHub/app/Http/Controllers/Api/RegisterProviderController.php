@@ -16,7 +16,7 @@ class RegisterProviderController extends Controller
 {
     /**
      * Create a provider account with its business profile, services, government ID,
-     * optional selfie, and a pending application for an admin to review.
+     * selfie, and a pending application for an admin to review.
      *
      * The provider can log in afterwards, but stays unverified until an admin approves them.
      * IDs and selfies go on the private "local" disk; logo and profile photo on the public disk.
@@ -93,12 +93,11 @@ class RegisterProviderController extends Controller
                     'review_status' => 'pending',
                 ]);
 
-                if ($paths['selfie']) {
-                    $provider->faceVerifications()->create([
-                        'selfie_image' => $paths['selfie'],
-                        'verification_result' => 'pending',
-                    ]);
-                }
+                // No automatic face matching: the admin compares the selfie with the ID by eye.
+                $provider->faceVerifications()->create([
+                    'selfie_image' => $paths['selfie'],
+                    'verification_result' => 'pending',
+                ]);
 
                 $provider->applications()->create([
                     'application_status' => 'pending',

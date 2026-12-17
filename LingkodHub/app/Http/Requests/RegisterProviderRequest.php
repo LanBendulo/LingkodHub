@@ -68,8 +68,8 @@ class RegisterProviderRequest extends FormRequest
             'id_type' => ['required', Rule::in(self::ID_TYPES)],
             'id_front' => ['required', ...self::IMAGE],
             'id_back' => ['required', ...self::IMAGE],
-            // Step 5: selfie (the page lets providers skip this step)
-            'selfie' => ['nullable', ...self::IMAGE],
+            // Step 5: a selfie holding the ID; an admin compares it with the ID photo
+            'selfie' => ['required', ...self::IMAGE],
             // Step 6: profile
             'logo' => ['nullable', ...self::IMAGE],
             'profile_photo' => ['nullable', ...self::IMAGE],
@@ -92,6 +92,7 @@ class RegisterProviderRequest extends FormRequest
             'services.*.price.required' => 'Please set a price for all selected services.',
             'id_front.required' => 'Please upload front of ID.',
             'id_back.required' => 'Please upload back of ID.',
+            'selfie.required' => 'Please take a selfie holding your ID.',
             '*.max' => 'File size must be less than 5MB.',
             'terms_accepted.accepted' => 'You must accept the terms and conditions.',
         ];

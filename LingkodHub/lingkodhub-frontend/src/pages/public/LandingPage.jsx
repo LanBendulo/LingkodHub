@@ -1,17 +1,40 @@
 import { Link } from 'react-router-dom';
-import { useState, useEffect } from 'react';
 import PublicLayout from '../../layouts/PublicLayout';
+import { useHighlights } from '../../hooks/useHighlights';
+
+const plural = (count, word) => `${count.toLocaleString('en-PH')} ${word}${count === 1 ? '' : 's'}`;
+
+const initials = (name) => name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
+
+const reviewDate = (iso) => new Date(iso).toLocaleDateString('en-PH', { month: 'long', year: 'numeric' });
+
+// Only figures that exist are shown; nothing is rounded up or invented.
+const statsFrom = (highlights) => {
+  if (!highlights) return [];
+  return [
+    highlights.providers > 0 && {
+      value: highlights.providers.toLocaleString('en-PH'), label: highlights.providers === 1 ? 'Approved provider' : 'Approved providers',
+      icon: 'bi-briefcase-fill', color: '#10b981',
+    },
+    highlights.completedJobs > 0 && {
+      value: highlights.completedJobs.toLocaleString('en-PH'), label: highlights.completedJobs === 1 ? 'Completed job' : 'Completed jobs',
+      icon: 'bi-check-circle-fill', color: '#8b5cf6',
+    },
+    highlights.rating.count > 0 && {
+      value: highlights.rating.average.toFixed(1), label: `Average rating (${plural(highlights.rating.count, 'review')})`,
+      icon: 'bi-star-fill', color: '#f59e0b',
+    },
+    highlights.barangaysServed > 0 && {
+      value: highlights.barangaysServed.toLocaleString('en-PH'), label: highlights.barangaysServed === 1 ? 'Barangay served' : 'Barangays served',
+      icon: 'bi-geo-alt-fill', color: '#3b82f6',
+    },
+  ].filter(Boolean);
+};
 
 const LandingPage = () => {
-  const [scrolled, setScrolled] = useState(false);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 50);
-    };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  const highlights = useHighlights();
+  const stats = statsFrom(highlights);
+  const reviews = highlights?.reviews ?? [];
 
   return (
     <PublicLayout>
@@ -31,10 +54,14 @@ const LandingPage = () => {
                 {/* Trust Badge */}
                 <div className="d-inline-flex align-items-center gap-2 mb-4 px-4 py-2 rounded-pill bg-white shadow-sm">
                   <span className="badge bg-primary-subtle text-primary border-0">
-                    <i className="bi bi-patch-check-fill me-1"></i>
-                    Trusted Platform
+                    <i className="bi bi-geo-alt-fill me-1"></i>
+                    Davao City
                   </span>
-                  <span className="small text-muted">10,000+ Happy Residents</span>
+                  <span className="small text-muted">
+                    {highlights?.providers > 0
+                      ? `${plural(highlights.providers, 'approved provider')} ready to book`
+                      : 'Home services, booked online'}
+                  </span>
                 </div>
 
                 {/* Main Headline */}
@@ -58,7 +85,8 @@ const LandingPage = () => {
 
                 {/* Subheadline */}
                 <p className="lead mb-4" style={{ fontSize: '1.25rem', color: '#475569', lineHeight: '1.7' }}>
-                  Connect with verified plumbers, electricians, cleaners, technicians, and home maintenance professionals in minutes.
+                  Book plumbers, electricians, house cleaners and aircon technicians whose ID has been checked
+                  by a LingkodHub admin, and see real reviews before you choose.
                 </p>
 
                 {/* CTA Buttons */}
@@ -127,8 +155,8 @@ const LandingPage = () => {
                       <i className="bi bi-star-fill text-white"></i>
                     </div>
                     <div>
-                      <div className="fw-bold" style={{ fontSize: '0.875rem', color: '#1e293b' }}>10,000+</div>
-                      <div className="small text-muted">Residents</div>
+                      <div className="fw-bold" style={{ fontSize: '0.875rem', color: '#1e293b' }}>Real</div>
+                      <div className="small text-muted">Reviews</div>
                     </div>
                   </div>
                   <div className="d-flex align-items-center">
@@ -144,7 +172,7 @@ const LandingPage = () => {
                       <i className="bi bi-patch-check-fill text-white"></i>
                     </div>
                     <div>
-                      <div className="fw-bold" style={{ fontSize: '0.875rem', color: '#1e293b' }}>Verified</div>
+                      <div className="fw-bold" style={{ fontSize: '0.875rem', color: '#1e293b' }}>ID-checked</div>
                       <div className="small text-muted">Providers</div>
                     </div>
                   </div>
@@ -161,7 +189,7 @@ const LandingPage = () => {
                       <i className="bi bi-lightning-charge-fill text-white"></i>
                     </div>
                     <div>
-                      <div className="fw-bold" style={{ fontSize: '0.875rem', color: '#1e293b' }}>Fast</div>
+                      <div className="fw-bold" style={{ fontSize: '0.875rem', color: '#1e293b' }}>Online</div>
                       <div className="small text-muted">Booking</div>
                     </div>
                   </div>
@@ -195,8 +223,8 @@ const LandingPage = () => {
                       animation: 'pulse 2s ease-in-out infinite',
                     }}
                   >
-                    <i className="bi bi-shield-check"></i>
-                    <span className="small fw-semibold">Verified Platform</span>
+                    <i className="bi bi-eye"></i>
+                    <span className="small fw-semibold">Example screen</span>
                   </div>
 
                   {/* Active Booking Card */}
@@ -236,14 +264,14 @@ const LandingPage = () => {
                           <i className="bi bi-star-fill"></i>
                         </div>
                         <div className="fw-bold" style={{ fontSize: '1.5rem', color: '#1e293b' }}>4.9</div>
-                        <div className="small text-muted">Average Rating</div>
+                        <div className="small text-muted">Provider rating</div>
                       </div>
                     </div>
                     <div className="col-6">
                       <div className="card border-0 p-3 text-center" style={{ background: 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)', borderRadius: '12px' }}>
                         <i className="bi bi-check-circle-fill text-primary fs-3 mb-1"></i>
                         <div className="fw-bold" style={{ fontSize: '1.5rem', color: '#1e293b' }}>145</div>
-                        <div className="small text-muted">Completed</div>
+                        <div className="small text-muted">Jobs done</div>
                       </div>
                     </div>
                   </div>
@@ -275,24 +303,17 @@ const LandingPage = () => {
                     background: 'rgba(255, 255, 255, 0.95)',
                   }}
                 >
-                  <div className="d-flex align-items-center gap-2 mb-2">
-                    <img 
-                      src="https://ui-avatars.com/api/?name=Maria+Santos&background=2563eb&color=fff" 
-                      alt="Provider"
-                      className="rounded-circle"
-                      width="40"
-                      height="40"
-                    />
-                    <div>
-                      <div className="fw-semibold small">Maria Santos</div>
-                      <div className="text-warning small">
-                        <i className="bi bi-star-fill"></i> 4.9
-                      </div>
+                  <div className="d-flex align-items-center gap-2">
+                    <div
+                      className="rounded-circle bg-primary d-flex align-items-center justify-content-center text-white"
+                      style={{ width: '40px', height: '40px', minWidth: '40px' }}
+                    >
+                      <i className="bi bi-patch-check-fill"></i>
                     </div>
-                  </div>
-                  <div className="badge bg-primary-subtle text-primary w-100">
-                    <i className="bi bi-clock me-1"></i>
-                    Available Now
+                    <div>
+                      <div className="fw-semibold small">Approved by LingkodHub</div>
+                      <div className="small text-muted">ID checked by an admin</div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -359,7 +380,7 @@ const LandingPage = () => {
               </span>
             </h2>
             <p className="lead text-muted" style={{ maxWidth: '700px', margin: '0 auto' }}>
-              From quick fixes to major renovations, connect with verified professionals for any home service
+              Plumbing, electrical work, house cleaning and aircon cleaning from local providers in Davao City
             </p>
           </div>
           
@@ -367,8 +388,8 @@ const LandingPage = () => {
             {[
               { name: 'Plumbing', icon: 'bi-wrench-adjustable', color: '#3b82f6', desc: 'Pipes, leaks & repairs' },
               { name: 'Electrical', icon: 'bi-lightning-charge', color: '#f59e0b', desc: 'Wiring & installations' },
-              { name: 'Cleaning', icon: 'bi-brush', color: '#10b981', desc: 'Deep & regular cleaning' },
-              { name: 'AC Repair', icon: 'bi-fan', color: '#06b6d4', desc: 'Cooling solutions' },
+              { name: 'House Cleaning', icon: 'bi-brush', color: '#10b981', desc: 'Deep & regular cleaning' },
+              { name: 'Aircon Cleaning', icon: 'bi-fan', color: '#06b6d4', desc: 'Air conditioner cleaning' },
             ].map((service, index) => (
               <div key={index} className="col">
                 <Link
@@ -448,7 +469,7 @@ const LandingPage = () => {
               Built for Trust & Reliability
             </h2>
             <p className="lead text-muted" style={{ maxWidth: '700px', margin: '0 auto' }}>
-              We've created the safest and most efficient way to find home service providers in Davao City
+              What LingkodHub does before and during every booking
             </p>
           </div>
           
@@ -457,23 +478,23 @@ const LandingPage = () => {
               {
                 icon: 'bi-shield-check',
                 color: '#10b981',
-                title: 'Verified Professionals',
-                desc: 'Every provider undergoes strict background checks and verification. Your safety is our priority.',
-                features: ['Background Verified', 'Skill Certified', 'Identity Confirmed']
+                title: 'Checked Before Listing',
+                desc: 'Every provider sends a government ID and a selfie holding it. A LingkodHub admin reviews them by hand before the provider can be booked.',
+                features: ['Government ID reviewed by an admin', 'Selfie compared with the ID', 'Unapproved providers stay hidden']
               },
               {
-                icon: 'bi-lock-fill',
+                icon: 'bi-receipt',
                 color: '#3b82f6',
-                title: 'Secure Booking',
-                desc: 'Track and manage all your bookings securely. Complete transparency from start to finish.',
-                features: ['Secure Payments', 'Real-time Tracking', 'Money-back Guarantee']
+                title: 'Clear Bookings',
+                desc: 'See the price before you book and follow each step of the job. Nothing changes without your say.',
+                features: ['Price changes need your approval', 'You confirm when the job is done', 'Report a problem if something goes wrong']
               },
               {
-                icon: 'bi-graph-up-arrow',
+                icon: 'bi-star',
                 color: '#8b5cf6',
-                title: 'Demand Insights',
-                desc: 'Data-driven service visibility helps you find the best providers based on demand analytics.',
-                features: ['Smart Matching', 'Peak Time Insights', 'Quality Ratings']
+                title: 'Reviews From Real Jobs',
+                desc: 'Ratings come only from residents who booked a provider and had the job completed.',
+                features: ['One review per completed booking', 'Ratings shown on every profile', 'Sort providers by rating']
               },
             ].map((feature, index) => (
               <div key={index} className="col-lg-4">
@@ -522,17 +543,13 @@ const LandingPage = () => {
         </div>
       </section>
 
-      {/* Stats Section - Animated Counters */}
+      {/* Stats Section: real figures from the database, shown once there are any */}
+      {stats.length > 0 && (
       <section className="py-5 bg-white">
         <div className="container py-5">
           <div className="row text-center g-4">
-            {[
-              { value: '10,000+', label: 'Residents', icon: 'bi-people-fill', color: '#3b82f6' },
-              { value: '1,500+', label: 'Service Providers', icon: 'bi-briefcase-fill', color: '#10b981' },
-              { value: '25,000+', label: 'Completed Bookings', icon: 'bi-check-circle-fill', color: '#8b5cf6' },
-              { value: '98%', label: 'Customer Satisfaction', icon: 'bi-star-fill', color: '#f59e0b' },
-            ].map((stat, index) => (
-              <div key={index} className="col-6 col-md-3">
+            {stats.map((stat) => (
+              <div key={stat.label} className={`col-6 col-md-${12 / stats.length}`}>
                 <div 
                   className="p-4"
                   style={{
@@ -560,86 +577,51 @@ const LandingPage = () => {
           </div>
         </div>
       </section>
+      )}
 
-      {/* Testimonials Section */}
+      {/* Latest written reviews from real bookings (hidden until there are some) */}
+      {reviews.length > 0 && (
       <section className="py-5" style={{ background: 'linear-gradient(135deg, #F8FAFC 0%, #EFF6FF 100%)' }}>
         <div className="container py-5">
           <div className="text-center mb-5">
             <span className="badge bg-warning-subtle text-warning px-3 py-2 rounded-pill mb-3">
               <i className="bi bi-chat-quote me-2"></i>
-              Testimonials
+              Latest Reviews
             </span>
             <h2 className="display-5 fw-bold mb-3" style={{ color: '#1e293b' }}>
-              Loved by Davao Residents
+              From Residents Who Booked
             </h2>
             <p className="lead text-muted">
-              Hear from our happy customers across the city
+              The most recent written reviews on LingkodHub, as residents posted them
             </p>
           </div>
 
-          <div className="row g-4">
-            {[
-              {
-                name: 'Maria Rodriguez',
-                barangay: 'Poblacion',
-                rating: 5,
-                feedback: 'LingkodHub made it so easy to find a reliable electrician. Booking was smooth, and the service was excellent!',
-                avatar: 'Maria+Rodriguez',
-              },
-              {
-                name: 'Carlos Tan',
-                barangay: 'Matina',
-                rating: 5,
-                feedback: 'I love how transparent the platform is. You can see reviews, ratings, and availability all in one place.',
-                avatar: 'Carlos+Tan',
-              },
-              {
-                name: 'Jennifer Lim',
-                barangay: 'Lanang',
-                rating: 5,
-                feedback: 'The providers are all verified and professional. I feel safe booking services through LingkodHub.',
-                avatar: 'Jennifer+Lim',
-              },
-            ].map((testimonial, index) => (
-              <div key={index} className="col-lg-4">
-                <div 
-                  className="card border-0 h-100 shadow-sm"
-                  style={{
-                    borderRadius: '20px',
-                    transition: 'all 0.3s ease',
-                    background: 'white',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = 'translateY(-4px)';
-                    e.currentTarget.style.boxShadow = '0 12px 24px rgba(0,0,0,0.1)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = 'translateY(0)';
-                    e.currentTarget.style.boxShadow = '0 4px 6px -1px rgb(0 0 0 / 0.1)';
-                  }}
-                >
-                  <div className="card-body p-4 p-lg-5">
-                    <div className="text-warning mb-3">
-                      {[...Array(testimonial.rating)].map((_, i) => (
-                        <i key={i} className="bi bi-star-fill"></i>
+          <div className="row g-4 justify-content-center">
+            {reviews.map((review) => (
+              <div key={review.id} className="col-lg-4">
+                <div className="card border-0 h-100 shadow-sm" style={{ borderRadius: '20px', background: 'white' }}>
+                  <div className="card-body p-4 p-lg-5 d-flex flex-column">
+                    <div className="text-warning mb-3" aria-label={`${review.rating} out of 5 stars`}>
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <i key={star} className={`bi ${star <= review.rating ? 'bi-star-fill' : 'bi-star'}`}></i>
                       ))}
                     </div>
-                    <p className="mb-4" style={{ lineHeight: '1.7', color: '#475569', fontSize: '1.05rem' }}>
-                      "{testimonial.feedback}"
+                    <p className="mb-4 flex-grow-1" style={{ lineHeight: '1.7', color: '#475569', fontSize: '1.05rem' }}>
+                      &ldquo;{review.review}&rdquo;
                     </p>
                     <div className="d-flex align-items-center">
-                      <img 
-                        src={`https://ui-avatars.com/api/?name=${testimonial.avatar}&background=random&size=48`}
-                        alt={testimonial.name}
-                        className="rounded-circle me-3"
-                        width="48"
-                        height="48"
-                      />
+                      <div
+                        className="rounded-circle d-flex align-items-center justify-content-center me-3 fw-bold"
+                        style={{ width: '48px', height: '48px', minWidth: '48px', background: '#dbeafe', color: '#1d4ed8' }}
+                        aria-hidden="true"
+                      >
+                        {initials(review.reviewer)}
+                      </div>
                       <div>
-                        <div className="fw-bold" style={{ color: '#1e293b' }}>{testimonial.name}</div>
+                        <div className="fw-bold" style={{ color: '#1e293b' }}>{review.reviewer}</div>
                         <div className="small text-muted">
-                          <i className="bi bi-geo-alt me-1"></i>
-                          {testimonial.barangay}
+                          {[review.service, review.provider && `by ${review.provider}`].filter(Boolean).join(' ')}
+                          {review.createdAt && ` · ${reviewDate(review.createdAt)}`}
                         </div>
                       </div>
                     </div>
@@ -650,6 +632,7 @@ const LandingPage = () => {
           </div>
         </div>
       </section>
+      )}
 
       {/* Final CTA Section - Premium */}
       <section className="py-5 bg-white">
@@ -670,7 +653,7 @@ const LandingPage = () => {
                   Ready to Experience Better Home Services?
                 </h2>
                 <p className="lead mb-4 text-white" style={{ opacity: 0.9 }}>
-                  Join thousands of satisfied customers who trust LingkodHub for their home service needs. Quick, reliable, and verified.
+                  Create a free resident account, compare approved providers and their reviews, and book in a few steps.
                 </p>
                 <div className="d-flex flex-wrap gap-3">
                   <Link 

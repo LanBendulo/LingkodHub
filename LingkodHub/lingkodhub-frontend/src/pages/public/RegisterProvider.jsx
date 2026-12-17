@@ -8,6 +8,7 @@ import {
   DAVAO_PROVINCE 
 } from '../../data/davaoCityBarangays';
 import { idTypes } from '../../data/servicesData';
+import SelfieCapture from '../../components/provider/SelfieCapture';
 import { useServiceCategories } from '../../hooks/useServiceCategories';
 import { usePlatform } from '../../hooks/usePlatform';
 import api, { getErrorMessage } from '../../api/client';
@@ -32,7 +33,7 @@ const SERVER_FIELDS = {
   id_type: ['idType', 4],
   id_front: ['idFrontImage', 4],
   id_back: ['idBackImage', 4],
-  selfie: ['face', 5],
+  selfie: ['selfie', 5],
   logo: ['submit', 6],
   profile_photo: ['submit', 6],
   introduction: ['shortIntroduction', 6],
@@ -68,13 +69,6 @@ const RegisterProvider = () => {
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
   const [showSuccess, setShowSuccess] = useState(false);
-  
-  // Verification states
-  const [ocrProcessing, setOcrProcessing] = useState(false);
-  const [ocrComplete, setOcrComplete] = useState(false);
-  const [faceVerifying, setFaceVerifying] = useState(false);
-  const [faceComplete, setFaceComplete] = useState(false);
-  const [cameraStarted, setCameraStarted] = useState(false);
 
   const [formData, setFormData] = useState({
     // Step 1: Account Information
@@ -102,16 +96,16 @@ const RegisterProvider = () => {
     selectedServices: {}, // { serviceId: { selected: true, price: 350 } }
     expandedCategories: {},
     
-    // Step 4: Identity Verification
+    // Step 4: Government ID (checked by an admin, not automatically)
     idType: '',
     idFrontImage: null,
     idFrontPreview: null,
     idBackImage: null,
     idBackPreview: null,
     
-    // Step 5: Face Verification
-    faceImage: null,
-    facePreview: null,
+    // Step 5: Selfie holding the ID (an admin compares it with the ID)
+    selfieImage: null,
+    selfiePreview: null,
     
     // Step 6: Profile
     businessLogo: null,
@@ -283,7 +277,7 @@ const RegisterProvider = () => {
     }
     
     // Check if all selected services have prices
-    for (const [serviceId, data] of Object.entries(formData.selectedServices)) {
+    for (const data of Object.values(formData.selectedServices)) {
       if (!data.price || data.price <= 0) {
         setErrors({ services: 'Please set a price for all selected services' });
         return false;
@@ -305,11 +299,17 @@ const RegisterProvider = () => {
   };
 
   const validateStep5 = () => {
-    if (!faceComplete) {
-      setErrors({ face: 'Please complete face verification' });
+    if (!formData.selfieImage) {
+      setErrors({ selfie: 'Please take a selfie holding your ID' });
       return false;
     }
+    setErrors({});
     return true;
+  };
+
+  const setSelfie = (file, preview) => {
+    setFormData(prev => ({ ...prev, selfieImage: file, selfiePreview: preview }));
+    if (file) setErrors(prev => ({ ...prev, selfie: '' }));
   };
 
   const validateStep6 = () => {
@@ -343,67 +343,8 @@ const RegisterProvider = () => {
     return { strength: 100, label: 'Strong', color: '#2563eb' };
   };
 
-  // Mock OCR Process
-  const startOCRProcess = () => {
-    setOcrProcessing(true);
-    setOcrComplete(false);
-    
-    // Simulate OCR processing
-    setTimeout(() => {
-      setOcrComplete(true);
-      setOcrProcessing(false);
-    }, 3000);
-  };
-
-  // Mock Face Verification Process
-  const startFaceVerification = () => {
-    setCameraStarted(true);
-    setFaceVerifying(true);
-    setFaceComplete(false);
-    
-    // Simulate camera capture and verification
-    setTimeout(() => {
-      // Simulate face capture
-      const canvas = document.createElement('canvas');
-      canvas.width = 640;
-      canvas.height = 480;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(0, 0, 640, 480);
-      ctx.fillStyle = '#64748b';
-      ctx.font = '24px Inter';
-      ctx.textAlign = 'center';
-      ctx.fillText('Face Captured', 320, 240);
-      
-      canvas.toBlob((blob) => {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          setFormData(prev => ({
-            ...prev,
-            faceImage: blob,
-            facePreview: reader.result,
-          }));
-        };
-        reader.readAsDataURL(blob);
-      });
-      
-      setFaceVerifying(false);
-      setFaceComplete(true);
-    }, 4000);
-  };
-
-  const retakeFaceVerification = () => {
-    setCameraStarted(false);
-    setFaceComplete(false);
-    setFormData(prev => ({
-      ...prev,
-      faceImage: null,
-      facePreview: null,
-    }));
-  };
-
   const handleNext = () => {
-    let isValid = false;
+    let isValid;
     
     switch (currentStep) {
       case 1:
@@ -417,13 +358,9 @@ const RegisterProvider = () => {
         break;
       case 4:
         isValid = validateStep4();
-        if (isValid && !ocrComplete && !ocrProcessing) {
-          startOCRProcess();
-          return;
-        }
         break;
       case 5:
-        isValid = true; // Allow skipping face verification
+        isValid = validateStep5();
         break;
       case 6:
         isValid = validateStep6();
@@ -474,9 +411,8 @@ const RegisterProvider = () => {
     body.append('id_front', formData.idFrontImage);
     body.append('id_back', formData.idBackImage);
     if (formData.businessLogo) body.append('logo', formData.businessLogo);
+    body.append('selfie', formData.selfieImage);
     if (formData.profilePhoto) body.append('profile_photo', formData.profilePhoto);
-    // Not sent: face verification on this page is still simulated (it draws a placeholder
-    // image, not a camera photo). The API accepts a real selfie as "selfie" once capture exists.
     return body;
   };
 
@@ -531,7 +467,7 @@ const RegisterProvider = () => {
       case 4:
         return formData.idType && formData.idFrontImage && formData.idBackImage;
       case 5:
-        return true; // Allow proceeding even if face verification not complete
+        return Boolean(formData.selfieImage);
       case 6:
         return formData.termsAccepted;
       default:
@@ -547,15 +483,16 @@ const RegisterProvider = () => {
             <div className="success-icon">
               <i className="bi bi-check-circle-fill"></i>
             </div>
-            <h1 className="success-title">Registration Submitted Successfully</h1>
-            <p className="success-subtitle">Thank you for applying as a LingkodHub Service Provider.</p>
+            <h1 className="success-title">Application submitted</h1>
+            <p className="success-subtitle">Thank you for applying as a LingkodHub service provider.</p>
             <p className="success-message">
-              Your application has been submitted for review. Our team will verify your information and 
-              activate your account within 24-48 hours.
+              A LingkodHub admin will check your details and compare your selfie with your ID, then approve
+              or decline your application. You can log in now to see its status. Residents can find and
+              book you once you are approved.
             </p>
 
             <div className="status-badge-provider">
-              <i className="bi bi-clock-history"></i> Pending Verification
+              <i className="bi bi-clock-history"></i> Waiting for admin review
             </div>
 
             <div className="verification-timeline">
@@ -564,8 +501,8 @@ const RegisterProvider = () => {
                   <i className="bi bi-check"></i>
                 </div>
                 <div className="timeline-content">
-                  <h4>Account Created</h4>
-                  <p>Your account has been created</p>
+                  <h4>Account created</h4>
+                  <p>You can log in with {formData.email}</p>
                 </div>
               </div>
 
@@ -574,8 +511,8 @@ const RegisterProvider = () => {
                   <i className="bi bi-check"></i>
                 </div>
                 <div className="timeline-content">
-                  <h4>Business Information</h4>
-                  <p>Business details submitted</p>
+                  <h4>Business details sent</h4>
+                  <p>{Object.keys(formData.selectedServices).length} {Object.keys(formData.selectedServices).length === 1 ? 'service' : 'services'} with your prices</p>
                 </div>
               </div>
 
@@ -584,28 +521,8 @@ const RegisterProvider = () => {
                   <i className="bi bi-check"></i>
                 </div>
                 <div className="timeline-content">
-                  <h4>Services Selected</h4>
-                  <p>{Object.keys(formData.selectedServices).length} services registered</p>
-                </div>
-              </div>
-
-              <div className="timeline-item completed">
-                <div className="timeline-icon">
-                  <i className="bi bi-check"></i>
-                </div>
-                <div className="timeline-content">
-                  <h4>Identity Uploaded</h4>
-                  <p>Government ID verified</p>
-                </div>
-              </div>
-
-              <div className="timeline-item completed">
-                <div className="timeline-icon">
-                  <i className="bi bi-check"></i>
-                </div>
-                <div className="timeline-content">
-                  <h4>Face Verification Completed</h4>
-                  <p>Biometric verification successful</p>
+                  <h4>ID and selfie uploaded</h4>
+                  <p>Kept private: only LingkodHub admins can see them</p>
                 </div>
               </div>
 
@@ -614,8 +531,18 @@ const RegisterProvider = () => {
                   <i className="bi bi-clock"></i>
                 </div>
                 <div className="timeline-content">
-                  <h4>Awaiting Administrator Approval</h4>
-                  <p>Your application is being reviewed</p>
+                  <h4>Admin review</h4>
+                  <p>An admin checks your ID and selfie. If something is wrong, you will see the reason when you log in.</p>
+                </div>
+              </div>
+
+              <div className="timeline-item pending">
+                <div className="timeline-icon">
+                  <i className="bi bi-shop"></i>
+                </div>
+                <div className="timeline-content">
+                  <h4>Listed for residents</h4>
+                  <p>Once approved, residents can find and book you</p>
                 </div>
               </div>
             </div>
@@ -668,8 +595,8 @@ const RegisterProvider = () => {
     { number: 1, label: 'Account', icon: 'bi-person' },
     { number: 2, label: 'Business', icon: 'bi-briefcase' },
     { number: 3, label: 'Services', icon: 'bi-tools' },
-    { number: 4, label: 'Identity', icon: 'bi-card-checklist' },
-    { number: 5, label: 'Face Verify', icon: 'bi-person-badge' },
+    { number: 4, label: 'ID', icon: 'bi-card-checklist' },
+    { number: 5, label: 'Selfie', icon: 'bi-camera' },
     { number: 6, label: 'Review', icon: 'bi-check-circle' },
   ];
 
@@ -1137,17 +1064,20 @@ const RegisterProvider = () => {
               </div>
             )}
 
-            {/* Step 4: Identity Verification */}
+            {/* Step 4: Government ID */}
             {currentStep === 4 && (
               <div className="registration-step">
-                <h3 className="step-title">Identity Verification</h3>
-                <p className="step-description">Upload a valid government-issued ID for verification</p>
+                <h3 className="step-title">Government ID</h3>
+                <p className="step-description">Upload clear photos of both sides of a valid government-issued ID</p>
 
                 <div className="verification-notice">
                   <i className="bi bi-shield-check"></i>
                   <div>
                     <h4>Why we need this</h4>
-                    <p>We verify all service providers to ensure the safety and trust of our community.</p>
+                    <p>
+                      A LingkodHub admin looks at your ID before approving you, so residents know who is
+                      coming to their home. Your ID is kept private: only admins can see it.
+                    </p>
                   </div>
                 </div>
 
@@ -1240,171 +1170,32 @@ const RegisterProvider = () => {
                     )}
                   </div>
                 </div>
-
-                {formData.idFrontImage && formData.idBackImage && (
-                  <div className="ocr-status-card">
-                    <div className="ocr-header">
-                      <i className="bi bi-cpu"></i>
-                      <h4>Identity Verification</h4>
-                    </div>
-
-                    {!ocrProcessing && !ocrComplete && (
-                      <div className="ocr-ready">
-                        <i className="bi bi-check-circle"></i>
-                        <p>ID images uploaded successfully</p>
-                        <button
-                          type="button"
-                          className="btn-verify"
-                          onClick={startOCRProcess}
-                        >
-                          Verify Identity
-                        </button>
-                      </div>
-                    )}
-
-                    {ocrProcessing && (
-                      <div className="ocr-processing">
-                        <div className="processing-steps">
-                          <div className="processing-step active">
-                            <div className="step-spinner"></div>
-                            <span>Scanning document...</span>
-                          </div>
-                          <div className="processing-step active">
-                            <div className="step-spinner"></div>
-                            <span>Analyzing text...</span>
-                          </div>
-                          <div className="processing-step active">
-                            <div className="step-spinner"></div>
-                            <span>Verifying information...</span>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    {ocrComplete && (
-                      <div className="ocr-complete">
-                        <i className="bi bi-check-circle-fill"></i>
-                        <h5>Identity Successfully Verified</h5>
-                        <p>Your identity has been verified. You can proceed to the next step.</p>
-                      </div>
-                    )}
-                  </div>
-                )}
               </div>
             )}
 
-            {/* Step 5: Face Verification */}
+            {/* Step 5: Selfie holding the ID */}
             {currentStep === 5 && (
               <div className="registration-step">
-                <h3 className="step-title">Face Verification</h3>
-                <p className="step-description">Complete biometric verification to secure your account</p>
+                <h3 className="step-title">Selfie with your ID</h3>
+                <p className="step-description">Take a photo of yourself holding the ID you just uploaded</p>
 
                 <div className="verification-notice">
                   <i className="bi bi-person-check"></i>
                   <div>
-                    <h4>Biometric Security</h4>
-                    <p>Face verification ensures that you are the rightful owner of this account.</p>
+                    <h4>How this is used</h4>
+                    <p>
+                      An admin compares this photo with your ID to make sure the account is really yours.
+                      Nothing is checked automatically, and the photo is kept private.
+                    </p>
                   </div>
                 </div>
 
-                {!cameraStarted && !faceComplete && (
-                  <div className="face-verification-container">
-                    <div className="camera-placeholder">
-                      <i className="bi bi-camera-video"></i>
-                      <h4>Ready for Face Verification</h4>
-                      <p>Center your face inside the frame</p>
-                      <p className="hint">Good lighting improves verification quality</p>
-                    </div>
-
-                    <div className="verification-instructions">
-                      <h5>Instructions:</h5>
-                      <ul>
-                        <li>
-                          <i className="bi bi-check-circle"></i>
-                          Position your face in the center of the frame
-                        </li>
-                        <li>
-                          <i className="bi bi-check-circle"></i>
-                          Ensure your face is well lit
-                        </li>
-                        <li>
-                          <i className="bi bi-check-circle"></i>
-                          Remove glasses or masks if possible
-                        </li>
-                        <li>
-                          <i className="bi bi-check-circle"></i>
-                          Look directly at the camera
-                        </li>
-                      </ul>
-                    </div>
-
-                    <button
-                      type="button"
-                      className="btn-start-verification"
-                      onClick={startFaceVerification}
-                    >
-                      <i className="bi bi-camera"></i>
-                      Start Verification
-                    </button>
-                  </div>
-                )}
-
-                {faceVerifying && (
-                  <div className="face-verification-container">
-                    <div className="camera-active">
-                      <div className="face-frame">
-                        <div className="face-overlay"></div>
-                      </div>
-                    </div>
-
-                    <div className="verification-progress">
-                      <div className="progress-step-verif active">
-                        <div className="step-spinner"></div>
-                        <span>Detecting face...</span>
-                      </div>
-                      <div className="progress-step-verif active">
-                        <div className="step-spinner"></div>
-                        <span>Checking liveness...</span>
-                      </div>
-                      <div className="progress-step-verif active">
-                        <div className="step-spinner"></div>
-                        <span>Matching identity...</span>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {faceComplete && (
-                  <div className="face-verification-container">
-                    <div className="verification-success">
-                      <i className="bi bi-check-circle-fill"></i>
-                      <h4>Face Verification Completed Successfully</h4>
-                      <p>Your biometric data has been securely verified</p>
-                      
-                      {formData.facePreview && (
-                        <div className="face-capture-preview">
-                          <img src={formData.facePreview} alt="Face Capture" />
-                        </div>
-                      )}
-
-                      <button
-                        type="button"
-                        className="btn-retake"
-                        onClick={retakeFaceVerification}
-                      >
-                        <i className="bi bi-arrow-repeat"></i>
-                        Retake
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {errors.face && (
-                  <div className="alert alert-danger mt-3">
-                    <i className="bi bi-exclamation-triangle me-2"></i>
-                    {errors.face}
-                  </div>
-                )}
+                <SelfieCapture
+                  value={formData.selfieImage}
+                  preview={formData.selfiePreview}
+                  onChange={setSelfie}
+                  error={errors.selfie}
+                />
               </div>
             )}
 
@@ -1487,18 +1278,22 @@ const RegisterProvider = () => {
 
                 <div className="review-section">
                   <h4 className="review-section-title">
-                    <i className="bi bi-shield-check"></i> Verification Status
+                    <i className="bi bi-shield-check"></i> Documents for admin review
                   </h4>
                   <div className="verification-status-grid">
-                    <div className="status-item verified">
-                      <i className="bi bi-check-circle-fill"></i>
-                      <span>Identity Verified</span>
+                    <div className="status-item">
+                      <i className="bi bi-paperclip"></i>
+                      <span>{idTypes.find((type) => type.value === formData.idType)?.label || 'Government ID'}, front and back</span>
                     </div>
-                    <div className="status-item verified">
-                      <i className="bi bi-check-circle-fill"></i>
-                      <span>Face Verified</span>
+                    <div className="status-item">
+                      <i className="bi bi-paperclip"></i>
+                      <span>Selfie holding your ID</span>
                     </div>
                   </div>
+                  <p className="form-hint mt-2 mb-0">
+                    Not checked yet: an admin reviews these after you submit. Until you are approved,
+                    residents cannot find or book you.
+                  </p>
                 </div>
 
                 <div className="mb-3">
@@ -1568,18 +1363,9 @@ const RegisterProvider = () => {
                   type="button"
                   className="btn btn-next"
                   onClick={handleNext}
-                  disabled={!getStepValidation(currentStep) || (currentStep === 4 && ocrProcessing)}
+                  disabled={!getStepValidation(currentStep)}
                 >
-                  {currentStep === 4 && ocrProcessing ? (
-                    <>
-                      <span className="spinner-border spinner-border-sm me-2"></span>
-                      Verifying...
-                    </>
-                  ) : (
-                    <>
-                      Continue <i className="bi bi-arrow-right"></i>
-                    </>
-                  )}
+                  Continue <i className="bi bi-arrow-right"></i>
                 </button>
               ) : (
                 <button

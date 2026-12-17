@@ -275,29 +275,29 @@ const ResidentHome = () => {
                 <div className="trust-card-icon">
                   <i className="bi bi-patch-check-fill"></i>
                 </div>
-                <h3>Verified Providers</h3>
-                <p>All providers are verified and trusted</p>
+                <h3>Approved by an admin</h3>
+                <p>Providers appear here only after a LingkodHub admin approves them</p>
               </div>
               <div className="trust-card">
                 <div className="trust-card-icon">
                   <i className="bi bi-shield-check"></i>
                 </div>
-                <h3>Government ID Verified</h3>
-                <p>Government ID and documents verified</p>
+                <h3>ID checked by a person</h3>
+                <p>An admin reviews each provider's government ID before approval</p>
               </div>
               <div className="trust-card">
                 <div className="trust-card-icon">
-                  <i className="bi bi-people"></i>
+                  <i className="bi bi-person-vcard"></i>
                 </div>
-                <h3>Face Verified</h3>
-                <p>Face verification for added security</p>
+                <h3>Selfie matched to ID</h3>
+                <p>Providers send a selfie holding their ID, which the admin compares</p>
               </div>
               <div className="trust-card">
                 <div className="trust-card-icon">
                   <i className="bi bi-star-fill"></i>
                 </div>
-                <h3>Community Reviews</h3>
-                <p>Real reviews from satisfied customers</p>
+                <h3>Reviews from real jobs</h3>
+                <p>Only residents with a completed booking can leave a review</p>
               </div>
             </div>
           </section>

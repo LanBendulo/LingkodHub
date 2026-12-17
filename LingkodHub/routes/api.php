@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BarangayController;
 use App\Http\Controllers\Api\BookingController;
+use App\Http\Controllers\Api\HighlightsController;
 use App\Http\Controllers\Api\MessageController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PaymentController;
@@ -40,6 +41,8 @@ Route::get('/service-categories', [ServiceCategoryController::class, 'index']);
 Route::get('/barangays', [BarangayController::class, 'index']);
 // Public platform rules (provider sign-ups open, late-cancel and auto-confirm hours).
 Route::get('/platform', [SettingsController::class, 'platform']);
+// Real figures and latest reviews for the landing page.
+Route::get('/highlights', HighlightsController::class)->middleware('throttle:60,1');
 
 // Logged in (Authorization: Bearer <token>)
 Route::middleware('auth:sanctum')->group(function () {
