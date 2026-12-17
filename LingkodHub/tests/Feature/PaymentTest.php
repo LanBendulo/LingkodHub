@@ -174,6 +174,9 @@ class PaymentTest extends TestCase
         foreach (['start', 'complete'] as $action) {
             $this->provider($action, $booking)->assertOk();
         }
+        $earnings()->assertJsonPath('data.balance.balance', 0)  // not until the resident confirms
+            ->assertJsonPath('data.jobs.0.status', 'for-confirmation');
+        $this->as('resident@demo.com')->postJson("/api/bookings/{$booking->id}/confirm")->assertOk();
         $earnings()->assertJsonPath('data.balance.ewalletEarnings', 370)
             ->assertJsonPath('data.balance.balance', 370)
             ->assertJsonPath('data.jobs.0.paymentStage', 'paid');
@@ -204,6 +207,7 @@ class PaymentTest extends TestCase
 
         $this->provider('start', $booking)->assertOk()->assertJsonPath('data.can.confirmCash', true);
         $this->provider('complete', $booking)->assertOk();
+        $this->as('resident@demo.com')->postJson("/api/bookings/{$booking->id}/confirm")->assertOk();
         $this->as('provider@demo.com')->getJson('/api/provider/earnings')
             ->assertJsonPath('data.balance.cashFees', 30)
             ->assertJsonPath('data.balance.balance', -30);

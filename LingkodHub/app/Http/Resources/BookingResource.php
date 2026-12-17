@@ -52,6 +52,9 @@ class BookingResource extends JsonResource
             'platformFee' => $fee,
             'totalAmount' => $total,
             'createdAt' => $this->created_at?->toIso8601String(),
+            'markedDoneAt' => $this->marked_done_at?->toIso8601String(),
+            'autoConfirmAt' => $this->autoConfirmAt()?->toIso8601String(),
+            'dispute' => $this->whenLoaded('dispute', fn () => $this->dispute?->toData()),
             'updatedAt' => $this->updated_at?->toIso8601String(),
             'service' => [
                 'id' => $providerService->id,
@@ -115,6 +118,8 @@ class BookingResource extends JsonResource
             'resident' => [
                 'cancel' => in_array($status, [Booking::STATUS_PENDING, Booking::STATUS_CONFIRMED], true),
                 'review' => $status === Booking::STATUS_COMPLETED && ! $this->review,
+                'confirm' => $status === Booking::STATUS_FOR_CONFIRMATION,
+                'report' => $status === Booking::STATUS_FOR_CONFIRMATION,
                 'pay' => $stage === Payment::STAGE_AWAITING_PAYMENT && in_array($status, Booking::PAYABLE_STATUSES, true),
                 'receipt' => $receipt,
             ],
@@ -125,8 +130,11 @@ class BookingResource extends JsonResource
                 'complete' => $status === Booking::STATUS_IN_PROGRESS,
                 'cancel' => $status === Booking::STATUS_CONFIRMED,
                 'confirmCash' => $stage === Payment::STAGE_CASH_DUE
-                    && in_array($status, [Booking::STATUS_IN_PROGRESS, Booking::STATUS_COMPLETED], true),
+                    && in_array($status, Booking::STARTED_STATUSES, true),
                 'receipt' => $receipt,
+            ],
+            'admin' => [
+                'cancel' => in_array($status, Booking::ACTIVE_STATUSES, true),
             ],
             default => [],
         };

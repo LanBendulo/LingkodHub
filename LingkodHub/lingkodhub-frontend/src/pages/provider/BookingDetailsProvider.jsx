@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import ProviderLayout from '../../layouts/ProviderLayout';
 import BookingChat from '../../components/messages/BookingChat';
 import PaymentCard from '../../components/payments/PaymentCard';
+import JobConfirmation from '../../components/bookings/JobConfirmation';
 import api, { getErrorMessage } from '../../api/client';
 import { useBooking } from '../../hooks/useBooking';
 import { initials, peso } from '../../utils/providers';
@@ -26,8 +27,8 @@ const ACTIONS = {
     note: 'The booking status will change to "In Progress". The resident can no longer cancel it.',
   },
   complete: {
-    title: 'Complete Service', button: 'Complete Service', icon: 'bi-check-circle', style: 'btn-modal-primary',
-    note: 'The booking will be moved to your completed jobs.',
+    title: 'Mark Job as Done', button: 'Mark as Done', icon: 'bi-check-circle', style: 'btn-modal-primary',
+    note: 'The resident will be asked to confirm the job is done (or report a problem). If they don\'t answer within 48 hours, it is confirmed automatically.',
   },
   cancel: {
     title: 'Cancel Confirmed Booking', button: 'Cancel Booking', icon: 'bi-x-circle', style: 'btn-modal-danger',
@@ -135,6 +136,8 @@ const BookingDetailsProvider = () => {
 
       <div className="provider-detail-grid">
         <div className="provider-detail-main">
+          <JobConfirmation booking={booking} viewer="provider" onUpdated={() => {}} cardClassName="detail-card-provider" titleClassName="detail-card-title" />
+
           {/* Resident */}
           <div className="detail-card-provider">
             <h3 className="detail-card-title">
@@ -327,7 +330,7 @@ const BookingDetailsProvider = () => {
                   onClick={() => openAction('complete')}
                 >
                   <i className="bi bi-check-circle me-2"></i>
-                  Complete Service
+                  Mark Job as Done
                 </button>
               )}
               {booking.resident.phone && (

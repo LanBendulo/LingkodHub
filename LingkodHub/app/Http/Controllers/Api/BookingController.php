@@ -8,11 +8,13 @@ use App\Http\Requests\StoreBookingRequest;
 use App\Http\Resources\BookingResource;
 use App\Models\Barangay;
 use App\Models\Booking;
+use App\Models\BookingDispute;
 use App\Models\ProviderProfile;
 use App\Models\ProviderService;
 use App\Models\ResidentProfile;
 use App\Models\Setting;
 use App\Notifications\BookingNotification;
+use App\Services\BookingCompletion;
 use App\Services\PaymentService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -20,6 +22,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -143,6 +146,34 @@ class BookingController extends Controller
         $payments->notifyRefundDue($refundDue);
 
         return $this->bookingDetail($booking)->additional(['message' => 'Booking cancelled.']);
+    }
+
+    /** The provider marked the job done and the resident agrees. */
+    public function confirm(Request $request, Booking $booking, BookingCompletion $completion): BookingResource
+    {
+        $this->ensureOwn($request, $booking);
+        $completion->confirm($booking, $request->user());
+
+        return $this->bookingDetail($booking)->additional(['message' => 'Thanks for confirming. The job is now completed.']);
+    }
+
+    /** Instead of confirming, the resident tells LingkodHub what went wrong; an admin resolves it. */
+    public function reportProblem(Request $request, Booking $booking, BookingCompletion $completion): BookingResource
+    {
+        $this->ensureOwn($request, $booking);
+        $data = $request->validate([
+            'reason' => ['required', Rule::in(array_keys(BookingDispute::REASONS))],
+            'details' => ['required', 'string', 'min:10', 'max:2000'],
+        ], [
+            'reason.required' => 'Please choose what went wrong.',
+            'details.required' => 'Please describe the problem.',
+            'details.min' => 'Please describe the problem in a bit more detail (at least 10 characters).',
+        ]);
+
+        $completion->report($booking, $request->user(), $data['reason'], trim($data['details']));
+
+        return $this->bookingDetail($booking)
+            ->additional(['message' => 'Problem reported. LingkodHub will look into it and get back to you.']);
     }
 
     private function resident(Request $request): ResidentProfile

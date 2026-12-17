@@ -98,7 +98,7 @@ class PaymentService
             $payment = $this->lockedPayment($locked);
 
             abort_if($payment->isEwallet(), 409, "This booking is paid by {$payment->methodLabel()} through LingkodHub.");
-            abort_unless(in_array($locked->status, [Booking::STATUS_IN_PROGRESS, Booking::STATUS_COMPLETED], true), 409,
+            abort_unless(in_array($locked->status, Booking::STARTED_STATUSES, true), 409,
                 'You can confirm the cash payment once the job has started.');
             abort_unless($payment->stage($locked) === Payment::STAGE_CASH_DUE, 409, 'This payment is already recorded.');
 

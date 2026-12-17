@@ -42,7 +42,7 @@ class ReviewTest extends TestCase
         return $this->withToken(User::firstWhere('email', $email)->createToken('t')->plainTextToken);
     }
 
-    /** Books Leak Repair and takes it through accept, start and complete. */
+    /** Books Leak Repair and takes it through accept, start, complete and the resident's confirmation. */
     private function completedBooking(string $resident = 'resident@demo.com', string $time = '10:00'): Booking
     {
         $id = $this->as($resident)->postJson('/api/bookings', [
@@ -58,6 +58,7 @@ class ReviewTest extends TestCase
         foreach (['accept', 'start', 'complete'] as $action) {
             $this->as('provider@demo.com')->postJson("/api/provider/bookings/{$id}/{$action}")->assertOk();
         }
+        $this->as($resident)->postJson("/api/bookings/{$id}/confirm")->assertOk();
 
         return Booking::findOrFail($id);
     }

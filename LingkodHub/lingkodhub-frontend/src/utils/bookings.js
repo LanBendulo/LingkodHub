@@ -11,7 +11,19 @@ export const STATUS_META = {
   declined: { label: 'Declined', longLabel: 'Declined by provider', color: '#dc2626', bg: '#fee2e2', icon: 'bi-x-circle-fill' },
   expired: { label: 'Expired', longLabel: 'Request expired', color: '#64748b', bg: '#f1f5f9', icon: 'bi-hourglass-bottom' },
   'no-show': { label: 'No-show', longLabel: 'Never started', color: '#b91c1c', bg: '#fee2e2', icon: 'bi-calendar-x' },
+  'for-confirmation': { label: 'To Confirm', longLabel: 'Waiting for confirmation', color: '#0d9488', bg: '#ccfbf1', icon: 'bi-clipboard-check' },
+  disputed: { label: 'Disputed', longLabel: 'Problem reported', color: '#c2410c', bg: '#ffedd5', icon: 'bi-flag-fill' },
 };
+
+/** What a resident can report instead of confirming a job (matches BookingDispute::REASONS). */
+export const DISPUTE_REASONS = [
+  { value: 'not-done', label: 'The job was not done' },
+  { value: 'unfinished', label: 'The job is unfinished' },
+  { value: 'poor-quality', label: 'Poor quality of work' },
+  { value: 'damage', label: 'Something was damaged' },
+  { value: 'overcharged', label: 'Asked to pay more than agreed' },
+  { value: 'other', label: 'Something else' },
+];
 
 /** The job will not happen (matches Booking::CLOSED_STATUSES on the server). */
 export const CLOSED_STATUSES = ['cancelled', 'declined', 'expired', 'no-show'];
@@ -51,14 +63,16 @@ const HISTORY_LABELS = {
   confirmed: 'Provider accepted',
   scheduled: 'Scheduled',
   'in-progress': 'Service started',
-  completed: 'Service completed',
+  'for-confirmation': 'Provider marked the job done',
+  disputed: 'Problem reported',
+  completed: 'Job completed',
   cancelled: 'Booking cancelled',
   declined: 'Provider declined',
   expired: 'Request expired',
   'no-show': 'Closed as no-show',
 };
 
-const NORMAL_STEPS = ['pending', 'confirmed', 'in-progress', 'completed'];
+const NORMAL_STEPS = ['pending', 'confirmed', 'in-progress', 'for-confirmation', 'completed'];
 
 /**
  * Timeline for the details pages: what has happened (with times), then the steps still to come.

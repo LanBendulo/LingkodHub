@@ -179,6 +179,7 @@ class MessagingTest extends TestCase
         foreach (['accept', 'start', 'complete'] as $action) {
             $this->as('provider@demo.com')->postJson("/api/provider/bookings/{$done}/{$action}")->assertOk();
         }
+        $this->as('resident@demo.com')->postJson("/api/bookings/{$done}/confirm")->assertOk();
         $this->send($done, 'Thanks, all fixed!', 'resident@demo.com')->assertCreated();
 
         $this->travel(8)->days();

@@ -11,7 +11,7 @@ const FILTERS = [
   { id: 'all', label: 'All', status: '', color: '#2563eb' },
   { id: 'pending', label: 'Pending', status: 'pending', color: '#d97706' },
   { id: 'confirmed', label: 'Confirmed', status: 'confirmed,scheduled', color: '#2563eb' },
-  { id: 'in-progress', label: 'In Progress', status: 'in-progress', color: '#8b5cf6' },
+  { id: 'in-progress', label: 'In Progress', status: 'in-progress,for-confirmation,disputed', color: '#8b5cf6' },
   { id: 'completed', label: 'Completed', status: 'completed', color: '#10b981' },
   { id: 'declined', label: 'Declined / Cancelled', status: 'declined,cancelled,expired,no-show', color: '#dc2626' },
 ];

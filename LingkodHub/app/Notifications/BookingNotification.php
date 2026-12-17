@@ -39,6 +39,19 @@ class BookingNotification extends AppNotification
 
     public const NO_SHOW = 'no-show';                     // to both
 
+    // Confirming the job (and problems with it)
+    public const CONFIRMED = 'confirmed';                 // to the provider
+
+    public const DISPUTED = 'disputed';                   // to the provider
+
+    public const AUTO_CONFIRMED = 'auto-confirmed';       // to both
+
+    public const RESOLVED_COMPLETED = 'resolved-completed'; // to both
+
+    public const RESOLVED_CANCELLED = 'resolved-cancelled'; // to both
+
+    public const CANCELLED_BY_ADMIN = 'cancelled-by-admin'; // to both
+
     public function __construct(public Booking $booking, public string $event, public ?string $reason = null)
     {
         $this->booking->loadMissing(['providerService.service', 'providerService.provider', 'resident.user']);
@@ -48,7 +61,7 @@ class BookingNotification extends AppNotification
     public static function send(Booking $booking, string $event, ?string $reason = null): void
     {
         $notification = new self($booking, $event, $reason);
-        $recipient = in_array($event, [self::REQUESTED, self::CANCELLED_BY_RESIDENT, self::RESPONSE_REMINDER], true)
+        $recipient = in_array($event, [self::REQUESTED, self::CANCELLED_BY_RESIDENT, self::RESPONSE_REMINDER, self::CONFIRMED, self::DISPUTED], true)
             ? $booking->providerService->provider->user
             : $booking->resident->user;
 
@@ -56,9 +69,9 @@ class BookingNotification extends AppNotification
     }
 
     /** Sends $event to the resident and the provider (each gets their own wording). */
-    public static function sendToBoth(Booking $booking, string $event): void
+    public static function sendToBoth(Booking $booking, string $event, ?string $reason = null): void
     {
-        $notification = new self($booking, $event);
+        $notification = new self($booking, $event, $reason);
         $booking->resident->user?->notify($notification);
         $booking->providerService->provider->user?->notify($notification);
     }
@@ -92,8 +105,30 @@ class BookingNotification extends AppNotification
                 "{$business} declined your {$service} request.{$reason}", $residentLink, 'bi-x-circle', 'danger'],
             self::STARTED => ['Service started',
                 "{$business} has started your {$service}.", $residentLink, 'bi-play-circle', 'primary'],
-            self::COMPLETED => ['Service completed',
-                "{$business} marked your {$service} as completed. How did it go? Leave a review.", "{$residentLink}?review=1", 'bi-star', 'success'],
+            self::COMPLETED => ['Please confirm the job is done',
+                "{$business} marked your {$service} as done. Confirm it, or report a problem if something is wrong. "
+                    .'It will be confirmed automatically on '.$booking->autoConfirmAt()?->tz(Booking::TIMEZONE)->format('M j \a\t g:i A').'.',
+                $residentLink, 'bi-clipboard-check', 'primary'],
+            self::CONFIRMED => ['Job confirmed',
+                "{$resident} confirmed that {$service} on {$when} is done.", $providerLink, 'bi-check2-all', 'success'],
+            self::DISPUTED => ['Problem reported',
+                "{$resident} reported a problem with {$service} on {$when}: {$this->reason}. LingkodHub will look into it and may contact you.",
+                $providerLink, 'bi-flag', 'warning'],
+            self::AUTO_CONFIRMED => $toProvider
+                ? ['Job confirmed', "{$service} for {$resident} on {$when} was confirmed automatically.", $providerLink, 'bi-check2-all', 'success']
+                : ['Service confirmed', "Your {$service} with {$business} was confirmed as done automatically. How did it go? Leave a review.",
+                    "{$residentLink}?review=1", 'bi-star', 'success'],
+            self::RESOLVED_COMPLETED => $toProvider
+                ? ['Report resolved', "LingkodHub reviewed the problem reported on {$service} for {$resident} and counted the job as done.{$reason}", $providerLink, 'bi-check2-all', 'success']
+                : ['Report resolved', "LingkodHub reviewed your report on {$service} and counted the job as done.{$reason}", "{$residentLink}?review=1", 'bi-shield-check', 'primary'],
+            self::RESOLVED_CANCELLED => $toProvider
+                ? ['Report resolved: booking cancelled', "LingkodHub reviewed the problem reported on {$service} for {$resident} and cancelled the booking.{$reason}", $providerLink, 'bi-x-circle', 'danger']
+                : ['Report resolved: booking cancelled', "LingkodHub reviewed your report on {$service} and cancelled the booking.{$reason}"
+                    .($booking->payment?->status === 'paid' ? ' Your payment will be refunded.' : ''), $residentLink, 'bi-shield-check', 'primary'],
+            self::CANCELLED_BY_ADMIN => ['Booking cancelled by LingkodHub',
+                ($toProvider ? "{$service} for {$resident}" : "Your {$service} with {$business}")." on {$when} was cancelled by LingkodHub.{$reason}"
+                    .(! $toProvider && $booking->payment?->status === 'paid' ? ' Your payment will be refunded.' : ''),
+                $toProvider ? $providerLink : $residentLink, 'bi-x-circle', 'danger'],
             self::CANCELLED_BY_PROVIDER => ['Booking cancelled by provider',
                 "{$business} cancelled your {$service} on {$when}.{$reason}", $residentLink, 'bi-x-circle', 'danger'],
             self::RESPONSE_REMINDER => ['Request waiting for your answer',

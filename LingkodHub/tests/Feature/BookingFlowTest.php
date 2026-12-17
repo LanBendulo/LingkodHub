@@ -159,12 +159,20 @@ class BookingFlowTest extends TestCase
         $this->as('resident@demo.com')->postJson("/api/bookings/{$booking->id}/cancel")->assertStatus(409);
 
         $this->provider('complete', $booking)->assertOk()
-            ->assertJsonPath('data.status', 'completed')
+            ->assertJsonPath('data.status', 'for-confirmation')
             ->assertJsonPath('data.payment.stage', 'cash-due')  // the provider confirms the cash separately
-            ->assertJsonPath('data.can.confirmCash', true)
-            ->assertJsonPath('data.history.*.status', ['pending', 'confirmed', 'in-progress', 'completed'])
-            ->assertJsonPath('data.history.*.by', ['resident', 'provider', 'provider', 'provider']);
+            ->assertJsonPath('data.can.confirmCash', true);
         $this->provider('complete', $booking)->assertStatus(409);
+
+        // The resident confirms the job is done.
+        $this->as('resident@demo.com')->getJson("/api/bookings/{$booking->id}")
+            ->assertJsonPath('data.can.confirm', true)->assertJsonPath('data.can.report', true)->assertJsonPath('data.can.review', false);
+        $this->as('resident@demo.com')->postJson("/api/bookings/{$booking->id}/confirm")->assertOk()
+            ->assertJsonPath('data.status', 'completed')
+            ->assertJsonPath('data.can.review', true)
+            ->assertJsonPath('data.history.*.status', ['pending', 'confirmed', 'in-progress', 'for-confirmation', 'completed'])
+            ->assertJsonPath('data.history.*.by', ['resident', 'provider', 'provider', 'provider', 'resident']);
+        $this->as('resident@demo.com')->postJson("/api/bookings/{$booking->id}/confirm")->assertStatus(409);
 
         $this->as('provider@demo.com')->getJson('/api/provider/bookings')->assertJsonPath('meta.completedValue', 370);
 
@@ -273,11 +281,14 @@ class BookingFlowTest extends TestCase
         $this->as('resident@demo.com')->postJson("/api/provider/bookings/{$booking->id}/accept")->assertForbidden();
         $this->as('resident@demo.com')->getJson('/api/admin/bookings')->assertForbidden();
 
-        // Admins see everything, read-only.
+        // Admins see everything (and may cancel an active booking).
         $this->as('admin@demo.com')->getJson("/api/admin/bookings/{$booking->id}")->assertOk()
             ->assertJsonPath('data.resident.email', 'resident@demo.com')
             ->assertJsonPath('data.address', '12 Rizal St')
-            ->assertJsonPath('data.can', []);
+            ->assertJsonPath('data.can', ['cancel' => true]);
+        $this->as('ana@example.com')->postJson("/api/bookings/{$booking->id}/confirm")->assertNotFound();
+        $this->as('ana@example.com')->postJson("/api/bookings/{$booking->id}/report-problem")->assertNotFound();
+        $this->as('resident@demo.com')->postJson("/api/admin/bookings/{$booking->id}/cancel", ['reason' => 'x'])->assertForbidden();
         $this->assertSame('pending', $booking->fresh()->status);
     }
 

@@ -12,7 +12,7 @@ const TABS = [
   { id: 'all', label: 'All', status: '' },
   { id: 'confirmed', label: 'Upcoming', status: 'confirmed,scheduled' },
   { id: 'pending', label: 'Pending', status: 'pending' },
-  { id: 'in-progress', label: 'In Progress', status: 'in-progress' },
+  { id: 'in-progress', label: 'In Progress', status: 'in-progress,for-confirmation,disputed' },
   { id: 'completed', label: 'Completed', status: 'completed' },
   { id: 'cancelled', label: 'Cancelled', status: 'cancelled,declined,expired,no-show' },
 ];

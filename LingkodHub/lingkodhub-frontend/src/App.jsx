@@ -50,6 +50,7 @@ import Reports from './pages/admin/Reports';
 import AdminNotifications from './pages/admin/AdminNotifications';
 import Settings from './pages/admin/Settings';
 import AdminPayments from './pages/admin/AdminPayments';
+import AdminDisputes from './pages/admin/AdminDisputes';
 import PaymentReceipt from './pages/common/PaymentReceipt';
 
 function App() {
@@ -107,6 +108,7 @@ function App() {
           <Route path="/admin/providers" element={<ProviderManagement />} />
           <Route path="/admin/bookings" element={<BookingMonitoring />} />
           <Route path="/admin/payments" element={<AdminPayments />} />
+          <Route path="/admin/disputes" element={<AdminDisputes />} />
           <Route path="/admin/reports" element={<Reports />} />
           <Route path="/admin/notifications" element={<AdminNotifications />} />
           <Route path="/admin/settings" element={<Settings />} />

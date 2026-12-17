@@ -1,0 +1,128 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Booking;
+use App\Models\BookingDispute;
+use App\Models\Payment;
+use App\Models\User;
+use App\Notifications\BookingNotification;
+use App\Notifications\DisputeNotification;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * The end of a job, after the provider marks it done:
+ * the resident confirms (or it is confirmed automatically), or reports a problem that an admin resolves.
+ * Also lets admins cancel a booking that is still active.
+ *
+ * Each change locks the booking, checks its status again, then notifies people once it is saved.
+ */
+class BookingCompletion
+{
+    public function __construct(private PaymentService $payments)
+    {
+    }
+
+    public function confirm(Booking $booking, User $resident): Booking
+    {
+        $this->change($booking, [Booking::STATUS_FOR_CONFIRMATION], 'This job is not waiting for your confirmation.',
+            fn (Booking $locked) => $locked->changeStatus(Booking::STATUS_COMPLETED, $resident, 'Confirmed by the resident.'));
+
+        BookingNotification::send($booking->refresh(), BookingNotification::CONFIRMED);
+
+        return $booking;
+    }
+
+    /** Called by the scheduled job once the resident has not answered for CONFIRM_WITHIN_HOURS. */
+    public function autoConfirm(Booking $booking): bool
+    {
+        $done = DB::transaction(function () use ($booking) {
+            $locked = Booking::query()->lockForUpdate()->find($booking->id);
+            if (! $locked || $locked->status !== Booking::STATUS_FOR_CONFIRMATION || $locked->autoConfirmAt()?->isFuture()) {
+                return false;
+            }
+            $locked->changeStatus(Booking::STATUS_COMPLETED, null,
+                'Confirmed automatically: the resident did not answer within '.Booking::CONFIRM_WITHIN_HOURS.' hours.');
+
+            return true;
+        });
+
+        if ($done) {
+            BookingNotification::sendToBoth($booking->refresh(), BookingNotification::AUTO_CONFIRMED);
+        }
+
+        return $done;
+    }
+
+    public function report(Booking $booking, User $resident, string $reason, string $details): BookingDispute
+    {
+        $dispute = $this->change($booking, [Booking::STATUS_FOR_CONFIRMATION], 'You can report a problem while the job is waiting for your confirmation.',
+            function (Booking $locked) use ($resident, $reason, $details) {
+                $locked->changeStatus(Booking::STATUS_DISPUTED, $resident, BookingDispute::REASONS[$reason]);
+
+                return $locked->dispute()->create([
+                    'reported_by' => $resident->id, 'reason' => $reason, 'details' => $details, 'status' => BookingDispute::OPEN,
+                ]);
+            });
+
+        BookingNotification::send($booking->refresh(), BookingNotification::DISPUTED, $dispute->reasonLabel());
+        DisputeNotification::toAdmins($dispute);
+
+        return $dispute;
+    }
+
+    /** An admin decides a report: the job counts as done ('completed'), or the booking is cancelled ('cancelled'). */
+    public function resolve(BookingDispute $dispute, User $admin, string $outcome, string $notes): BookingDispute
+    {
+        $refundDue = DB::transaction(function () use ($dispute, $admin, $outcome, $notes) {
+            $locked = Booking::query()->lockForUpdate()->findOrFail($dispute->booking_id);
+            $dispute = BookingDispute::query()->lockForUpdate()->findOrFail($dispute->id);
+            abort_unless($dispute->status === BookingDispute::OPEN && $locked->status === Booking::STATUS_DISPUTED, 409,
+                'This report has already been resolved.');
+
+            $dispute->update([
+                'status' => BookingDispute::RESOLVED, 'resolution' => $outcome, 'resolution_notes' => $notes,
+                'resolved_by' => $admin->id, 'resolved_at' => now(),
+            ]);
+            if ($outcome === Booking::STATUS_CANCELLED) {
+                $locked->cancel_reason = $notes;
+            }
+            $locked->changeStatus($outcome, $admin, $notes);
+
+            return $outcome === Booking::STATUS_CANCELLED ? $this->payments->bookingClosed($locked) : null;
+        });
+
+        BookingNotification::sendToBoth($dispute->booking->refresh(), $outcome === Booking::STATUS_COMPLETED
+            ? BookingNotification::RESOLVED_COMPLETED : BookingNotification::RESOLVED_CANCELLED, $notes);
+        $this->payments->notifyRefundDue($refundDue);
+
+        return $dispute->refresh();
+    }
+
+    public function adminCancel(Booking $booking, User $admin, string $reason): Booking
+    {
+        $refundDue = $this->change($booking, Booking::ACTIVE_STATUSES, null, function (Booking $locked) use ($admin, $reason) {
+            $locked->cancel_reason = $reason;
+            $locked->changeStatus(Booking::STATUS_CANCELLED, $admin, $reason);
+
+            return $this->payments->bookingClosed($locked);
+        });
+
+        BookingNotification::sendToBoth($booking->refresh(), BookingNotification::CANCELLED_BY_ADMIN, $reason);
+        $this->payments->notifyRefundDue($refundDue instanceof Payment ? $refundDue : null);
+
+        return $booking;
+    }
+
+    /** Runs $apply on the locked booking if its status is one of $from (otherwise 409). Returns what $apply returns. */
+    private function change(Booking $booking, array $from, ?string $wrongStatus, callable $apply): mixed
+    {
+        return DB::transaction(function () use ($booking, $from, $wrongStatus, $apply) {
+            $locked = Booking::query()->lockForUpdate()->findOrFail($booking->id);
+            abort_unless(in_array($locked->status, $from, true), 409,
+                $wrongStatus ?? "This booking can't be changed any more (it is {$locked->status}).");
+
+            return $apply($locked);
+        });
+    }
+}

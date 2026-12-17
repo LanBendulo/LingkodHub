@@ -20,7 +20,7 @@ class EarningsController extends Controller
         abort_unless($provider, 403, 'Provider profile not found.');
 
         $jobs = Booking::query()->forProvider($provider->id)
-            ->whereIn('status', [Booking::STATUS_IN_PROGRESS, Booking::STATUS_COMPLETED])
+            ->whereIn('status', Booking::STARTED_STATUSES)
             ->with(['providerService.service', 'resident.user', 'payment'])
             ->orderByDesc('booking_date')->orderByDesc('id')
             ->limit(50)->get()

@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import AdminLayout from '../../layouts/AdminLayout';
 import { useBookingList } from '../../hooks/useBookingList';
 import { useBooking } from '../../hooks/useBooking';
@@ -7,6 +8,8 @@ import {
   buildTimeline, formatBookingDate, formatBookingTime, formatDateTime, paymentLabel, statusMeta,
 } from '../../utils/bookings';
 import { stageMeta } from '../../utils/payments';
+import api, { getErrorMessage } from '../../api/client';
+import '../../components/payments/Payments.css';
 import './AdminPages.css';
 
 const STATUS_FILTERS = [
@@ -14,6 +17,8 @@ const STATUS_FILTERS = [
   { value: 'pending', label: 'Pending' },
   { value: 'confirmed,scheduled', label: 'Confirmed' },
   { value: 'in-progress', label: 'In Progress' },
+  { value: 'for-confirmation', label: 'To Confirm' },
+  { value: 'disputed', label: 'Disputed' },
   { value: 'completed', label: 'Completed' },
   { value: 'cancelled', label: 'Cancelled' },
   { value: 'declined', label: 'Declined' },
@@ -33,7 +38,7 @@ const BookingHistory = ({ id }) => {
   ));
 };
 
-/** Read-only view of every booking on the platform. */
+/** Every booking on the platform. Admins can cancel one that is still active. */
 const BookingMonitoring = () => {
   const [filterStatus, setFilterStatus] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
@@ -41,6 +46,33 @@ const BookingMonitoring = () => {
   const [sortBy, setSortBy] = useState('newest');
   const [page, setPage] = useState(1);
   const [expandedId, setExpandedId] = useState(null);
+  const [tick, setTick] = useState(0);
+  const [notice, setNotice] = useState('');
+  const [cancelling, setCancelling] = useState(null); // the booking being cancelled
+  const [reason, setReason] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState('');
+
+  const openCancel = (booking) => { setCancelling(booking); setReason(''); setFormError(''); };
+  const closeCancel = () => { if (!saving) setCancelling(null); };
+  const submitCancel = async (e) => {
+    e.preventDefault();
+    if (!reason.trim()) { setFormError('Please give a reason. Both the resident and the provider will see it.'); return; }
+    setSaving(true);
+    setFormError('');
+    try {
+      const { data } = await api.post(`/admin/bookings/${cancelling.id}/cancel`, { reason: reason.trim() });
+      setNotice(`${cancelling.reference}: ${data.message}`);
+      setCancelling(null);
+      setTick((t) => t + 1);
+    } catch (err) {
+      const errors = err.response?.data?.errors;
+      setFormError(errors ? Object.values(errors)[0][0] : getErrorMessage(err));
+      if (err.response?.status === 409) setTick((t) => t + 1);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   useEffect(() => {
     const timer = setTimeout(() => { setDebouncedSearch(searchTerm.trim()); setPage(1); }, 350);
@@ -49,9 +81,9 @@ const BookingMonitoring = () => {
 
   const { bookings, meta, counts, loading, error } = useBookingList('/admin/bookings', {
     status: filterStatus, q: debouncedSearch, sort: sortBy, page, per_page: 20,
-  });
+  }, tick);
   const lastPage = meta?.last_page ?? 1;
-  const active = (counts.confirmed ?? 0) + (counts.scheduled ?? 0) + (counts['in-progress'] ?? 0);
+  const active = (counts.confirmed ?? 0) + (counts.scheduled ?? 0) + (counts['in-progress'] ?? 0) + (counts['for-confirmation'] ?? 0);
 
   return (
     <AdminLayout>
@@ -116,6 +148,18 @@ const BookingMonitoring = () => {
         </div>
       </div>
 
+      {notice && (
+        <div className="pc-alert" style={{ background: '#ecfdf5', color: '#047857' }}>
+          <i className="bi bi-check-circle-fill"></i>
+          <span>{notice}</span>
+        </div>
+      )}
+      {(counts.disputed ?? 0) > 0 && (
+        <div className="pc-alert" style={{ background: '#fff7ed', color: '#9a3412' }}>
+          <i className="bi bi-flag-fill"></i>
+          <span>{counts.disputed} booking{counts.disputed === 1 ? ' has' : 's have'} a reported problem. <Link to="/admin/disputes">Review disputes</Link></span>
+        </div>
+      )}
       {error && <p style={{ color: '#dc2626' }}>{error}</p>}
 
       <div className="admin-table-card" style={{ opacity: loading && bookings.length ? 0.6 : 1 }}>
@@ -198,6 +242,13 @@ const BookingMonitoring = () => {
                             <BookingHistory id={booking.id} />
                           </div>
                         </div>
+                        {booking.can?.cancel && (
+                          <div style={{ marginTop: '0.875rem' }}>
+                            <button type="button" className="pc-small-button pc-danger" onClick={() => openCancel(booking)}>
+                              <i className="bi bi-x-circle"></i> Cancel booking
+                            </button>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   )}
@@ -217,6 +268,28 @@ const BookingMonitoring = () => {
           <button type="button" className="filter-select" style={{ width: 'auto' }} disabled={page >= lastPage} onClick={() => setPage(page + 1)}>
             Next <i className="bi bi-chevron-right"></i>
           </button>
+        </div>
+      )}
+      {cancelling && (
+        <div className="pc-modal-backdrop" onClick={closeCancel}>
+          <div className="pc-modal" role="dialog" aria-modal="true" aria-label="Cancel booking" onClick={(e) => e.stopPropagation()}>
+            <h3>Cancel {cancelling.reference}?</h3>
+            <p className="pc-message">
+              {cancelling.service.name} for {cancelling.resident.name} with {cancelling.provider.businessName},{' '}
+              {formatBookingDate(cancelling.date)} at {formatBookingTime(cancelling.time)}. Both will be notified.
+              If the resident already paid by GCash or Maya, the refund will appear under Payments → Refunds.
+            </p>
+            <form onSubmit={submitCancel}>
+              <label htmlFor="bm-reason">Reason (shown to both)</label>
+              <textarea id="bm-reason" className="pc-input" rows={3} maxLength={500} autoFocus value={reason}
+                onChange={(e) => setReason(e.target.value)} disabled={saving} />
+              {formError && <div className="pc-alert pc-alert-danger" style={{ marginTop: '0.75rem' }}><span>{formError}</span></div>}
+              <div className="pc-modal-actions">
+                <button type="button" className="pc-small-button" onClick={closeCancel} disabled={saving}>Keep booking</button>
+                <button type="submit" className="pc-small-button pc-danger" disabled={saving}>{saving ? 'Cancelling…' : 'Cancel booking'}</button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </AdminLayout>

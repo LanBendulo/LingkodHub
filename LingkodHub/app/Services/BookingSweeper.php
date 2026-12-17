@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
  * - Expires requests the provider never answered before the appointment time.
  * - Reminds the resident and provider of an accepted job the day before.
  * - Nudges both when an accepted job is an hour late and still not started.
+ * - Confirms a job the provider marked done once the resident has not answered for 48 hours.
  * - Marks an accepted job as a no-show when it still has not started a day after its time,
  *   which frees the provider's time slot and makes any e-wallet payment due for a refund.
  *
@@ -30,7 +31,7 @@ class BookingSweeper
 
     public const NO_SHOW_AFTER_HOURS = 24;
 
-    public function __construct(private PaymentService $payments)
+    public function __construct(private PaymentService $payments, private BookingCompletion $completion)
     {
     }
 
@@ -45,6 +46,7 @@ class BookingSweeper
             'responseReminders' => $this->remindToRespond($now),
             'reminders' => $this->remindUpcoming($now),
             'overdue' => $this->flagOverdue($now),
+            'autoConfirmed' => $this->autoConfirm($now),
         ];
     }
 
@@ -69,6 +71,18 @@ class BookingSweeper
             'The job was never started.',
             fn (Booking $b) => $b->scheduledAt()->lessThanOrEqualTo($cutoff),
             BookingNotification::NO_SHOW);
+    }
+
+    /** Jobs marked done that the resident never confirmed or reported. */
+    private function autoConfirm(Carbon $now): int
+    {
+        return Booking::query()
+            ->where('status', Booking::STATUS_FOR_CONFIRMATION)
+            ->where('marked_done_at', '<=', $now->copy()->subHours(Booking::CONFIRM_WITHIN_HOURS))
+            ->orderBy('marked_done_at')->orderBy('id')
+            ->get()
+            ->filter(fn (Booking $booking) => $this->completion->autoConfirm($booking))
+            ->count();
     }
 
     private function remindToRespond(Carbon $now): int

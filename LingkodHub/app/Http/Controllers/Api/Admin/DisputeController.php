@@ -1,0 +1,125 @@
+<?php
+
+namespace App\Http\Controllers\Api\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Booking;
+use App\Models\BookingDispute;
+use App\Models\Message;
+use App\Services\BookingCompletion;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+/** Problems residents reported instead of confirming a job, for admins to resolve. */
+class DisputeController extends Controller
+{
+    /** ?tab=open (oldest first, default) or resolved (newest first), ?q= booking reference or name. */
+    public function index(Request $request): JsonResponse
+    {
+        $filters = $request->validate([
+            'tab' => ['nullable', Rule::in(['open', 'resolved'])],
+            'q' => ['nullable', 'string', 'max:100'],
+            'per_page' => ['nullable', 'integer', 'between:1,50'],
+        ]);
+        $tab = $filters['tab'] ?? 'open';
+
+        $page = BookingDispute::query()
+            ->with(['booking.providerService.service', 'booking.providerService.provider.user', 'booking.resident.user', 'booking.payment', 'resolver'])
+            ->where('status', $tab === 'open' ? BookingDispute::OPEN : BookingDispute::RESOLVED)
+            ->when($filters['q'] ?? null, fn (Builder $q, string $term) => $this->search($q, mb_strtolower(trim($term))))
+            ->when($tab === 'open', fn ($q) => $q->orderBy('created_at'), fn ($q) => $q->orderByDesc('resolved_at'))
+            ->orderBy('id')
+            ->paginate($filters['per_page'] ?? 20)->withQueryString();
+
+        $counts = BookingDispute::query()->toBase()->groupBy('status')->selectRaw('status, count(*) as total')->pluck('total', 'status');
+
+        return response()->json([
+            'data' => $page->getCollection()->map(fn (BookingDispute $d) => $this->present($d))->values(),
+            'meta' => [
+                'currentPage' => $page->currentPage(),
+                'lastPage' => $page->lastPage(),
+                'total' => $page->total(),
+                'counts' => ['open' => (int) ($counts['open'] ?? 0), 'resolved' => (int) ($counts['resolved'] ?? 0)],
+            ],
+        ]);
+    }
+
+    /** The booking's chat, read-only, so the admin can see what both sides said. */
+    public function messages(BookingDispute $dispute): JsonResponse
+    {
+        $booking = $dispute->booking()->with(['resident.user', 'providerService.provider'])->firstOrFail();
+        $residentUserId = $booking->resident->user_id;
+
+        return response()->json(['data' => $booking->messages()->limit(500)->get()->map(fn (Message $m) => [
+            'id' => $m->id,
+            'from' => $m->sender_id === $residentUserId ? 'resident' : 'provider',
+            'body' => $m->body,
+            'createdAt' => $m->created_at?->toIso8601String(),
+        ])->values()]);
+    }
+
+    public function resolve(Request $request, BookingDispute $dispute, BookingCompletion $completion): JsonResponse
+    {
+        $data = $request->validate([
+            'outcome' => ['required', Rule::in(BookingDispute::RESOLUTIONS)],
+            'notes' => ['required', 'string', 'max:1000'],
+        ], [
+            'outcome.required' => 'Choose how to resolve this report.',
+            'notes.required' => 'Explain the decision. The resident and the provider will both see it.',
+        ]);
+
+        $dispute = $completion->resolve($dispute, $request->user(), $data['outcome'], trim($data['notes']));
+        $dispute->load(['booking.providerService.service', 'booking.providerService.provider.user', 'booking.resident.user', 'booking.payment', 'resolver']);
+
+        return response()->json([
+            'data' => $this->present($dispute),
+            'message' => $data['outcome'] === Booking::STATUS_COMPLETED ? 'Resolved: the job counts as done.' : 'Resolved: the booking was cancelled.',
+        ]);
+    }
+
+    private function search(Builder $query, string $term): void
+    {
+        $like = "%{$term}%";
+        $reference = preg_match('/^(bk-?)?0*(\d+)$/', $term, $m) ? (int) $m[2] : null;
+
+        $query->whereHas('booking', function (Builder $b) use ($like, $reference) {
+            $b->where(function (Builder $q) use ($like, $reference) {
+                if ($reference) {
+                    $q->orWhere('bookings.id', $reference);
+                }
+                $q->orWhereHas('providerService.provider', fn ($p) => $p->whereRaw('lower(business_name) like ?', [$like]))
+                    ->orWhereHas('resident.user', fn ($u) => $u->whereRaw("lower(first_name || ' ' || last_name) like ?", [$like]));
+            });
+        });
+    }
+
+    private function present(BookingDispute $dispute): array
+    {
+        $booking = $dispute->booking;
+        $resident = $booking->resident->user;
+        $provider = $booking->providerService->provider;
+        $payment = $booking->payment;
+
+        return $dispute->toData() + [
+            'resolvedBy' => $dispute->resolver ? trim($dispute->resolver->first_name.' '.$dispute->resolver->last_name) : null,
+            'booking' => [
+                'id' => $booking->id,
+                'reference' => $booking->reference(),
+                'status' => $booking->status,
+                'service' => $booking->providerService->service->name,
+                'date' => $booking->booking_date->format('Y-m-d'),
+                'time' => substr($booking->booking_time, 0, 5),
+                'totalAmount' => (float) $booking->total_amount,
+                'markedDoneAt' => $booking->marked_done_at?->toIso8601String(),
+                'payment' => $payment ? [
+                    'methodLabel' => $payment->methodLabel(),
+                    'stage' => $payment->stage($booking),
+                ] : null,
+            ],
+            'resident' => ['name' => trim("{$resident->first_name} {$resident->last_name}"), 'phone' => $resident->phone, 'email' => $resident->email],
+            'provider' => ['businessName' => $provider->business_name, 'phone' => $provider->business_phone ?: $provider->user?->phone, 'email' => $provider->user?->email],
+        ];
+    }
+}

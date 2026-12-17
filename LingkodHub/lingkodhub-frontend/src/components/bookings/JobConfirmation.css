@@ -1,0 +1,33 @@
+/* Job confirmation / reported problem card (jc- prefix: page CSS is global). */
+.jc-card { border-left: 4px solid #2563eb; }
+.jc-text { color: #334155; font-size: 0.9375rem; line-height: 1.55; margin: 0 0 1rem; }
+.jc-actions { display: flex; flex-wrap: wrap; gap: 0.625rem; margin-top: 0.75rem; }
+.jc-btn {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  padding: 0.625rem 1.125rem; border-radius: 0.5rem; font-weight: 600; font-size: 0.9375rem;
+  border: 1px solid transparent; cursor: pointer; transition: background 0.15s, border-color 0.15s;
+}
+.jc-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.jc-btn-primary { background: #059669; color: #fff; }
+.jc-btn-primary:hover:not(:disabled) { background: #047857; }
+.jc-btn-danger { background: #dc2626; color: #fff; }
+.jc-btn-danger:hover:not(:disabled) { background: #b91c1c; }
+.jc-btn-outline { background: #fff; color: #334155; border-color: #cbd5e1; }
+.jc-btn-outline:hover:not(:disabled) { border-color: #94a3b8; }
+.jc-label { display: block; font-size: 0.875rem; font-weight: 600; color: #1e293b; margin: 0.75rem 0 0.375rem; }
+.jc-input {
+  width: 100%; padding: 0.625rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 0.5rem;
+  font-size: 0.9375rem; background: #fff; font-family: inherit;
+}
+.jc-input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
+.jc-error { color: #dc2626; font-size: 0.8125rem; margin: 0.375rem 0 0; }
+.jc-muted { color: #64748b; font-size: 0.8125rem; margin: 0.5rem 0 0; }
+.jc-dispute {
+  background: #fff7ed; border: 1px solid #fed7aa; border-radius: 0.625rem; padding: 0.875rem 1rem; margin-bottom: 0.75rem;
+}
+.jc-dispute-resolved { background: #f8fafc; border-color: #e2e8f0; }
+.jc-dispute-head { display: flex; align-items: center; gap: 0.5rem; color: #9a3412; }
+.jc-dispute-resolved .jc-dispute-head { color: #334155; }
+.jc-quote { margin: 0.5rem 0 0; color: #334155; font-style: italic; white-space: pre-wrap; }
+.jc-resolution { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px dashed #cbd5e1; color: #1e293b; font-size: 0.9375rem; }
+.jc-review-note { display: block; }

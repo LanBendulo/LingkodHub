@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import ProviderLayout from '../../layouts/ProviderLayout';
 import PaymentStageBadge from '../../components/payments/PaymentStageBadge';
 import api, { getErrorMessage } from '../../api/client';
-import { formatBookingDate, formatDateTime } from '../../utils/bookings';
+import { formatBookingDate, formatDateTime, statusMeta } from '../../utils/bookings';
 import { settlementMethodLabel } from '../../utils/payments';
 import { peso } from '../../utils/providers';
 import '../provider/ProviderPages.css';
@@ -111,7 +111,7 @@ const ProviderEarnings = () => {
                         </td>
                         <td>
                           {job.service}
-                          <div className="pc-muted">{job.resident}{job.status !== 'completed' ? ' · in progress' : ''}</div>
+                          <div className="pc-muted">{job.resident}{job.status !== 'completed' ? ` · ${statusMeta(job.status).label.toLowerCase()}` : ''}</div>
                         </td>
                         <td>
                           <div>{job.methodLabel}</div>

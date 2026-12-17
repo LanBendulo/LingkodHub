@@ -74,8 +74,10 @@ class BookingController extends Controller
 
     public function complete(Request $request, Booking $booking): BookingResource
     {
-        return $this->transition($request, $booking, [Booking::STATUS_IN_PROGRESS], Booking::STATUS_COMPLETED,
-            'Service completed.');
+        // The resident confirms (or reports a problem); it is confirmed automatically if they don't answer.
+        return $this->transition($request, $booking, [Booking::STATUS_IN_PROGRESS], Booking::STATUS_FOR_CONFIRMATION,
+            'Marked as done. The resident has '.Booking::CONFIRM_WITHIN_HOURS.' hours to confirm it.', null,
+            fn (Booking $locked) => $locked->marked_done_at = now());
     }
 
     public function cancel(Request $request, Booking $booking): BookingResource
@@ -123,7 +125,7 @@ class BookingController extends Controller
             Booking::STATUS_CONFIRMED => BookingNotification::ACCEPTED,
             Booking::STATUS_DECLINED => BookingNotification::DECLINED,
             Booking::STATUS_IN_PROGRESS => BookingNotification::STARTED,
-            Booking::STATUS_COMPLETED => BookingNotification::COMPLETED,
+            Booking::STATUS_FOR_CONFIRMATION => BookingNotification::COMPLETED,
             Booking::STATUS_CANCELLED => BookingNotification::CANCELLED_BY_PROVIDER,
         }, $reason);
         $this->payments->notifyRefundDue($refundDue);

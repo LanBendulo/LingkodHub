@@ -5,6 +5,7 @@ import ProviderAvatar from '../../components/marketplace/ProviderAvatar';
 import { StarPicker, Stars } from '../../components/reviews/Stars';
 import BookingChat from '../../components/messages/BookingChat';
 import PaymentCard from '../../components/payments/PaymentCard';
+import JobConfirmation from '../../components/bookings/JobConfirmation';
 import PaymentStageBadge from '../../components/payments/PaymentStageBadge';
 import api, { getErrorMessage } from '../../api/client';
 import { useBooking } from '../../hooks/useBooking';
@@ -153,6 +154,16 @@ const BookingDetails = () => {
 
           <div className="booking-details-grid">
             <div className="details-main-column">
+              <JobConfirmation
+                booking={booking}
+                viewer="resident"
+                onUpdated={(updated, message, { confirmed }) => {
+                  setBooking(updated);
+                  setNotice(message);
+                  if (confirmed && updated.can?.review) openReview();
+                }}
+              />
+
               {booking.review && (
                 <div className="section-card">
                   <h3 className="section-title">
@@ -424,6 +435,11 @@ const BookingDetails = () => {
                   {booking.status === 'in-progress' && (
                     <p style={{ margin: 0, color: '#64748b', fontSize: '0.875rem' }}>
                       The provider is working on this job. It can&apos;t be cancelled now.
+                    </p>
+                  )}
+                  {booking.status === 'disputed' && (
+                    <p style={{ margin: 0, color: '#64748b', fontSize: '0.875rem' }}>
+                      LingkodHub is reviewing the problem you reported.
                     </p>
                   )}
                   <button type="button" className="action-button btn-calendar" onClick={() => navigate('/resident/find-services')}>

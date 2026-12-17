@@ -74,11 +74,14 @@ class NotificationTest extends TestCase
             ->assertJsonPath('meta.unreadCount', 3)
             ->assertJsonPath('data.*.kind', ['booking.completed', 'booking.started', 'booking.accepted'])
             ->assertJsonPath('data.2.message', 'Santos Home Services accepted your Leak Repair booking on Dec 14 at 10:00 AM.')
-            ->assertJsonPath('data.0.link', "/resident/bookings/{$id}?review=1");
+            ->assertJsonPath('data.0.link', "/resident/bookings/{$id}");
+        $this->as('resident@demo.com')->postJson("/api/bookings/{$id}/confirm")->assertOk();
 
         $this->as('resident@demo.com')->postJson("/api/bookings/{$id}/review", ['rating' => 4, 'review' => 'Quick and tidy.'])->assertCreated();
         $this->as('provider@demo.com')->getJson('/api/notifications')
-            ->assertJsonPath('meta.unreadCount', 2)
+            ->assertJsonPath('meta.unreadCount', 3)
+            ->assertJsonPath('data.1.kind', 'booking.confirmed')
+            ->assertJsonPath('data.1.message', 'Juan D. confirmed that Leak Repair on Dec 14 at 10:00 AM is done.')
             ->assertJsonPath('data.0.title', 'New 4-star review')
             ->assertJsonPath('data.0.message', 'Juan D. rated your Leak Repair 4/5: “Quick and tidy.”')
             ->assertJsonPath('data.0.link', '/provider/reviews');

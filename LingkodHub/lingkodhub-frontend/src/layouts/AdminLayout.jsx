@@ -27,6 +27,7 @@ const AdminLayout = ({ children }) => {
       items: [
         { path: '/admin/bookings', label: 'Booking Monitoring', icon: 'bi-calendar-check', badge: 12, badgeType: 'warning' },
         { path: '/admin/payments', label: 'Payments', icon: 'bi-wallet2' },
+        { path: '/admin/disputes', label: 'Disputes', icon: 'bi-flag' },
         { path: '/admin/providers', label: 'Provider Management', icon: 'bi-briefcase' },
         { path: '/admin/users', label: 'User Management', icon: 'bi-people' },
       ]

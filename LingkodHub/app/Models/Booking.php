@@ -19,12 +19,16 @@ class Booking extends Model
     public const STATUS_DECLINED = 'declined';
     public const STATUS_EXPIRED = 'expired';     // the provider never answered before the appointment time
     public const STATUS_NO_SHOW = 'no-show';     // accepted, but never started
+    public const STATUS_FOR_CONFIRMATION = 'for-confirmation'; // the provider marked it done; waiting for the resident
+    public const STATUS_DISPUTED = 'disputed';   // the resident reported a problem; an admin decides
 
     /** The provider has committed to these jobs: they occupy the time slot. */
     public const BUSY_STATUSES = [self::STATUS_CONFIRMED, 'scheduled', self::STATUS_IN_PROGRESS];
 
     /** Once the provider has accepted, both sides can see each other's contact details. */
-    public const CONTACT_STATUSES = [self::STATUS_CONFIRMED, 'scheduled', self::STATUS_IN_PROGRESS, self::STATUS_COMPLETED];
+    public const CONTACT_STATUSES = [
+        self::STATUS_CONFIRMED, 'scheduled', self::STATUS_IN_PROGRESS, self::STATUS_FOR_CONFIRMATION, self::STATUS_DISPUTED, self::STATUS_COMPLETED,
+    ];
 
     /** The job will not happen. */
     public const CLOSED_STATUSES = [self::STATUS_CANCELLED, self::STATUS_DECLINED, self::STATUS_EXPIRED, self::STATUS_NO_SHOW];
@@ -32,13 +36,25 @@ class Booking extends Model
     public const ALL_STATUSES = [
         self::STATUS_PENDING, self::STATUS_CONFIRMED, 'scheduled', self::STATUS_IN_PROGRESS, self::STATUS_COMPLETED,
         self::STATUS_CANCELLED, self::STATUS_DECLINED, self::STATUS_EXPIRED, self::STATUS_NO_SHOW,
+        self::STATUS_FOR_CONFIRMATION, self::STATUS_DISPUTED,
     ];
 
     /** Accepted jobs that have not started yet. */
     public const UPCOMING_STATUSES = [self::STATUS_CONFIRMED, 'scheduled'];
 
     /** E-wallet payments can be sent once the provider has accepted (so declined requests never need a refund). */
-    public const PAYABLE_STATUSES = [self::STATUS_CONFIRMED, 'scheduled', self::STATUS_IN_PROGRESS, self::STATUS_COMPLETED];
+    public const PAYABLE_STATUSES = [
+        self::STATUS_CONFIRMED, 'scheduled', self::STATUS_IN_PROGRESS, self::STATUS_FOR_CONFIRMATION, self::STATUS_DISPUTED, self::STATUS_COMPLETED,
+    ];
+
+    /** The job has started (or been done), so cash can have changed hands. */
+    public const STARTED_STATUSES = [self::STATUS_IN_PROGRESS, self::STATUS_FOR_CONFIRMATION, self::STATUS_DISPUTED, self::STATUS_COMPLETED];
+
+    /** An admin can still cancel these (a disputed booking is closed by resolving the report). */
+    public const ACTIVE_STATUSES = [self::STATUS_PENDING, self::STATUS_CONFIRMED, 'scheduled', self::STATUS_IN_PROGRESS, self::STATUS_FOR_CONFIRMATION];
+
+    /** Without an answer from the resident, a job marked done is confirmed automatically after this many hours. */
+    public const CONFIRM_WITHIN_HOURS = 48;
 
     /** Residents and providers can keep messaging for this many days after a job is completed. */
     public const MESSAGING_DAYS_AFTER_COMPLETION = 7;
@@ -60,6 +76,7 @@ class Booking extends Model
             'response_reminder_sent_at' => 'datetime',
             'reminder_sent_at' => 'datetime',
             'overdue_notified_at' => 'datetime',
+            'marked_done_at' => 'datetime',
         ];
     }
 
@@ -86,6 +103,19 @@ class Booking extends Model
     public function payment(): HasOne
     {
         return $this->hasOne(Payment::class)->latestOfMany();
+    }
+
+    public function dispute(): HasOne
+    {
+        return $this->hasOne(BookingDispute::class);
+    }
+
+    /** When a job marked done will be confirmed automatically (null unless waiting for the resident). */
+    public function autoConfirmAt(): ?Carbon
+    {
+        return $this->status === self::STATUS_FOR_CONFIRMATION && $this->marked_done_at
+            ? $this->marked_done_at->copy()->addHours(self::CONFIRM_WITHIN_HOURS)
+            : null;
     }
 
     public function images(): HasMany

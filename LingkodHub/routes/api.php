@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\Admin\BookingMonitorController;
+use App\Http\Controllers\Api\Admin\DisputeController;
 use App\Http\Controllers\Api\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Api\Admin\SettlementController;
 use App\Http\Controllers\Api\Admin\ProviderReviewController;
@@ -58,6 +59,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/bookings', [BookingController::class, 'store'])->middleware('throttle:20,1');
         Route::get('/bookings/{booking}', [BookingController::class, 'show']);
         Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel']);
+        Route::post('/bookings/{booking}/confirm', [BookingController::class, 'confirm']);
+        Route::post('/bookings/{booking}/report-problem', [BookingController::class, 'reportProblem'])->middleware('throttle:10,1');
         Route::post('/bookings/{booking}/review', [ReviewController::class, 'store'])->middleware('throttle:20,1');
         Route::post('/bookings/{booking}/payment', [PaymentController::class, 'submit'])->middleware('throttle:10,1');
         Route::get('/reviews', [ReviewController::class, 'index']);
@@ -87,6 +90,11 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('/bookings', [BookingMonitorController::class, 'index']);
         Route::get('/bookings/{booking}', [BookingMonitorController::class, 'show']);
+        Route::post('/bookings/{booking}/cancel', [BookingMonitorController::class, 'cancel']);
+
+        Route::get('/disputes', [DisputeController::class, 'index']);
+        Route::get('/disputes/{dispute}/messages', [DisputeController::class, 'messages']);
+        Route::post('/disputes/{dispute}/resolve', [DisputeController::class, 'resolve']);
 
         Route::get('/payments', [AdminPaymentController::class, 'index']);
         Route::post('/payments/{payment}/verify', [AdminPaymentController::class, 'verify']);
