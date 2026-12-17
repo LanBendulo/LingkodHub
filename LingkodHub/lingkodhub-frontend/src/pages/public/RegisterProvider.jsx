@@ -9,6 +9,7 @@ import {
 } from '../../data/davaoCityBarangays';
 import { idTypes } from '../../data/servicesData';
 import { useServiceCategories } from '../../hooks/useServiceCategories';
+import { usePlatform } from '../../hooks/usePlatform';
 import api, { getErrorMessage } from '../../api/client';
 import './RegisterProvider.css';
 
@@ -40,6 +41,7 @@ const SERVER_FIELDS = {
 
 const RegisterProvider = () => {
   const navigate = useNavigate();
+  const platform = usePlatform();
 
   // Services come from the database so the IDs sent back match real services.
   // Reshaped to the fields this page already uses (ids are strings: they are object keys).
@@ -631,6 +633,30 @@ const RegisterProvider = () => {
               >
                 Back to Login
               </button>
+            </div>
+          </div>
+        </div>
+      </PublicLayout>
+    );
+  }
+
+  // Admins can close provider sign-ups (the server refuses them too).
+  if (platform && !platform.providerSignupsOpen) {
+    return (
+      <PublicLayout>
+        <div className="registration-container">
+          <div className="registration-success-provider">
+            <div className="success-icon" style={{ color: '#64748b' }}>
+              <i className="bi bi-door-closed"></i>
+            </div>
+            <h1 className="success-title">Provider sign-ups are closed for now</h1>
+            <p className="success-message">
+              We are not taking new service providers at the moment. Please check back later.
+              Already registered? You can still log in.
+            </p>
+            <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+              <button className="btn btn-primary btn-lg" onClick={() => navigate('/')}>Go to Home</button>
+              <button className="btn btn-secondary btn-lg" onClick={() => navigate('/login')}>Log In</button>
             </div>
           </div>
         </div>

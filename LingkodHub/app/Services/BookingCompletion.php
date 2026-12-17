@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Booking;
 use App\Models\BookingDispute;
 use App\Models\PriceAdjustment;
+use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\BookingNotification;
 use App\Notifications\DisputeNotification;
@@ -33,7 +34,7 @@ class BookingCompletion
         return $booking;
     }
 
-    /** Called by the scheduled job once the resident has not answered for CONFIRM_WITHIN_HOURS. */
+    /** Called by the scheduled job once the auto-confirm deadline has passed without an answer from the resident. */
     public function autoConfirm(Booking $booking): bool
     {
         $done = DB::transaction(function () use ($booking) {
@@ -41,8 +42,11 @@ class BookingCompletion
             if (! $locked || $locked->status !== Booking::STATUS_FOR_CONFIRMATION || $locked->autoConfirmAt()?->isFuture()) {
                 return false;
             }
+            $hours = $locked->marked_done_at && $locked->auto_confirm_at
+                ? (int) round($locked->marked_done_at->diffInMinutes($locked->auto_confirm_at) / 60)
+                : Setting::confirmWithinHours();
             $locked->changeStatus(Booking::STATUS_COMPLETED, null,
-                'Confirmed automatically: the resident did not answer within '.Booking::CONFIRM_WITHIN_HOURS.' hours.');
+                "Confirmed automatically: the resident did not answer within {$hours} hours.");
 
             return true;
         });

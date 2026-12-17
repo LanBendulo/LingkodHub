@@ -10,6 +10,7 @@ use App\Models\BookingStatusHistory;
 use App\Models\Payment;
 use App\Models\ProviderProfile;
 use App\Models\User;
+use App\Services\PlatformStats;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,9 +19,8 @@ use Illuminate\Validation\Rule;
 /**
  * The admin home page, and the counts behind the admin sidebar badges.
  *
- * Demand ("requests") is counted by when residents asked (created_at, in Davao time); completed jobs and money by the
- * job date, as on the provider pages. Money is the amount residents paid for completed jobs; LingkodHub's part is the
- * platform fee on those jobs.
+ * Figures come from PlatformStats: demand ("requests") by when residents asked, completed jobs and money by the job
+ * date. Money is the amount residents paid for completed jobs; LingkodHub's part is the platform fee on those jobs.
  */
 class DashboardController extends Controller
 {
@@ -36,20 +36,13 @@ class DashboardController extends Controller
     {
         $range = $request->validate(['range' => ['nullable', Rule::in(array_keys(self::RANGES))]])['range'] ?? '30d';
         $days = self::RANGES[$range];
+        $stats = PlatformStats::lastDays($days);
         $today = CarbonImmutable::now(Booking::TIMEZONE)->startOfDay();
-        $since = $today->subDays($days - 1);
-        $sinceUtc = $since->utc();
-        $sinceDate = $since->toDateString();
-
-        $requested = fn () => Booking::query()->where('bookings.created_at', '>=', $sinceUtc);
-        $done = fn () => Booking::query()->where('status', Booking::STATUS_COMPLETED)->whereDate('booking_date', '>=', $sinceDate);
-
-        $requests = $requested()->count();
-        $unanswered = $requested()->whereIn('status', [Booking::STATUS_DECLINED, Booking::STATUS_EXPIRED])->count();
+        $summary = $stats->summary();
 
         return response()->json(['data' => [
             'range' => $range,
-            'since' => $sinceDate,
+            'since' => $stats->fromDate,
             'attention' => $this->attentionCounts(),
             'totals' => [
                 'residents' => User::where('role', 'resident')->where('status', 'active')->count(),
@@ -58,20 +51,13 @@ class DashboardController extends Controller
                     ->whereIn('status', [...Booking::ACTIVE_STATUSES, Booking::STATUS_COMPLETED])->count(),
                 'activeBookings' => Booking::query()->whereIn('status', Booking::ACTIVE_STATUSES)->count(),
             ],
-            'period' => [
-                'requests' => $requests,
-                'completed' => $done()->count(),
-                'paidByResidents' => (float) $done()->sum('total_amount'),
-                'platformFees' => (float) $done()->sum('platform_fee'),
-                'cancelled' => $requested()->where('status', Booking::STATUS_CANCELLED)->count(),
-                'unanswered' => $unanswered,
-                'unansweredRate' => $requests > 0 ? (int) round($unanswered / $requests * 100) : null,
-                'newResidents' => User::where('role', 'resident')->where('created_at', '>=', $sinceUtc)->count(),
-                'newProviders' => User::where('role', 'provider')->where('created_at', '>=', $sinceUtc)->count(),
-            ],
-            'series' => $this->requestSeries($since, $today, $days),
-            'services' => $this->topServices($sinceUtc),
-            'barangays' => $this->topBarangays($sinceUtc),
+            'period' => collect($summary)->only([
+                'requests', 'completed', 'paidByResidents', 'platformFees', 'cancelled', 'unanswered', 'unansweredRate',
+                'newResidents', 'newProviders',
+            ])->all(),
+            'series' => $this->requestSeries($stats->from, $today, $days),
+            'services' => $stats->services(6),
+            'barangays' => $stats->barangays(6),
             'activity' => $this->activity(),
         ]]);
     }
@@ -111,50 +97,6 @@ class DashboardController extends Controller
             });
 
         return array_values($buckets);
-    }
-
-    /** Most requested services in the period, with how many of those requests ended completed. */
-    private function topServices(CarbonImmutable $sinceUtc): array
-    {
-        return Booking::query()->toBase()
-            ->join('provider_services', 'provider_services.id', '=', 'bookings.provider_service_id')
-            ->join('services', 'services.id', '=', 'provider_services.service_id')
-            ->join('service_categories', 'service_categories.id', '=', 'services.category_id')
-            ->where('bookings.created_at', '>=', $sinceUtc)
-            ->groupBy('services.id', 'services.name', 'service_categories.name', 'service_categories.icon')
-            ->selectRaw('services.id, services.name, service_categories.name as category, service_categories.icon,
-                count(*) as requests, sum(case when bookings.status = ? then 1 else 0 end) as completed', [Booking::STATUS_COMPLETED])
-            ->orderByDesc('requests')->orderBy('services.name')->limit(6)->get()
-            ->map(fn ($row) => [
-                'id' => $row->id, 'name' => $row->name, 'category' => $row->category, 'icon' => $row->icon,
-                'requests' => (int) $row->requests, 'completed' => (int) $row->completed,
-            ])->all();
-    }
-
-    /**
-     * Barangays with the most requests in the period, with requests nobody took (declined or expired) and how many
-     * listed providers serve each one: where demand outruns supply.
-     */
-    private function topBarangays(CarbonImmutable $sinceUtc): array
-    {
-        $rows = Booking::query()->toBase()
-            ->join('barangays', 'barangays.id', '=', 'bookings.barangay_id')
-            ->where('bookings.created_at', '>=', $sinceUtc)
-            ->groupBy('barangays.id', 'barangays.name', 'barangays.district')
-            ->selectRaw('barangays.id, barangays.name, barangays.district, count(*) as requests,
-                sum(case when bookings.status in (?, ?) then 1 else 0 end) as unanswered', [Booking::STATUS_DECLINED, Booking::STATUS_EXPIRED])
-            ->orderByDesc('requests')->orderBy('barangays.name')->limit(6)->get();
-
-        // A provider with no areas set serves their own barangay.
-        $served = ProviderProfile::query()->listed()->with('serviceAreas:id')->get(['id', 'barangay_id'])
-            ->flatMap(fn (ProviderProfile $p) => $p->serviceAreas->isEmpty() ? [$p->barangay_id] : $p->serviceAreas->pluck('id')->all())
-            ->countBy();
-
-        return $rows->map(fn ($row) => [
-            'id' => $row->id, 'name' => $row->name, 'district' => $row->district,
-            'requests' => (int) $row->requests, 'unanswered' => (int) $row->unanswered,
-            'providers' => (int) ($served[$row->id] ?? 0),
-        ])->all();
     }
 
     /** Latest booking steps and admin actions, newest first. */

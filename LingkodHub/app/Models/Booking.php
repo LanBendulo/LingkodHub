@@ -53,10 +53,16 @@ class Booking extends Model
     /** An admin can still cancel these (a disputed booking is closed by resolving the report). */
     public const ACTIVE_STATUSES = [self::STATUS_PENDING, self::STATUS_CONFIRMED, 'scheduled', self::STATUS_IN_PROGRESS, self::STATUS_FOR_CONFIRMATION];
 
-    /** Without an answer from the resident, a job marked done is confirmed automatically after this many hours. */
+    /**
+     * Default for the auto-confirm rule: without an answer from the resident, a job marked done is confirmed
+     * automatically after this many hours. Admins can change it (Setting::confirmWithinHours()).
+     */
     public const CONFIRM_WITHIN_HOURS = 48;
 
-    /** Cancelling an accepted job less than this many hours before it starts counts as a late cancellation. */
+    /**
+     * Default for the late-cancel rule: cancelling an accepted job less than this many hours before it starts counts
+     * as a late cancellation. Admins can change it (Setting::lateCancelHours()).
+     */
     public const LATE_CANCEL_HOURS = 24;
 
     /** Residents and providers can keep messaging for this many days after a job is completed. */
@@ -81,6 +87,7 @@ class Booking extends Model
             'reminder_sent_at' => 'datetime',
             'overdue_notified_at' => 'datetime',
             'marked_done_at' => 'datetime',
+            'auto_confirm_at' => 'datetime',
             'late_cancellation' => 'boolean',
         ];
     }
@@ -144,12 +151,12 @@ class Booking extends Model
     public function lateCancelFrom(): ?Carbon
     {
         return in_array($this->status, self::UPCOMING_STATUSES, true)
-            ? $this->scheduledAt()->subHours(self::LATE_CANCEL_HOURS)
+            ? $this->scheduledAt()->subHours(Setting::lateCancelHours())
             : null;
     }
 
     /**
-     * Cancelling now would be a late cancellation: the job was accepted and starts within LATE_CANCEL_HOURS.
+     * Cancelling now would be a late cancellation: the job was accepted and starts within the late-cancel window.
      * Once the appointment time has passed it is not late any more: the provider did not come.
      */
     public function isLateToCancel(): bool
@@ -164,12 +171,17 @@ class Booking extends Model
         return $this->hasOne(BookingDispute::class);
     }
 
-    /** When a job marked done will be confirmed automatically (null unless waiting for the resident). */
+    /**
+     * When a job marked done will be confirmed automatically (null unless waiting for the resident). The deadline is
+     * saved when the job is marked done, so changing the rule later does not move it.
+     */
     public function autoConfirmAt(): ?Carbon
     {
-        return $this->status === self::STATUS_FOR_CONFIRMATION && $this->marked_done_at
-            ? $this->marked_done_at->copy()->addHours(self::CONFIRM_WITHIN_HOURS)
-            : null;
+        if ($this->status !== self::STATUS_FOR_CONFIRMATION || ! $this->marked_done_at) {
+            return null;
+        }
+
+        return $this->auto_confirm_at?->copy() ?? $this->marked_done_at->copy()->addHours(Setting::confirmWithinHours());
     }
 
     public function images(): HasMany

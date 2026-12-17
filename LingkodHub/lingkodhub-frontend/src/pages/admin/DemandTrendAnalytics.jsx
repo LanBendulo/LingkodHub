@@ -1,122 +1,131 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useState, useEffect, useRef } from 'react';
 import AdminLayout from '../../layouts/AdminLayout';
-import { demandAnalytics, mockProviders } from '../../data/mockData';
-import { Bar } from 'react-chartjs-2';
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  Title,
-  Tooltip,
-  Legend
-} from 'chart.js';
+import api, { getErrorMessage } from '../../api/client';
+import ColumnChart from '../../components/charts/ColumnChart';
+import { formatRating, peso } from '../../utils/providers';
+import { formatPeriod } from '../../utils/reportPeriods';
+import './AdminDashboard.css'; // page header styles shared by the admin pages
+import './AdminPages.css';
+import '../provider/ProviderTools.css';
+// No longer used on this page, but all CSS is bundled globally and the provider directory, provider cards,
+// Provider Management and provider sign-up pages pick up .provider-name, .category-header and others from it.
 import './DemandTrendAnalytics.css';
 
-// Register ChartJS components
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  Title,
-  Tooltip,
-  Legend
+const RANGES = [
+  { id: '30d', label: '30 days', days: 30 },
+  { id: '90d', label: '90 days', days: 90 },
+  { id: '12m', label: '12 months', days: 365 },
+];
+
+const requestsText = (n) => `${n} request${n === 1 ? '' : 's'}`;
+
+/** 7 -> "7 min", 125 -> "2 h 5 min", 1500 -> "1 d 1 h". */
+const duration = (minutes) => {
+  if (minutes === null || minutes === undefined) return '—';
+  if (minutes < 1) return 'under 1 min';
+  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 60 * 24) return `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`;
+  const hours = Math.round(minutes / 60);
+  return `${Math.floor(hours / 24)} d${hours % 24 ? ` ${hours % 24} h` : ''}`;
+};
+
+const NoneBadge = () => (
+  <span className="pv-badge" style={{ color: '#991b1b', background: '#fee2e2' }}>
+    <i className="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>None
+  </span>
 );
 
+/** Short findings worked out from the figures (no guesses: each one names the numbers behind it). */
+const findings = (data) => {
+  const list = [];
+  const s = data.summary;
+  if (s.requests === 0) return list;
+
+  const top = data.categories[0];
+  if (top) list.push({ icon: 'bi-pie-chart', text: `${top.name} makes up ${top.share}% of requests (${requestsText(top.requests)}).` });
+
+  const gaps = data.barangays.filter((b) => b.providers === 0);
+  if (gaps.length) {
+    const names = gaps.slice(0, 3).map((b) => b.name).join(', ');
+    list.push({
+      icon: 'bi-geo-alt', warn: true,
+      text: `${gaps.length} barangay${gaps.length === 1 ? '' : 's'} had requests but no provider serves ${gaps.length === 1 ? 'it' : 'them'}: ${names}${gaps.length > 3 ? ', …' : ''}.`,
+    });
+  }
+  const unserved = data.services.filter((x) => x.requests > 0 && x.providers === 0);
+  if (unserved.length) {
+    list.push({
+      icon: 'bi-tools', warn: true,
+      text: `No listed provider offers ${unserved.slice(0, 3).map((x) => x.name).join(', ')}${unserved.length > 3 ? ', …' : ''} any more, though residents asked for ${unserved.length === 1 ? 'it' : 'them'}.`,
+    });
+  }
+  const struggling = data.services.filter((x) => x.requests >= 3 && x.unansweredRate >= 50);
+  if (struggling.length) {
+    const x = struggling[0];
+    list.push({ icon: 'bi-hourglass-split', warn: true, text: `${x.unansweredRate}% of ${x.name} requests were declined or expired: providers may be too few or too busy.` });
+  }
+
+  const busiestDay = [...data.timing.weekdays].sort((a, b) => b.requests - a.requests)[0];
+  const busiestHour = [...data.timing.hours].sort((a, b) => b.requests - a.requests)[0];
+  if (busiestDay?.requests > 0) {
+    list.push({ icon: 'bi-calendar-week', text: `Residents most often want work done on ${busiestDay.name}s (${requestsText(busiestDay.requests)}), most often at ${busiestHour.label}.` });
+  }
+  list.push({
+    icon: 'bi-map',
+    text: `${data.coverage.served} of ${data.coverage.barangays} barangays ${data.coverage.served === 1 ? 'has' : 'have'} at least one listed provider; ${data.coverage.unserved} ${data.coverage.unserved === 1 ? 'has' : 'have'} none.`,
+    warn: data.coverage.unserved > data.coverage.served,
+  });
+  return list;
+};
+
+const ChartCard = ({ id, icon, title, sub, columns, rows, chart }) => {
+  const [asTable, setAsTable] = useState(false);
+  return (
+    <section className="pv-card" aria-labelledby={id}>
+      <div className="pv-card-head">
+        <div>
+          <h2 id={id}><i className={`bi ${icon}`}></i> {title}</h2>
+          <p className="pv-card-sub">{sub}</p>
+        </div>
+        <button type="button" className="pv-link" onClick={() => setAsTable(!asTable)}>{asTable ? 'Show chart' : 'Show as table'}</button>
+      </div>
+      {asTable ? (
+        <table className="pv-table">
+          <thead><tr>{columns.map((c, i) => <th key={c} className={i ? 'pv-num' : undefined}>{c}</th>)}</tr></thead>
+          <tbody>{rows.map((r) => <tr key={r[0]}>{r.map((v, i) => <td key={i} className={i ? 'pv-num' : undefined}>{v}</td>)}</tr>)}</tbody>
+        </table>
+      ) : chart}
+    </section>
+  );
+};
+
+/** Admin Demand Analytics: what residents ask for, where and when, and where demand outruns supply. */
 const DemandTrendAnalytics = () => {
-  const [timeFilter, setTimeFilter] = useState('30d');
+  const [range, setRange] = useState('30d');
+  const [allBarangays, setAllBarangays] = useState(false);
+  const [result, setResult] = useState({ key: null, data: null, error: '' });
 
-  // Calculate metrics
-  const totalRequests = demandAnalytics.mostRequestedServices.reduce((sum, s) => sum + s.requests, 0);
-  const avgResponseTime = '18 min';
-  const completionRate = '94%';
-  const satisfaction = '4.7';
+  useEffect(() => {
+    let cancelled = false;
+    api.get('/admin/demand', { params: { range } })
+      .then(({ data }) => { if (!cancelled) setResult({ key: range, data: data.data, error: '' }); })
+      .catch((err) => { if (!cancelled) setResult({ key: range, data: null, error: getErrorMessage(err, 'Could not load demand analytics.') }); });
+    return () => { cancelled = true; };
+  }, [range]);
 
-  // Chart data for Most Requested Services
-  const chartData = {
-    labels: demandAnalytics.mostRequestedServices.map(s => s.service),
-    datasets: [
-      {
-        label: 'Requests',
-        data: demandAnalytics.mostRequestedServices.map(s => s.requests),
-        backgroundColor: 'rgba(37, 99, 235, 0.8)',
-        borderColor: 'rgba(37, 99, 235, 1)',
-        borderWidth: 0,
-        borderRadius: 6,
-        barThickness: 28,
-      }
-    ]
-  };
-
-  const chartOptions = {
-    indexAxis: 'y',
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: {
-        display: false
-      },
-      tooltip: {
-        backgroundColor: '#0f172a',
-        padding: 12,
-        titleColor: '#fff',
-        bodyColor: '#e2e8f0',
-        borderColor: '#1e293b',
-        borderWidth: 1,
-        cornerRadius: 8,
-        displayColors: false,
-        callbacks: {
-          label: function(context) {
-            return context.parsed.x.toLocaleString() + ' requests';
-          }
-        }
-      }
-    },
-    scales: {
-      x: {
-        grid: {
-          display: true,
-          color: '#f1f5f9',
-          drawBorder: false
-        },
-        ticks: {
-          color: '#64748b',
-          font: {
-            size: 11,
-            weight: 500
-          }
-        },
-        border: {
-          display: false
-        }
-      },
-      y: {
-        grid: {
-          display: false,
-          drawBorder: false
-        },
-        ticks: {
-          color: '#0f172a',
-          font: {
-            size: 12,
-            weight: 600
-          },
-          padding: 8
-        },
-        border: {
-          display: false
-        }
-      }
-    }
-  };
-
-  // Top performing providers
-  const topProviders = mockProviders.slice(0, 5);
+  const data = result.data;
+  const s = data?.summary;
+  const r = RANGES.find((x) => x.id === range);
+  const change = data && data.previous.requests > 0
+    ? Math.round(((s.requests - data.previous.requests) / data.previous.requests) * 100)
+    : null;
+  const barangays = data ? (allBarangays ? data.barangays : data.barangays.slice(0, 10)) : [];
+  const maxShare = data ? Math.max(...data.categories.map((c) => c.share ?? 0), 1) : 1;
+  const found = data ? findings(data) : [];
 
   return (
     <AdminLayout>
-      {/* Page Header */}
       <div className="page-header">
         <div>
           <div className="breadcrumb-nav">
@@ -126,328 +135,213 @@ const DemandTrendAnalytics = () => {
             <span>Demand Analytics</span>
           </div>
           <h1 className="page-title">Demand Analytics</h1>
-          <p className="page-subtitle">Analyze service demand trends, category distribution, provider performance, and growth patterns across Davao City</p>
+          <p className="page-subtitle">
+            What residents ask for, where and when, and where demand outruns the providers available
+            {data && ` · ${formatPeriod(data.from, data.to)}`}
+          </p>
         </div>
         <div className="header-actions-right">
-          <div className="time-filter">
-            <button 
-              className={`filter-btn ${timeFilter === '7d' ? 'active' : ''}`}
-              onClick={() => setTimeFilter('7d')}
-            >
-              7 Days
-            </button>
-            <button 
-              className={`filter-btn ${timeFilter === '30d' ? 'active' : ''}`}
-              onClick={() => setTimeFilter('30d')}
-            >
-              30 Days
-            </button>
-            <button 
-              className={`filter-btn ${timeFilter === '90d' ? 'active' : ''}`}
-              onClick={() => setTimeFilter('90d')}
-            >
-              90 Days
-            </button>
+          <div className="pv-range" role="group" aria-label="Period">
+            {RANGES.map((x) => (
+              <button key={x.id} type="button" className={range === x.id ? 'active' : ''} onClick={() => setRange(x.id)}>{x.label}</button>
+            ))}
           </div>
         </div>
       </div>
 
-      {/* KPI Cards */}
-      <div className="kpi-grid">
-        <div className="kpi-card">
-          <div className="kpi-header">
-            <div className="kpi-icon bg-primary-soft">
-              <i className="bi bi-graph-up-arrow text-primary"></i>
-            </div>
-            <div className="kpi-trend positive">
-              <i className="bi bi-arrow-up"></i>
-              <span>+12%</span>
-            </div>
-          </div>
-          <div className="kpi-body">
-            <div className="kpi-value">{totalRequests.toLocaleString()}</div>
-            <div className="kpi-label">Total Requests</div>
-            <div className="kpi-meta">
-              <span className="meta-item">
-                <i className="bi bi-calendar"></i>
-                Last 30 days
-              </span>
-            </div>
-          </div>
-        </div>
+      {result.error && <div className="pv-alert pv-alert-danger">{result.error}</div>}
+      {!data && !result.error && <div className="pv-loading">Loading…</div>}
 
-        <div className="kpi-card">
-          <div className="kpi-header">
-            <div className="kpi-icon bg-primary-soft">
-              <i className="bi bi-clock-history text-primary"></i>
+      {data && (
+        <div style={{ opacity: result.key === range ? 1 : 0.6 }}>
+          <div className="pv-stats">
+            <div className="pv-stat">
+              <div className="pv-stat-label">Requests, last {r.label}</div>
+              <div className="pv-stat-value">{s.requests}</div>
+              <div className="pv-stat-note">
+                {change === null
+                  ? `None in the ${r.label} before`
+                  : `${change >= 0 ? '▲' : '▼'} ${Math.abs(change)}% vs the ${r.label} before (${data.previous.requests})`}
+              </div>
             </div>
-            <div className="kpi-trend positive">
-              <i className="bi bi-arrow-down"></i>
-              <span>-8%</span>
+            <div className="pv-stat">
+              <div className="pv-stat-label">Became completed jobs</div>
+              <div className="pv-stat-value">{s.completionRate !== null ? `${s.completionRate}%` : '—'}</div>
+              <div className="pv-stat-note">{s.completedRequests} of {s.requests} requests so far</div>
+            </div>
+            <div className="pv-stat">
+              <div className="pv-stat-label">Declined or expired</div>
+              <div className="pv-stat-value">{s.unansweredRate !== null ? `${s.unansweredRate}%` : '—'}</div>
+              <div className="pv-stat-note">{requestsText(s.unanswered)} nobody took · {s.cancelled} cancelled</div>
+            </div>
+            <div className="pv-stat">
+              <div className="pv-stat-label">Typical response time</div>
+              <div className="pv-stat-value">{duration(s.medianResponseMinutes)}</div>
+              <div className="pv-stat-note">Median time to accept or decline</div>
+            </div>
+            <div className="pv-stat">
+              <div className="pv-stat-label">Resident rating</div>
+              <div className="pv-stat-value">{s.averageRating !== null ? `${s.averageRating.toFixed(1)} ★` : '—'}</div>
+              <div className="pv-stat-note">{s.reviews} review{s.reviews === 1 ? '' : 's'} in this period</div>
             </div>
           </div>
-          <div className="kpi-body">
-            <div className="kpi-value">{avgResponseTime}</div>
-            <div className="kpi-label">Avg Response Time</div>
-            <div className="kpi-meta">
-              <span className="meta-item">
-                <i className="bi bi-check-circle"></i>
-                Improved
-              </span>
-            </div>
-          </div>
-        </div>
 
-        <div className="kpi-card">
-          <div className="kpi-header">
-            <div className="kpi-icon bg-primary-soft">
-              <i className="bi bi-check-circle-fill text-primary"></i>
-            </div>
-            <div className="kpi-trend positive">
-              <i className="bi bi-arrow-up"></i>
-              <span>+5%</span>
-            </div>
-          </div>
-          <div className="kpi-body">
-            <div className="kpi-value">{completionRate}</div>
-            <div className="kpi-label">Completion Rate</div>
-            <div className="kpi-meta">
-              <span className="meta-item">
-                <i className="bi bi-graph-up"></i>
-                Trending up
-              </span>
-            </div>
-          </div>
-        </div>
+          {found.length > 0 && (
+            <section className="pv-card" aria-labelledby="da-findings">
+              <div className="pv-card-head"><div><h2 id="da-findings"><i className="bi bi-lightbulb"></i> Key findings</h2></div></div>
+              <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                {found.map((f) => (
+                  <li key={f.text} style={{ display: 'flex', gap: '0.625rem', fontSize: '0.875rem', color: '#334155' }}>
+                    <i className={`bi ${f.warn ? 'bi-exclamation-triangle-fill' : f.icon}`} style={{ color: f.warn ? '#b45309' : '#2563eb', marginTop: '0.125rem' }} aria-hidden="true"></i>
+                    <span>{f.warn && <span className="visually-hidden">Attention: </span>}{f.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
-        <div className="kpi-card">
-          <div className="kpi-header">
-            <div className="kpi-icon bg-warning-soft">
-              <i className="bi bi-star-fill text-warning"></i>
-            </div>
-            <div className="kpi-trend positive">
-              <i className="bi bi-arrow-up"></i>
-              <span>+3%</span>
-            </div>
-          </div>
-          <div className="kpi-body">
-            <div className="kpi-value">{satisfaction}/5</div>
-            <div className="kpi-label">Customer Satisfaction</div>
-            <div className="kpi-meta">
-              <span className="meta-item">
-                <i className="bi bi-people"></i>
-                2,431 reviews
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Analytics Section */}
-      <div className="analytics-row">
-        {/* Service Demand Chart */}
-        <div className="analytics-card large">
-          <div className="card-header">
-            <div>
-              <h3 className="card-title">Most Requested Services</h3>
-              <p className="card-subtitle">Service demand distribution across all barangays</p>
-            </div>
-            <Link to="/admin/reports" className="btn-link">
-              Export Data <i className="bi bi-arrow-right"></i>
-            </Link>
-          </div>
-          <div className="card-body">
-            <div style={{ height: '380px' }}>
-              <Bar data={chartData} options={chartOptions} />
-            </div>
-          </div>
-        </div>
-
-        {/* Category Distribution */}
-        <div className="analytics-card small">
-          <div className="card-header">
-            <h3 className="card-title">Category Distribution</h3>
-          </div>
-          <div className="card-body">
-            <div className="category-list">
-              {demandAnalytics.categoryDistribution.map((cat, idx) => (
-                <div key={idx} className="category-item">
-                  <div className="category-header">
-                    <span className="category-name">{cat.category}</span>
-                    <span className="category-percent">{cat.percentage}%</span>
-                  </div>
-                  <div className="category-bar-container">
-                    <div 
-                      className="category-bar"
-                      style={{ width: `${cat.percentage}%` }}
-                    ></div>
-                  </div>
+          <div className="pv-grid-2">
+            <section className="pv-card" aria-labelledby="da-categories">
+              <div className="pv-card-head">
+                <div>
+                  <h2 id="da-categories"><i className="bi bi-grid"></i> Requests by category</h2>
+                  <p className="pv-card-sub">Share of all requests, last {r.label}</p>
                 </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Secondary Analytics Row */}
-      <div className="analytics-row">
-        {/* Top Performing Barangays */}
-        <div className="analytics-card">
-          <div className="card-header">
-            <div>
-              <h3 className="card-title">Top Performing Barangays</h3>
-              <p className="card-subtitle">Ranked by booking volume and growth</p>
-            </div>
-            <Link to="/admin/barangay-insights" className="btn-link">
-              View All <i className="bi bi-arrow-right"></i>
-            </Link>
-          </div>
-          <div className="card-body">
-            <div className="ranking-list">
-              {demandAnalytics.barangayTrends.slice(0, 5).map((barangay, idx) => (
-                <div key={idx} className="ranking-item">
-                  <div className="ranking-badge">#{idx + 1}</div>
-                  <div className="ranking-content">
-                    <div className="ranking-name">{barangay.barangay}</div>
-                    <div className="ranking-meta">{barangay.bookings} bookings</div>
-                  </div>
-                  <div className={`ranking-change ${barangay.growth >= 0 ? 'positive' : 'negative'}`}>
-                    <i className={`bi bi-arrow-${barangay.growth >= 0 ? 'up' : 'down'}`}></i>
-                    {Math.abs(barangay.growth)}%
-                  </div>
+              </div>
+              {data.categories.length === 0 ? <p className="pv-hint">No requests in this period.</p> : (
+                <div className="pv-hbars">
+                  {data.categories.map((c) => (
+                    <div key={c.name} className="pv-hbar" style={{ gridTemplateColumns: 'minmax(6rem, 10rem) 1fr 6.5rem' }}>
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <i className={`${c.icon} me-1`} style={{ color: '#2563eb' }} aria-hidden="true"></i>{c.name}
+                      </span>
+                      <div className="pv-hbar-track" role="img" aria-label={`${c.name}: ${c.share}% of requests`}>
+                        <div className="pv-hbar-fill" style={{ width: `${((c.share ?? 0) / maxShare) * 100}%` }}></div>
+                      </div>
+                      <span className="pv-hbar-value">{c.share}% · {c.requests}</span>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </div>
-        </div>
+              )}
+            </section>
 
-        {/* Provider Performance */}
-        <div className="analytics-card">
-          <div className="card-header">
-            <div>
-              <h3 className="card-title">Provider Performance</h3>
-              <p className="card-subtitle">Top-rated service providers</p>
-            </div>
-            <Link to="/admin/providers" className="btn-link">
-              View All <i className="bi bi-arrow-right"></i>
-            </Link>
-          </div>
-          <div className="card-body">
-            <div className="provider-list">
-              {topProviders.map((provider, idx) => (
-                <div key={idx} className="provider-item">
-                  <div className="provider-avatar">
-                    <img src={provider.avatar} alt={provider.name} />
-                  </div>
-                  <div className="provider-content">
-                    <div className="provider-name">{provider.name}</div>
-                    <div className="provider-meta">{provider.completedJobs} jobs completed</div>
-                  </div>
-                  <div className="provider-rating">
-                    <i className="bi bi-star-fill"></i>
-                    <span>{provider.rating}</span>
-                  </div>
+            <section className="pv-card" aria-labelledby="da-providers">
+              <div className="pv-card-head">
+                <div>
+                  <h2 id="da-providers"><i className="bi bi-trophy"></i> Busiest providers</h2>
+                  <p className="pv-card-sub">By jobs completed, last {r.label}</p>
                 </div>
-              ))}
+                <Link to="/admin/providers" className="pv-link">Provider Management <i className="bi bi-arrow-right"></i></Link>
+              </div>
+              {data.providers.length === 0 ? <p className="pv-hint">No provider activity in this period.</p> : (
+                <table className="pv-table">
+                  <thead><tr><th>Provider</th><th className="pv-num">Requests</th><th className="pv-num">Completed</th><th className="pv-num">Rating</th></tr></thead>
+                  <tbody>
+                    {data.providers.map((p) => (
+                      <tr key={p.id}>
+                        <td>{p.businessName}<div className="pv-hint" style={{ marginTop: 0 }}>{p.barangay}</div></td>
+                        <td className="pv-num">{p.requests}</td>
+                        <td className="pv-num">{p.completed}</td>
+                        <td className="pv-num">{p.rating !== null ? `${formatRating(p.rating)} (${p.reviews})` : '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </section>
+          </div>
+
+          <div className="pv-grid-2">
+            <ChartCard
+              id="da-weekdays" icon="bi-calendar-week" title="Which days residents want"
+              sub={`Requests by the day of the job, last ${r.label}`}
+              columns={['Day', 'Requests']}
+              rows={data.timing.weekdays.map((d) => [d.name, d.requests])}
+              chart={<ColumnChart points={data.timing.weekdays.map((d) => ({ key: d.day, label: d.name, axis: d.short, value: d.requests }))} format={requestsText} counts />}
+            />
+            <ChartCard
+              id="da-hours" icon="bi-clock" title="Which times residents want"
+              sub={`Requests by the start time of the job, last ${r.label}`}
+              columns={['Start time', 'Requests']}
+              rows={data.timing.hours.map((h) => [h.label, h.requests])}
+              chart={<ColumnChart points={data.timing.hours.map((h, i) => ({ key: h.hour, label: h.label, axis: i % 2 === 0 ? h.label : '', value: h.requests }))} format={requestsText} counts />}
+            />
+          </div>
+
+          <section className="pv-card" aria-labelledby="da-services">
+            <div className="pv-card-head">
+              <div>
+                <h2 id="da-services"><i className="bi bi-tools"></i> Services residents asked for</h2>
+                <p className="pv-card-sub">Requests in the last {r.label} and what became of them. Providers = listed providers offering it now.</p>
+              </div>
+              <Link to="/admin/reports" className="pv-link">Download in Reports <i className="bi bi-arrow-right"></i></Link>
             </div>
-          </div>
-        </div>
-      </div>
+            {data.services.length === 0 ? <p className="pv-hint">No requests in this period.</p> : (
+              <div style={{ overflowX: 'auto' }}>
+                <table className="pv-table">
+                  <thead><tr><th>Service</th><th className="pv-num">Requests</th><th className="pv-num">Completed</th><th className="pv-num">Declined or expired</th><th className="pv-num">Cancelled</th><th className="pv-num">Providers</th></tr></thead>
+                  <tbody>
+                    {data.services.map((x) => (
+                      <tr key={x.id}>
+                        <td><i className={`${x.icon} me-1`} style={{ color: '#2563eb' }} aria-hidden="true"></i>{x.name}<div className="pv-hint" style={{ marginTop: 0 }}>{x.category}</div></td>
+                        <td className="pv-num">{x.requests}</td>
+                        <td className="pv-num">{x.completed}</td>
+                        <td className="pv-num">{x.unanswered}{x.unanswered > 0 && <span className="pv-hint"> ({x.unansweredRate}%)</span>}</td>
+                        <td className="pv-num">{x.cancelled}</td>
+                        <td className="pv-num">{x.providers === 0 ? <NoneBadge /> : x.providers}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
 
-      {/* Monthly Trends Table */}
-      <div className="analytics-card-full">
-        <div className="card-header">
-          <div>
-            <h3 className="card-title">Monthly Performance Trends</h3>
-            <p className="card-subtitle">Historical booking and revenue data</p>
-          </div>
-          <Link to="/admin/reports" className="btn-link">
-            View Details <i className="bi bi-arrow-right"></i>
-          </Link>
-        </div>
-        <div className="card-body">
-          <div className="trends-table">
-            <table>
-              <thead>
-                <tr>
-                  <th>Month</th>
-                  <th className="text-end">Bookings</th>
-                  <th className="text-end">Revenue</th>
-                  <th className="text-end">Avg. Value</th>
-                  <th className="text-end">Growth</th>
-                </tr>
-              </thead>
-              <tbody>
-                {demandAnalytics.monthlyTrends.map((month, index) => {
-                  const prevMonth = demandAnalytics.monthlyTrends[index - 1];
-                  const change = prevMonth 
-                    ? ((month.bookings - prevMonth.bookings) / prevMonth.bookings * 100).toFixed(1)
-                    : 0;
-                  const avgValue = (month.revenue / month.bookings).toFixed(0);
-                  return (
-                    <tr key={index}>
-                      <td className="month-cell">{month.month} 2026</td>
-                      <td className="text-end value-cell">{month.bookings.toLocaleString()}</td>
-                      <td className="text-end value-cell">₱{(month.revenue / 1000).toFixed(1)}K</td>
-                      <td className="text-end value-cell">₱{Number(avgValue).toLocaleString()}</td>
-                      <td className="text-end">
-                        {prevMonth && (
-                          <span className={`trend-badge ${change >= 0 ? 'positive' : 'negative'}`}>
-                            <i className={`bi bi-arrow-${change >= 0 ? 'up' : 'down'}`}></i>
-                            {Math.abs(change)}%
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
+          <section className="pv-card" aria-labelledby="da-barangays">
+            <div className="pv-card-head">
+              <div>
+                <h2 id="da-barangays"><i className="bi bi-geo-alt"></i> Where requests come from</h2>
+                <p className="pv-card-sub">
+                  Barangays with requests in the last {r.label}. Few providers and many declined or expired requests mean demand is outrunning supply.
+                </p>
+              </div>
+            </div>
+            {data.barangays.length === 0 ? <p className="pv-hint">No requests in this period.</p> : (
+              <>
+                <div style={{ overflowX: 'auto' }}>
+                  <table className="pv-table">
+                    <thead><tr><th>Barangay</th><th className="pv-num">Requests</th><th className="pv-num">Completed</th><th className="pv-num">Declined or expired</th><th className="pv-num">Providers serving</th></tr></thead>
+                    <tbody>
+                      {barangays.map((b) => (
+                        <tr key={b.id}>
+                          <td>{b.name}<div className="pv-hint" style={{ marginTop: 0 }}>{b.district}</div></td>
+                          <td className="pv-num">{b.requests}</td>
+                          <td className="pv-num">{b.completed}</td>
+                          <td className="pv-num">{b.unanswered}{b.unanswered > 0 && <span className="pv-hint"> ({b.unansweredRate}%)</span>}</td>
+                          <td className="pv-num">{b.providers === 0 ? <NoneBadge /> : b.providers}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {data.barangays.length > 10 && (
+                  <button type="button" className="pv-link" style={{ marginTop: '0.75rem' }} onClick={() => setAllBarangays(!allBarangays)}>
+                    {allBarangays ? 'Show the top 10' : `Show all ${data.barangays.length} barangays`}
+                  </button>
+                )}
+              </>
+            )}
+          </section>
 
-      {/* Insights */}
-      <div className="insights-grid">
-        <div className="insight-card insight-primary">
-          <div className="insight-icon">
-            <i className="bi bi-lightbulb-fill"></i>
-          </div>
-          <div className="insight-content">
-            <h4 className="insight-title">Key Insight</h4>
-            <p className="insight-text">
-              Plumbing services show the highest demand with 22% market share. 
-              Consider increasing provider capacity in this category.
-            </p>
-          </div>
+          <ChartCard
+            id="da-monthly" icon="bi-bar-chart" title="Last 12 months"
+            sub="Requests per month (by the day residents asked). The table adds completed jobs and money by job date."
+            columns={['Month', 'Requests', 'Declined or expired', 'Cancelled', 'Completed', 'Paid by residents', 'Platform fees']}
+            rows={data.monthly.map((m) => [m.label, m.requests, m.unanswered, m.cancelled, m.completed, peso(m.paidByResidents), peso(m.platformFees)])}
+            chart={<ColumnChart points={data.monthly.map((m) => ({ key: m.month, label: m.label, axis: m.short, value: m.requests }))} format={requestsText} counts />}
+          />
         </div>
-
-        <div className="insight-card insight-warning">
-          <div className="insight-icon">
-            <i className="bi bi-exclamation-triangle-fill"></i>
-          </div>
-          <div className="insight-content">
-            <h4 className="insight-title">Attention Needed</h4>
-            <p className="insight-text">
-              Tugbok barangay shows declining growth (-3%). 
-              Investigation needed to identify and address service gaps.
-            </p>
-          </div>
-        </div>
-
-        <div className="insight-card insight-info">
-          <div className="insight-icon">
-            <i className="bi bi-graph-up-arrow"></i>
-          </div>
-          <div className="insight-content">
-            <h4 className="insight-title">Growth Opportunity</h4>
-            <p className="insight-text">
-              Calinan shows 22% growth rate. Excellent opportunity for 
-              provider expansion and marketing efforts.
-            </p>
-          </div>
-        </div>
-      </div>
+      )}
     </AdminLayout>
   );
 };

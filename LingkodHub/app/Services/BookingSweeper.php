@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Booking;
+use App\Models\Setting;
 use App\Notifications\BookingNotification;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
@@ -82,7 +83,10 @@ class BookingSweeper
     {
         return Booking::query()
             ->where('status', Booking::STATUS_FOR_CONFIRMATION)
-            ->where('marked_done_at', '<=', $now->copy()->subHours(Booking::CONFIRM_WITHIN_HOURS))
+            ->where(fn ($q) => $q->where('auto_confirm_at', '<=', $now)
+                // Not expected (the deadline is saved when the job is marked done), but never leave a job waiting.
+                ->orWhere(fn ($q) => $q->whereNull('auto_confirm_at')
+                    ->where('marked_done_at', '<=', $now->copy()->subHours(Setting::confirmWithinHours()))))
             ->orderBy('marked_done_at')->orderBy('id')
             ->get()
             ->filter(fn (Booking $booking) => $this->completion->autoConfirm($booking))

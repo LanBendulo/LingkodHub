@@ -7,6 +7,9 @@ use App\Http\Controllers\Api\Admin\SettlementController;
 use App\Http\Controllers\Api\Admin\ProviderReviewController;
 use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Api\Admin\DemandController;
+use App\Http\Controllers\Api\Admin\ReportController;
+use App\Http\Controllers\Api\Admin\SettingsController;
 use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BarangayController;
@@ -35,6 +38,8 @@ Route::post('/register', RegisterResidentController::class)->middleware('throttl
 Route::post('/register/provider', RegisterProviderController::class)->middleware('throttle:10,1');
 Route::get('/service-categories', [ServiceCategoryController::class, 'index']);
 Route::get('/barangays', [BarangayController::class, 'index']);
+// Public platform rules (provider sign-ups open, late-cancel and auto-confirm hours).
+Route::get('/platform', [SettingsController::class, 'platform']);
 
 // Logged in (Authorization: Bearer <token>)
 Route::middleware('auth:sanctum')->group(function () {
@@ -127,6 +132,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('role:admin')->prefix('admin')->group(function () {
         Route::get('/dashboard', [AdminDashboardController::class, 'show']);
         Route::get('/attention', [AdminDashboardController::class, 'attention']);
+        Route::get('/demand', [DemandController::class, 'show']);
+        Route::get('/reports', [ReportController::class, 'summary']);
+        Route::get('/reports/{type}.csv', [ReportController::class, 'download'])->whereIn('type', ReportController::TYPES);
 
         Route::get('/users', [AdminUserController::class, 'index']);
         Route::get('/users/{user}', [AdminUserController::class, 'show'])->withTrashed();
@@ -153,6 +161,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/payments/{payment}/refund', [AdminPaymentController::class, 'refund']);
         Route::get('/settings/payments', [AdminPaymentController::class, 'settings']);
         Route::put('/settings/payments', [AdminPaymentController::class, 'updateSettings']);
+        Route::get('/settings/booking-rules', [SettingsController::class, 'bookingRules']);
+        Route::put('/settings/booking-rules', [SettingsController::class, 'updateBookingRules']);
 
         Route::get('/settlements', [SettlementController::class, 'index']);
         Route::post('/providers/{provider}/settlements', [SettlementController::class, 'store']);

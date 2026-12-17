@@ -31,7 +31,7 @@ const ACTIONS = {
   },
   complete: {
     title: 'Mark Job as Done', button: 'Mark as Done', icon: 'bi-check-circle', style: 'btn-modal-primary',
-    note: 'The resident will be asked to confirm the job is done (or report a problem). If they don\'t answer within 48 hours, it is confirmed automatically.',
+    note: (booking) => `The resident will be asked to confirm the job is done (or report a problem). If they don't answer within ${booking.rules?.confirmWithinHours ?? 48} hours, it is confirmed automatically.`,
   },
   cancel: {
     title: 'Cancel Confirmed Booking', button: 'Cancel Booking', icon: 'bi-x-circle', style: 'btn-modal-danger',
@@ -166,7 +166,7 @@ const BookingDetailsProvider = () => {
                 {booking.resident.lateCancellations > 0 && (
                   <div style={{ fontSize: '0.8125rem', color: '#b45309', marginBottom: '0.375rem' }}>
                     <i className="bi bi-clock-history me-1"></i>
-                    Cancelled {booking.resident.lateCancellations === 1 ? 'once' : `${booking.resident.lateCancellations} times`} less than 24 hours before an accepted job
+                    Cancelled an accepted job at short notice {booking.resident.lateCancellations === 1 ? 'once' : `${booking.resident.lateCancellations} times`}
                   </div>
                 )}
                 <div className="resident-contact-row">
@@ -435,13 +435,15 @@ const BookingDetailsProvider = () => {
               )}
               <div className={ACTIONS[action].warning ? 'modal-warning' : 'modal-success'}>
                 <i className={`bi ${ACTIONS[action].warning ? 'bi-exclamation-triangle' : 'bi-info-circle'}`}></i>
-                <span>{ACTIONS[action].note ?? 'The resident will see your reason on their booking.'}</span>
+                <span>
+                  {typeof ACTIONS[action].note === 'function' ? ACTIONS[action].note(booking) : (ACTIONS[action].note ?? 'The resident will see your reason on their booking.')}
+                </span>
               </div>
               {action === 'cancel' && booking.isLateToCancel && (
                 <div className="modal-warning" style={{ marginTop: '0.75rem' }}>
                   <i className="bi bi-clock-history"></i>
                   <span>
-                    The job starts in less than 24 hours, so this will be recorded as a <strong>late cancellation</strong> on
+                    The job starts in less than {booking.rules?.lateCancelHours ?? 24} hours, so this will be recorded as a <strong>late cancellation</strong> on
                     your account. If you only need another time, ask the resident for a new time instead.
                   </span>
                 </div>

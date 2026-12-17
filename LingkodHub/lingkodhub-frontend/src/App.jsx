@@ -46,6 +46,7 @@ import UserManagement from './pages/admin/UserManagement';
 import ProviderManagement from './pages/admin/ProviderManagement';
 import BookingMonitoring from './pages/admin/BookingMonitoring';
 import Reports from './pages/admin/Reports';
+import ReportPrint from './pages/admin/ReportPrint';
 import AdminNotifications from './pages/admin/AdminNotifications';
 import Settings from './pages/admin/Settings';
 import AdminPayments from './pages/admin/AdminPayments';
@@ -110,6 +111,7 @@ function App() {
           <Route path="/admin/payments" element={<AdminPayments />} />
           <Route path="/admin/disputes" element={<AdminDisputes />} />
           <Route path="/admin/reports" element={<Reports />} />
+          <Route path="/admin/reports/print" element={<ReportPrint />} />
           <Route path="/admin/notifications" element={<AdminNotifications />} />
           <Route path="/admin/settings" element={<Settings />} />
         </Route>

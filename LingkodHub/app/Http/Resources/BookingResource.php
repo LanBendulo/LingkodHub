@@ -50,13 +50,18 @@ class BookingResource extends JsonResource
             'contactVisible' => $showContact,
             'notes' => $this->notes,
             'cancelReason' => $this->cancel_reason,
-            // Who cancelled, and whether it was inside 24 hours of an accepted job (recorded as late).
+            // Who cancelled, and whether it was inside the late-cancel window of an accepted job (recorded as late).
             'cancellation' => $this->status === Booking::STATUS_CANCELLED ? [
                 'by' => $this->cancelled_by,
                 'late' => (bool) $this->late_cancellation,
             ] : null,
             'lateCancelFrom' => $this->lateCancelFrom()?->toIso8601String(),
             'isLateToCancel' => $this->isLateToCancel(),
+            // The current rules, for the texts that explain them.
+            'rules' => [
+                'lateCancelHours' => Setting::lateCancelHours(),
+                'confirmWithinHours' => Setting::confirmWithinHours(),
+            ],
             'reschedules' => $this->reschedules->map->toData()->values(),
             'servicePrice' => round($total - $fee, 2),
             'platformFee' => $fee,

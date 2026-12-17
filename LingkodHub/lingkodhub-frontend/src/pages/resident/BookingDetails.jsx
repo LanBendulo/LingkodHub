@@ -513,7 +513,7 @@ const BookingDetails = () => {
                 <div className="modal-warning-box" style={{ marginBottom: '0.75rem' }}>
                   <i className="bi bi-clock-history"></i>
                   <span>
-                    This job starts in less than 24 hours, so this will be recorded as a <strong>late cancellation</strong> and
+                    This job starts in less than {booking.rules?.lateCancelHours ?? 24} hours, so this will be recorded as a <strong>late cancellation</strong> and
                     the provider will see it on your future requests. If you just need another time, ask for a new time instead.
                   </span>
                 </div>

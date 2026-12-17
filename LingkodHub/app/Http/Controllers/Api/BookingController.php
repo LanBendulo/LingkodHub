@@ -197,10 +197,10 @@ class BookingController extends Controller
             if (! in_array($booking->status, [Booking::STATUS_PENDING, ...Booking::UPCOMING_STATUSES], true)) {
                 abort(409, "This booking can no longer be cancelled (it is {$booking->status}).");
             }
-            // Late cancellations (inside 24 hours of an accepted job) need a reason and are recorded.
+            // Late cancellations (inside the late-cancel window of an accepted job) need a reason and are recorded.
             $late = $booking->isLateToCancel();
             if ($late && mb_strlen((string) $data['reason']) < 5) {
-                throw ValidationException::withMessages(['reason' => 'The job starts in less than '.Booking::LATE_CANCEL_HOURS
+                throw ValidationException::withMessages(['reason' => 'The job starts in less than '.Setting::lateCancelHours()
                     .' hours, so please tell the provider why you are cancelling (at least 5 characters).']);
             }
             $reason = $data['reason'];

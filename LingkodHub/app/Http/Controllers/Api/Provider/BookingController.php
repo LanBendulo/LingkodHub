@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Provider;
 
+use App\Http\Controllers\Api\BookingController as ResidentBookingController;
 use App\Http\Controllers\Api\Concerns\ListsBookings;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\BookingResource;
@@ -9,11 +10,11 @@ use App\Models\Booking;
 use App\Models\BookingImage;
 use App\Models\PriceAdjustment;
 use App\Models\ProviderProfile;
+use App\Models\Setting;
 use App\Notifications\BookingNotification;
 use App\Services\PaymentService;
 use App\Services\PriceChanges;
 use App\Services\Rescheduling;
-use App\Http\Controllers\Api\BookingController as ResidentBookingController;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -82,14 +83,17 @@ class BookingController extends Controller
     public function complete(Request $request, Booking $booking): BookingResource
     {
         // The resident confirms (or reports a problem); it is confirmed automatically if they don't answer.
+        $hours = Setting::confirmWithinHours();
+
         return $this->transition($request, $booking, [Booking::STATUS_IN_PROGRESS], Booking::STATUS_FOR_CONFIRMATION,
-            'Marked as done. The resident has '.Booking::CONFIRM_WITHIN_HOURS.' hours to confirm it.', null,
-            function (Booking $locked) {
+            "Marked as done. The resident has {$hours} hours to confirm it.", null,
+            function (Booking $locked) use ($hours) {
                 abort_if($locked->priceAdjustments()->where('status', PriceAdjustment::PENDING)->exists(), 409,
                     'The resident has not answered your price change yet. Wait for them, or withdraw it.');
                 abort_unless($locked->images()->where('stage', 'after')->exists(), 422,
                     'Add at least one "after" photo of the finished work before marking the job as done.');
                 $locked->marked_done_at = now();
+                $locked->auto_confirm_at = now()->addHours($hours);
             });
     }
 

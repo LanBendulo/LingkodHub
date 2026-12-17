@@ -87,6 +87,33 @@ class BookingCompletionTest extends TestCase
         return (float) $this->as('provider@demo.com')->getJson('/api/provider/earnings')->json('data.balance.balance');
     }
 
+    public function test_changing_the_auto_confirm_rule_keeps_deadlines_already_given(): void
+    {
+        $waiting = $this->paidJobMarkedDone('10:00');
+        $next = $this->book('cash', '15:00');
+        $this->provider('accept', $next)->assertOk();
+        $this->provider('start', $next)->assertOk();
+        $this->addAfterPhoto($next->id);
+
+        $this->as('admin@demo.com')->putJson('/api/admin/settings/booking-rules', [
+            'late_cancel_hours' => 24, 'confirm_within_hours' => 12, 'provider_signups_open' => true,
+        ])->assertOk();
+        $this->as('resident@demo.com')->getJson("/api/bookings/{$waiting->id}")
+            ->assertJsonPath('data.autoConfirmAt', now()->addHours(48)->toIso8601String())
+            ->assertJsonPath('data.rules.confirmWithinHours', 12);
+
+        // Jobs marked done from now on get the new time.
+        $this->provider('complete', $next)->assertOk()->assertJsonPath('message', 'Marked as done. The resident has 12 hours to confirm it.');
+        $this->assertSame(now()->addHours(12)->toIso8601String(), $next->fresh()->autoConfirmAt()->toIso8601String());
+
+        $this->travel(13)->hours();
+        $this->artisan('bookings:sweep')->assertSuccessful();
+        $this->assertSame('completed', $next->fresh()->status);
+        $this->assertSame('Confirmed automatically: the resident did not answer within 12 hours.',
+            $next->fresh()->history()->where('status', 'completed')->value('remarks'));
+        $this->assertSame('for-confirmation', $waiting->fresh()->status);
+    }
+
     public function test_marked_done_waits_for_the_resident_and_then_is_confirmed_automatically(): void
     {
         $booking = $this->paidJobMarkedDone();

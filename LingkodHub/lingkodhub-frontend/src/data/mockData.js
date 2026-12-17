@@ -191,55 +191,6 @@ export const mockReviews = [
   },
 ];
 
-export const demandAnalytics = {
-  mostRequestedServices: [
-    { service: 'Plumbing', requests: 1234, change: 12 },
-    { service: 'House Cleaning', requests: 1056, change: 8 },
-    { service: 'Electrical', requests: 892, change: -3 },
-    { service: 'Air Conditioner Cleaning', requests: 765, change: 15 },
-  ],
-  
-  barangayTrends: [
-    { barangay: 'Poblacion', bookings: 456, growth: 18 },
-    { barangay: 'Matina', bookings: 398, growth: 12 },
-    { barangay: 'Buhangin', bookings: 345, growth: 8 },
-    { barangay: 'Talomo', bookings: 312, growth: 15 },
-    { barangay: 'Toril', bookings: 287, growth: 5 },
-    { barangay: 'Calinan', bookings: 234, growth: 22 },
-    { barangay: 'Tugbok', bookings: 198, growth: -3 },
-    { barangay: 'Bunawan', bookings: 176, growth: 7 },
-  ],
-  
-  monthlyTrends: [
-    { month: 'Jan', bookings: 1234, revenue: 456000 },
-    { month: 'Feb', bookings: 1456, revenue: 523000 },
-    { month: 'Mar', bookings: 1678, revenue: 612000 },
-    { month: 'Apr', bookings: 1890, revenue: 689000 },
-    { month: 'May', bookings: 2012, revenue: 734000 },
-    { month: 'Jun', bookings: 1876, revenue: 701000 },
-  ],
-  
-  categoryDistribution: [
-    { category: 'Plumbing', percentage: 28 },
-    { category: 'House Cleaning', percentage: 26 },
-    { category: 'Electrical', percentage: 24 },
-    { category: 'Air Conditioner Cleaning', percentage: 22 },
-  ],
-  
-  peakHours: [
-    { hour: '8 AM', bookings: 45 },
-    { hour: '9 AM', bookings: 78 },
-    { hour: '10 AM', bookings: 92 },
-    { hour: '11 AM', bookings: 87 },
-    { hour: '12 PM', bookings: 65 },
-    { hour: '1 PM', bookings: 71 },
-    { hour: '2 PM', bookings: 89 },
-    { hour: '3 PM', bookings: 94 },
-    { hour: '4 PM', bookings: 82 },
-    { hour: '5 PM', bookings: 76 },
-  ],
-};
-
 export const mockUsers = [
   {
     id: 1,

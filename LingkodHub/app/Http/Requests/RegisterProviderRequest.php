@@ -2,9 +2,11 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Setting;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class RegisterProviderRequest extends FormRequest
 {
@@ -13,9 +15,15 @@ class RegisterProviderRequest extends FormRequest
 
     private const IMAGE = ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'];
 
+    /** Admins can close provider sign-ups (Settings > Booking rules). */
     public function authorize(): bool
     {
-        return true;
+        return Setting::providerSignupsOpen();
+    }
+
+    protected function failedAuthorization(): void
+    {
+        throw new HttpException(403, 'Provider sign-ups are closed for now. Please check back later.');
     }
 
     protected function prepareForValidation(): void

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\ProviderProfile;
 use App\Models\Service;
+use App\Models\Setting;
 use App\Models\User;
 use Database\Seeders\BarangaySeeder;
 use Database\Seeders\ServiceCatalogSeeder;
@@ -92,6 +93,20 @@ class RegisterProviderApiTest extends TestCase
         Storage::disk('local')->assertExists($provider->faceVerifications->sole()->selfie_image);
         Storage::disk('public')->assertExists($provider->logo);
         Storage::disk('public')->assertMissing($id->front_image);
+    }
+
+    public function test_registration_is_refused_while_sign_ups_are_closed(): void
+    {
+        Setting::put('provider_signups_open', '0');
+        $this->getJson('/api/platform')->assertOk()->assertJsonPath('data.providerSignupsOpen', false);
+
+        $this->register($this->validData())->assertForbidden()
+            ->assertJsonPath('message', 'Provider sign-ups are closed for now. Please check back later.');
+        $this->assertFalse(User::where('email', 'pedro@example.com')->exists());
+        $this->assertEmpty(Storage::disk('local')->allFiles());
+
+        Setting::put('provider_signups_open', '1');
+        $this->register($this->validData())->assertCreated();
     }
 
     public function test_pending_provider_can_log_in_and_see_their_status(): void
