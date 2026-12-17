@@ -5,6 +5,7 @@ import NotificationBell from '../components/notifications/NotificationBell';
 import SignOutButton from '../components/common/SignOutButton';
 import { dropdownMenuProps, useDropdown } from '../hooks/useDropdown';
 import { useSignOut } from '../hooks/useSignOut';
+import { useResidentOverview } from '../hooks/useResidentOverview';
 import './MarketplaceLayout.css';
 
 const MarketplaceLayout = ({ children, showSearch = true, searchPlaceholder = "Search services, providers..." }) => {
@@ -14,6 +15,8 @@ const MarketplaceLayout = ({ children, showSearch = true, searchPlaceholder = "S
   const [searchQuery, setSearchQuery] = useState('');
   const { open: menuOpen, ref: menuRef, toggle: toggleMenu, close: closeMenu } = useDropdown();
   const [signOut, signingOut] = useSignOut();
+  const overview = useResidentOverview();
+  const todo = overview?.needsAction.length ?? 0;
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -25,7 +28,8 @@ const MarketplaceLayout = ({ children, showSearch = true, searchPlaceholder = "S
   const navItems = [
     { path: '/resident/dashboard', label: 'Home', icon: 'bi-house-door' },
     { path: '/resident/find-services', label: 'Explore Services', icon: 'bi-search' },
-    { path: '/resident/bookings', label: 'My Bookings', icon: 'bi-calendar-check', badge: 3 },
+    // The badge counts bookings waiting on the resident (confirm, answer a price or a new time, pay).
+    { path: '/resident/bookings', label: 'My Bookings', icon: 'bi-calendar-check', badge: todo, badgeLabel: `${todo} need${todo === 1 ? 's' : ''} your action` },
   ];
 
   return (
@@ -48,7 +52,7 @@ const MarketplaceLayout = ({ children, showSearch = true, searchPlaceholder = "S
                 >
                   <i className={item.icon}></i>
                   <span>{item.label}</span>
-                  {item.badge && <span className="nav-badge">{item.badge}</span>}
+                  {item.badge > 0 && <span className="nav-badge" title={item.badgeLabel} aria-label={item.badgeLabel}>{item.badge}</span>}
                 </Link>
               ))}
             </nav>

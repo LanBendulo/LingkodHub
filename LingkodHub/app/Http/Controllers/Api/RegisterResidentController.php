@@ -41,7 +41,8 @@ class RegisterResidentController extends Controller
 
                 $user->residentProfile()->create([
                     'barangay_id' => Barangay::where('name', $data['barangay'])->value('id'),
-                    'address' => trim("{$data['house_no']} {$data['street']}"),
+                    'house_no' => $data['house_no'],
+                    'street' => $data['street'],
                     'city' => self::CITY,
                     'province' => self::PROVINCE,
                     'postal_code' => $data['postal_code'],

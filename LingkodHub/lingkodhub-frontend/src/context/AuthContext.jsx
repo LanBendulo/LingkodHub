@@ -75,17 +75,15 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const updateProfile = (updates) => {
-    // Not connected to the backend yet: changes last until the page is reloaded.
-    setUser((current) => ({ ...current, ...updates }));
-  };
+  /** Replaces the signed-in user with the one the API returned after a profile, photo or email change. */
+  const updateUser = (apiUser) => setUser(toAppUser(apiUser));
 
   const value = {
     user,
     login,
     registerResident,
     logout,
-    updateProfile,
+    updateUser,
     loading,
     isAuthenticated: !!user,
   };

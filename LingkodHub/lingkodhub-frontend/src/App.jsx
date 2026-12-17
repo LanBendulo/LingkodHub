@@ -12,7 +12,6 @@ import ForgotPassword from './pages/public/ForgotPassword';
 
 // Resident Pages
 import ResidentHome from './pages/resident/ResidentHome';
-import ResidentDashboard from './pages/resident/ResidentDashboard';
 import FindServices from './pages/resident/FindServices';
 import ProviderDirectory from './pages/resident/ProviderDirectory';
 import ProviderProfile from './pages/resident/ProviderProfile';

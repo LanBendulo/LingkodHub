@@ -9,8 +9,18 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class ResidentProfile extends Model
 {
     protected $fillable = [
-        'user_id', 'barangay_id', 'address', 'city', 'province', 'postal_code', 'latitude', 'longitude',
+        'user_id', 'barangay_id', 'house_no', 'street', 'address', 'city', 'province', 'postal_code', 'latitude', 'longitude',
     ];
+
+    protected static function booted(): void
+    {
+        // `address` is the house number and street joined, as bookings and older code read it.
+        static::saving(function (ResidentProfile $profile) {
+            if ($profile->isDirty(['house_no', 'street'])) {
+                $profile->address = trim("{$profile->house_no} {$profile->street}");
+            }
+        });
+    }
 
     public function user(): BelongsTo
     {

@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\Admin\DisputeController;
 use App\Http\Controllers\Api\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Api\Admin\SettlementController;
 use App\Http\Controllers\Api\Admin\ProviderReviewController;
+use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BarangayController;
 use App\Http\Controllers\Api\BookingController;
@@ -21,6 +22,7 @@ use App\Http\Controllers\Api\ProviderDirectoryController;
 use App\Http\Controllers\Api\ProviderProfileController;
 use App\Http\Controllers\Api\RegisterProviderController;
 use App\Http\Controllers\Api\RegisterResidentController;
+use App\Http\Controllers\Api\ResidentProfileController;
 use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\ServiceCategoryController;
 use Illuminate\Support\Facades\Route;
@@ -36,6 +38,10 @@ Route::get('/barangays', [BarangayController::class, 'index']);
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
+
+    // Login details (every role); both need the current password
+    Route::put('/account/email', [AccountController::class, 'updateEmail'])->middleware('throttle:10,1');
+    Route::put('/account/password', [AccountController::class, 'updatePassword'])->middleware('throttle:10,1');
 
     // In-app notifications (every role)
     Route::get('/notifications', [NotificationController::class, 'index']);
@@ -72,6 +78,15 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/bookings/{booking}/review', [ReviewController::class, 'store'])->middleware('throttle:20,1');
         Route::post('/bookings/{booking}/payment', [PaymentController::class, 'submit'])->middleware('throttle:10,1');
         Route::get('/reviews', [ReviewController::class, 'index']);
+    });
+
+    // Residents only: their home page summary and their own profile
+    Route::middleware('role:resident')->prefix('resident')->group(function () {
+        Route::get('/overview', [BookingController::class, 'overview']);
+        Route::get('/profile', [ResidentProfileController::class, 'show']);
+        Route::put('/profile', [ResidentProfileController::class, 'update']);
+        Route::post('/profile/photo', [ResidentProfileController::class, 'uploadPhoto'])->middleware('throttle:10,1');
+        Route::delete('/profile/photo', [ResidentProfileController::class, 'deletePhoto']);
     });
 
     // Providers only

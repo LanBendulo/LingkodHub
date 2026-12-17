@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import ResidentLayout from '../../layouts/ResidentLayout';
+import MarketplaceLayout from '../../layouts/MarketplaceLayout';
 import ProviderAvatar from '../../components/marketplace/ProviderAvatar';
 import { useProviderSearch } from '../../hooks/useProviderSearch';
 import { useBarangays } from '../../hooks/useBarangays';
 import { formatRating, peso } from '../../utils/providers';
 import './ResidentPages.css';
+import './ResidentAccount.css';
 
 const ProviderDirectory = () => {
   const [searchTerm, setSearchTerm] = useState('');
@@ -27,7 +28,8 @@ const ProviderDirectory = () => {
   const lastPage = meta?.last_page ?? 1;
 
   return (
-    <ResidentLayout>
+    <MarketplaceLayout>
+      <div className="ra-page"><div className="marketplace-container">
       {/* Page Header */}
       <div className="page-header">
         <div>
@@ -239,7 +241,8 @@ const ProviderDirectory = () => {
           </button>
         </div>
       )}
-    </ResidentLayout>
+    </div></div>
+    </MarketplaceLayout>
   );
 };
 

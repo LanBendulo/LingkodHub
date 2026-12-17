@@ -129,8 +129,8 @@ class BookingResource extends JsonResource
         ];
     }
 
-    /** What the viewer may do next, so the pages only show buttons that will work. */
-    private function allowedActions(?string $viewer): array
+    /** What the viewer may do next, so the pages only show buttons that will work. Needs LIST_RELATIONS loaded. */
+    public function allowedActions(?string $viewer): array
     {
         $status = $this->status;
         $today = now(Booking::TIMEZONE)->toDateString();

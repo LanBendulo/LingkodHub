@@ -1,535 +1,347 @@
-import { useState } from 'react';
-import ResidentLayout from '../../layouts/ResidentLayout';
+import { useEffect, useRef, useState } from 'react';
+import MarketplaceLayout from '../../layouts/MarketplaceLayout';
+import api, { getErrorMessage } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
-import { barangays } from '../../data/mockData';
-import '../resident/ResidentPages.css';
+import { findBarangayByName } from '../../data/davaoCityBarangays';
+import './ResidentAccount.css';
 
-const ResidentProfile = () => {
-  const { user, updateProfile } = useAuth();
-  const [activeSection, setActiveSection] = useState('personal');
-  const [editing, setEditing] = useState(false);
-  const [formData, setFormData] = useState({
-    name: user?.name || '',
-    email: user?.email || '',
-    phone: '+63 912 345 6789',
-    address: '123 Main Street',
-    barangay: 'Poblacion',
-  });
+const fieldErrors = (err) => {
+  const errors = err.response?.status === 422 ? err.response.data.errors : null;
+  return errors ? Object.fromEntries(Object.entries(errors).map(([k, v]) => [k, v[0]])) : null;
+};
 
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
-  };
+const toForm = (p) => ({
+  first_name: p.firstName ?? '',
+  last_name: p.lastName ?? '',
+  phone: p.phone ?? '',
+  house_no: p.houseNo ?? '',
+  street: p.street ?? '',
+  barangay: p.barangay ?? '',
+  postal_code: p.postalCode ?? '',
+});
 
-  const handleSubmit = (e) => {
+const memberSince = (iso) => (iso ? new Date(iso).toLocaleDateString('en-PH', { month: 'long', year: 'numeric' }) : '—');
+
+/** One input with its label and error, for the forms below. */
+const Field = ({ name, label, errors, hint, children }) => (
+  <div className="ra-field">
+    <label htmlFor={`ra-${name}`}>{label}</label>
+    {children}
+    {errors[name] ? <div className="ra-error" id={`ra-${name}-error`}>{errors[name]}</div> : hint && <div className="ra-hint">{hint}</div>}
+  </div>
+);
+
+/** Change the login email: needs the current password. */
+const EmailForm = ({ currentEmail, onChanged }) => {
+  const [form, setForm] = useState({ email: '', current_password: '' });
+  const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
+  const change = (e) => { setForm({ ...form, [e.target.name]: e.target.value }); setErrors({ ...errors, [e.target.name]: undefined }); };
+
+  const submit = async (e) => {
     e.preventDefault();
-    updateProfile({ name: formData.name });
-    setEditing(false);
+    setSaving(true);
+    try {
+      const { data } = await api.put('/account/email', form);
+      setForm({ email: '', current_password: '' });
+      setErrors({});
+      onChanged(data);
+    } catch (err) {
+      setErrors(fieldErrors(err) ?? { email: getErrorMessage(err) });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
-    <ResidentLayout>
-      {/* Page Header */}
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">Account Settings</h1>
-          <p className="page-subtitle">Manage your profile and preferences</p>
-        </div>
+    <form className="ra-form" onSubmit={submit} noValidate>
+      <div className="ra-row">
+        <Field name="email" label="New email" errors={errors} hint={`Now: ${currentEmail}`}>
+          <input id="ra-email" name="email" type="email" autoComplete="email" className="ra-input" value={form.email} onChange={change}
+            disabled={saving} aria-invalid={!!errors.email} />
+        </Field>
+        <Field name="current_password" label="Current password" errors={errors}>
+          <input id="ra-current_password" name="current_password" type="password" autoComplete="current-password" className="ra-input"
+            value={form.current_password} onChange={change} disabled={saving} aria-invalid={!!errors.current_password} />
+        </Field>
       </div>
+      <div className="ra-actions">
+        <button type="submit" className="ra-button ra-primary" disabled={saving || !form.email || !form.current_password}>
+          {saving ? 'Saving…' : 'Change email'}
+        </button>
+      </div>
+    </form>
+  );
+};
 
-      <div className="row g-4">
-        {/* Profile Overview Card */}
-        <div className="col-lg-4">
-          <div className="settings-card">
-            <div className="settings-card-body" style={{ textAlign: 'center' }}>
-              <div style={{ position: 'relative', display: 'inline-block', marginBottom: '1rem' }}>
-                <img
-                  src={user?.avatar}
-                  alt={user?.name}
-                  className="rounded-circle"
-                  width="120"
-                  height="120"
-                  style={{ border: '4px solid #F8FAFC', objectFit: 'cover' }}
-                />
-                <button 
-                  style={{ 
-                    position: 'absolute',
-                    bottom: '0', 
-                    right: '0', 
-                    width: '36px', 
-                    height: '36px',
-                    padding: '0',
-                    borderRadius: '50%',
-                    border: '2px solid white',
-                    background: 'linear-gradient(135deg, #2563eb 0%, #3b82f6 100%)',
-                    color: 'white',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '0.875rem',
-                    boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
-                  }}
-                  title="Change Photo"
-                >
-                  <i className="bi bi-camera"></i>
-                </button>
-              </div>
-              <h5 style={{ marginBottom: '0.25rem', fontSize: '1.125rem', fontWeight: 700, color: '#0f172a' }}>{user?.name}</h5>
-              <p style={{ color: '#64748b', marginBottom: '1rem', fontSize: '0.875rem' }}>{user?.email}</p>
-              
-              <div style={{ marginBottom: '1rem' }}>
-                <span className="status-badge" style={{ background: 'rgba(37, 99, 235, 0.1)', color: '#2563eb' }}>
-                  <i className="bi bi-check-circle-fill me-1"></i>
-                  Account Verified
-                </span>
-              </div>
+/** Change the password: needs the current one; signs out other devices. */
+const PasswordForm = ({ onChanged }) => {
+  const empty = { current_password: '', password: '', password_confirmation: '' };
+  const [form, setForm] = useState(empty);
+  const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
+  const change = (e) => { setForm({ ...form, [e.target.name]: e.target.value }); setErrors({ ...errors, [e.target.name]: undefined }); };
 
-              <div style={{ textAlign: 'left', marginTop: '1.25rem', paddingTop: '1.25rem', borderTop: '1px solid #E2E8F0' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.625rem' }}>
-                  <span style={{ color: '#64748b', fontSize: '0.8125rem', fontWeight: 500 }}>Member Since</span>
-                  <span style={{ fontWeight: 700, fontSize: '0.8125rem', color: '#0f172a' }}>Jan 2024</span>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.625rem' }}>
-                  <span style={{ color: '#64748b', fontSize: '0.8125rem', fontWeight: 500 }}>Total Bookings</span>
-                  <span style={{ fontWeight: 700, fontSize: '0.8125rem', color: '#0f172a' }}>12</span>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ color: '#64748b', fontSize: '0.8125rem', fontWeight: 500 }}>Reviews Given</span>
-                  <span style={{ fontWeight: 700, fontSize: '0.8125rem', color: '#0f172a' }}>8</span>
-                </div>
-              </div>
-            </div>
+  const submit = async (e) => {
+    e.preventDefault();
+    if (form.password !== form.password_confirmation) {
+      setErrors({ password_confirmation: 'The new passwords do not match.' });
+      return;
+    }
+    setSaving(true);
+    try {
+      const { data } = await api.put('/account/password', form);
+      setForm(empty);
+      setErrors({});
+      onChanged(data);
+    } catch (err) {
+      setErrors(fieldErrors(err) ?? { password: getErrorMessage(err) });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form className="ra-form" onSubmit={submit} noValidate>
+      <Field name="pw_current" label="Current password" errors={{ pw_current: errors.current_password }}>
+        <input id="ra-pw_current" name="current_password" type="password" autoComplete="current-password" className="ra-input"
+          value={form.current_password} onChange={change} disabled={saving} aria-invalid={!!errors.current_password} />
+      </Field>
+      <div className="ra-row">
+        <Field name="password" label="New password" errors={errors} hint="At least 8 characters.">
+          <input id="ra-password" name="password" type="password" autoComplete="new-password" className="ra-input"
+            value={form.password} onChange={change} disabled={saving} aria-invalid={!!errors.password} />
+        </Field>
+        <Field name="password_confirmation" label="New password again" errors={errors}>
+          <input id="ra-password_confirmation" name="password_confirmation" type="password" autoComplete="new-password" className="ra-input"
+            value={form.password_confirmation} onChange={change} disabled={saving} aria-invalid={!!errors.password_confirmation} />
+        </Field>
+      </div>
+      <div className="ra-hint" style={{ marginTop: 0 }}>Changing your password signs you out on your other phones and computers.</div>
+      <div className="ra-actions">
+        <button type="submit" className="ra-button ra-primary" disabled={saving || !form.current_password || !form.password}>
+          {saving ? 'Saving…' : 'Change password'}
+        </button>
+      </div>
+    </form>
+  );
+};
+
+/** The resident's account: name, phone and home address (filled into new bookings), photo, email and password. */
+const ResidentProfile = () => {
+  const { user, updateUser } = useAuth();
+  const [profile, setProfile] = useState(null);
+  const [barangays, setBarangays] = useState([]);
+  const [loadError, setLoadError] = useState('');
+  const [form, setForm] = useState(null); // set while editing
+  const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const photoInput = useRef(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([api.get('/resident/profile'), api.get('/barangays')])
+      .then(([p, b]) => {
+        if (cancelled) return;
+        setProfile(p.data.data);
+        setBarangays(b.data.data);
+      })
+      .catch((err) => { if (!cancelled) setLoadError(getErrorMessage(err, 'Could not load your profile.')); });
+    return () => { cancelled = true; };
+  }, []);
+
+  /** After any change: show the new profile, refresh the name/photo in the header, and say what happened. */
+  const applied = (data) => {
+    if (data.data) setProfile(data.data);
+    if (data.user) updateUser(data.user);
+    setNotice(data.message ?? '');
+    setError('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const startEditing = () => { setForm(toForm(profile)); setErrors({}); setNotice(''); setError(''); };
+  const change = (e) => {
+    const { name, value } = e.target;
+    setForm((prev) => {
+      const next = { ...prev, [name]: value };
+      // Choosing a barangay fills in its postal code (it can still be changed).
+      if (name === 'barangay') {
+        const code = findBarangayByName(value)?.postalCode;
+        if (code) next.postal_code = code;
+      }
+      return next;
+    });
+    setErrors((prev) => ({ ...prev, [name]: undefined }));
+  };
+
+  const save = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const { data } = await api.put('/resident/profile', form);
+      setForm(null);
+      applied(data);
+    } catch (err) {
+      const fields = fieldErrors(err);
+      if (fields) setErrors(fields);
+      else setError(getErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const uploadPhoto = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setError('The photo must be 5 MB or smaller.');
+      return;
+    }
+    const body = new FormData();
+    body.append('photo', file);
+    setSaving(true);
+    try {
+      const { data } = await api.post('/resident/profile/photo', body);
+      applied(data);
+    } catch (err) {
+      setError(err.response?.data?.errors?.photo?.[0] ?? getErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const removePhoto = async () => {
+    if (!window.confirm('Remove your photo?')) return;
+    setSaving(true);
+    try {
+      const { data } = await api.delete('/resident/profile/photo');
+      applied(data);
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const input = (name, props = {}) => (
+    <input id={`ra-${name}`} name={name} className="ra-input" value={form[name]} onChange={change} disabled={saving}
+      aria-invalid={!!errors[name]} aria-describedby={errors[name] ? `ra-${name}-error` : undefined} {...props} />
+  );
+
+  return (
+    <MarketplaceLayout showSearch={false}>
+      <div className="ra-page">
+        <div className="marketplace-container">
+          <div className="ra-header">
+            <h1>My Profile</h1>
+            <p>Your details, home address and login</p>
           </div>
 
-          {/* Settings Navigation */}
-          <div className="settings-card">
-            <div className="settings-card-body" style={{ padding: 0 }}>
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <button 
-                  onClick={() => setActiveSection('personal')}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.75rem',
-                    padding: '0.875rem 1.25rem',
-                    border: 'none',
-                    borderBottom: '1px solid #f1f5f9',
-                    background: activeSection === 'personal' ? 'linear-gradient(90deg, rgba(37, 99, 235, 0.06) 0%, transparent 100%)' : 'transparent',
-                    color: activeSection === 'personal' ? '#2563eb' : '#0f172a',
-                    fontSize: '0.875rem',
-                    fontWeight: activeSection === 'personal' ? 700 : 500,
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    transition: 'all 0.15s ease',
-                    borderLeft: activeSection === 'personal' ? '3px solid #2563eb' : '3px solid transparent'
-                  }}
-                >
-                  <i className="bi bi-person" style={{ fontSize: '1.125rem' }}></i>
-                  <span>Personal Information</span>
-                </button>
-                <button 
-                  onClick={() => setActiveSection('security')}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.75rem',
-                    padding: '0.875rem 1.25rem',
-                    border: 'none',
-                    borderBottom: '1px solid #f1f5f9',
-                    background: activeSection === 'security' ? 'linear-gradient(90deg, rgba(37, 99, 235, 0.06) 0%, transparent 100%)' : 'transparent',
-                    color: activeSection === 'security' ? '#2563eb' : '#0f172a',
-                    fontSize: '0.875rem',
-                    fontWeight: activeSection === 'security' ? 700 : 500,
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    transition: 'all 0.15s ease',
-                    borderLeft: activeSection === 'security' ? '3px solid #2563eb' : '3px solid transparent'
-                  }}
-                >
-                  <i className="bi bi-shield-lock" style={{ fontSize: '1.125rem' }}></i>
-                  <span>Security</span>
-                </button>
-                <button 
-                  onClick={() => setActiveSection('notifications')}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.75rem',
-                    padding: '0.875rem 1.25rem',
-                    border: 'none',
-                    borderBottom: '1px solid #f1f5f9',
-                    background: activeSection === 'notifications' ? 'linear-gradient(90deg, rgba(37, 99, 235, 0.06) 0%, transparent 100%)' : 'transparent',
-                    color: activeSection === 'notifications' ? '#2563eb' : '#0f172a',
-                    fontSize: '0.875rem',
-                    fontWeight: activeSection === 'notifications' ? 700 : 500,
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    transition: 'all 0.15s ease',
-                    borderLeft: activeSection === 'notifications' ? '3px solid #2563eb' : '3px solid transparent'
-                  }}
-                >
-                  <i className="bi bi-bell" style={{ fontSize: '1.125rem' }}></i>
-                  <span>Notifications</span>
-                </button>
-                <button 
-                  onClick={() => setActiveSection('preferences')}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.75rem',
-                    padding: '0.875rem 1.25rem',
-                    border: 'none',
-                    background: activeSection === 'preferences' ? 'linear-gradient(90deg, rgba(37, 99, 235, 0.06) 0%, transparent 100%)' : 'transparent',
-                    color: activeSection === 'preferences' ? '#2563eb' : '#0f172a',
-                    fontSize: '0.875rem',
-                    fontWeight: activeSection === 'preferences' ? 700 : 500,
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    transition: 'all 0.15s ease',
-                    borderLeft: activeSection === 'preferences' ? '3px solid #2563eb' : '3px solid transparent'
-                  }}
-                >
-                  <i className="bi bi-sliders" style={{ fontSize: '1.125rem' }}></i>
-                  <span>Preferences</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+          {loadError && <div className="ra-alert ra-alert-danger">{loadError}</div>}
+          {error && <div className="ra-alert ra-alert-danger" role="alert">{error}</div>}
+          {notice && <div className="ra-alert ra-alert-success" role="status"><i className="bi bi-check-circle me-1"></i>{notice}</div>}
+          {!profile && !loadError && <div className="ra-loading">Loading…</div>}
 
-        {/* Settings Content */}
-        <div className="col-lg-8">
-          {/* Personal Information Section */}
-          {activeSection === 'personal' && (
-            <div className="settings-card">
-              <div className="settings-card-header">
-                <div style={{ flex: 1 }}>
-                  <h5 className="settings-card-title">Personal Information</h5>
-                  <p style={{ margin: 0, fontSize: '0.8125rem', color: '#64748b' }}>Update your personal details</p>
-                </div>
-                {!editing && (
-                  <button
-                    onClick={() => setEditing(true)}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.5rem',
-                      padding: '0.625rem 1.125rem',
-                      borderRadius: '0.5rem',
-                      border: '1px solid #2563eb',
-                      background: 'linear-gradient(135deg, #2563eb 0%, #3b82f6 100%)',
-                      color: 'white',
-                      fontWeight: 600,
-                      fontSize: '0.875rem',
-                      cursor: 'pointer',
-                      transition: 'all 0.15s ease'
-                    }}
-                  >
-                    <i className="bi bi-pencil"></i>
-                    Edit
-                  </button>
-                )}
-              </div>
-              <div className="settings-card-body">
-                <form onSubmit={handleSubmit}>
-                  <div className="row g-3">
-                    <div className="col-md-6">
-                      <div className="form-group-enhanced">
-                        <label className="form-label-enhanced">Full Name</label>
-                        <input
-                          type="text"
-                          className="form-input-enhanced"
-                          name="name"
-                          value={formData.name}
-                          onChange={handleChange}
-                          disabled={!editing}
-                        />
-                      </div>
-                    </div>
-                    <div className="col-md-6">
-                      <div className="form-group-enhanced">
-                        <label className="form-label-enhanced">Email Address</label>
-                        <input
-                          type="email"
-                          className="form-input-enhanced"
-                          name="email"
-                          value={formData.email}
-                          onChange={handleChange}
-                          disabled={!editing}
-                        />
-                      </div>
-                    </div>
-                    <div className="col-md-6">
-                      <div className="form-group-enhanced">
-                        <label className="form-label-enhanced">Phone Number</label>
-                        <input
-                          type="tel"
-                          className="form-input-enhanced"
-                          name="phone"
-                          value={formData.phone}
-                          onChange={handleChange}
-                          disabled={!editing}
-                        />
-                      </div>
-                    </div>
-                    <div className="col-md-6">
-                      <div className="form-group-enhanced">
-                        <label className="form-label-enhanced">Barangay</label>
-                        <select
-                          className="form-input-enhanced"
-                          name="barangay"
-                          value={formData.barangay}
-                          onChange={handleChange}
-                          disabled={!editing}
-                        >
-                          {barangays.map((bar, idx) => (
-                            <option key={idx} value={bar}>{bar}</option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-                    <div className="col-12">
-                      <div className="form-group-enhanced">
-                        <label className="form-label-enhanced">Complete Address</label>
-                        <textarea
-                          className="form-input-enhanced"
-                          name="address"
-                          rows="3"
-                          value={formData.address}
-                          onChange={handleChange}
-                          disabled={!editing}
-                          style={{ resize: 'vertical' }}
-                        ></textarea>
-                      </div>
-                    </div>
-                  </div>
-
-                  {editing && (
-                    <div style={{ marginTop: '1.25rem', display: 'flex', gap: '0.5rem' }}>
-                      <button 
-                        type="submit" 
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '0.5rem',
-                          padding: '0.625rem 1.125rem',
-                          borderRadius: '0.5rem',
-                          border: '1px solid #2563eb',
-                          background: 'linear-gradient(135deg, #2563eb 0%, #3b82f6 100%)',
-                          color: 'white',
-                          fontWeight: 600,
-                          fontSize: '0.875rem',
-                          cursor: 'pointer',
-                          transition: 'all 0.15s ease'
-                        }}
-                      >
-                        <i className="bi bi-check-lg"></i>
-                        Save Changes
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setEditing(false)}
-                        style={{
-                          padding: '0.625rem 1.125rem',
-                          borderRadius: '0.5rem',
-                          border: '1px solid #e2e8f0',
-                          background: 'white',
-                          color: '#64748b',
-                          fontWeight: 600,
-                          fontSize: '0.875rem',
-                          cursor: 'pointer',
-                          transition: 'all 0.15s ease'
-                        }}
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  )}
-                </form>
-              </div>
-            </div>
-          )}
-
-          {/* Security Section */}
-          {activeSection === 'security' && (
-            <div className="settings-card">
-              <div className="settings-card-header">
-                <div>
-                  <h5 className="settings-card-title">Security Settings</h5>
-                  <p style={{ margin: 0, fontSize: '0.8125rem', color: '#64748b' }}>Manage your password and security options</p>
-                </div>
-              </div>
-              <div className="settings-card-body">
-                <form>
-                  <div className="row g-3">
-                    <div className="col-12">
-                      <div className="form-group-enhanced">
-                        <label className="form-label-enhanced">Current Password</label>
-                        <input type="password" className="form-input-enhanced" />
-                      </div>
-                    </div>
-                    <div className="col-12">
-                      <div className="form-group-enhanced">
-                        <label className="form-label-enhanced">New Password</label>
-                        <input type="password" className="form-input-enhanced" />
-                        <small style={{ color: '#64748b', fontSize: '0.75rem', marginTop: '0.25rem', display: 'block' }}>Must be at least 8 characters</small>
-                      </div>
-                    </div>
-                    <div className="col-12">
-                      <div className="form-group-enhanced">
-                        <label className="form-label-enhanced">Confirm New Password</label>
-                        <input type="password" className="form-input-enhanced" />
-                      </div>
-                    </div>
-                  </div>
-                  <div style={{ marginTop: '1.25rem' }}>
-                    <button 
-                      type="submit"
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.5rem',
-                        padding: '0.625rem 1.125rem',
-                        borderRadius: '0.5rem',
-                        border: '1px solid #2563eb',
-                        background: 'linear-gradient(135deg, #2563eb 0%, #3b82f6 100%)',
-                        color: 'white',
-                        fontWeight: 600,
-                        fontSize: '0.875rem',
-                        cursor: 'pointer',
-                        transition: 'all 0.15s ease'
-                      }}
-                    >
-                      <i className="bi bi-shield-check"></i>
-                      Update Password
+          {profile && (
+            <div className="ra-layout">
+              <aside>
+                <section className="ra-card ra-summary">
+                  <img src={user?.avatar} alt="" className="ra-photo" />
+                  <h2>{profile.firstName} {profile.lastName}</h2>
+                  <p className="ra-email">{profile.email}</p>
+                  <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={uploadPhoto} aria-label="Photo file" />
+                  <div className="ra-photo-actions">
+                    <button type="button" className="ra-button ra-outline" onClick={() => photoInput.current?.click()} disabled={saving}>
+                      <i className="bi bi-camera"></i> {profile.profilePhoto ? 'Change photo' : 'Add photo'}
                     </button>
+                    {profile.profilePhoto && (
+                      <button type="button" className="ra-button ra-danger" onClick={removePhoto} disabled={saving}>Remove</button>
+                    )}
                   </div>
-                </form>
-              </div>
-            </div>
-          )}
+                  <dl className="ra-facts">
+                    <div><dt>Member since</dt><dd>{memberSince(profile.memberSince)}</dd></div>
+                    <div><dt>Bookings</dt><dd>{profile.stats.bookings}</dd></div>
+                    <div><dt>Completed jobs</dt><dd>{profile.stats.completed}</dd></div>
+                    <div><dt>Reviews given</dt><dd>{profile.stats.reviews}</dd></div>
+                    {profile.stats.lateCancellations > 0 && (
+                      <div><dt>Late cancellations</dt><dd>{profile.stats.lateCancellations}</dd></div>
+                    )}
+                  </dl>
+                </section>
+              </aside>
 
-          {/* Notifications Section */}
-          {activeSection === 'notifications' && (
-            <div className="settings-card">
-              <div className="settings-card-header">
-                <div>
-                  <h5 className="settings-card-title">Notification Preferences</h5>
-                  <p style={{ margin: 0, fontSize: '0.8125rem', color: '#64748b' }}>Manage how you receive notifications</p>
-                </div>
-              </div>
-              <div className="settings-card-body">
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                  <div className="form-switch-enhanced">
+              <div>
+                <section className="ra-card">
+                  <div className="ra-card-head">
                     <div>
-                      <div className="form-switch-label">Email Notifications</div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>Receive booking updates via email</div>
+                      <h2><i className="bi bi-person"></i> Details and home address</h2>
+                      <p>Providers see your name and phone on accepted bookings. New bookings start with this address.</p>
                     </div>
-                    <div className="form-check form-switch">
-                      <input className="form-check-input" type="checkbox" defaultChecked style={{ cursor: 'pointer' }} />
-                    </div>
+                    {!form && <button type="button" className="ra-button ra-primary" onClick={startEditing}><i className="bi bi-pencil"></i> Edit</button>}
                   </div>
-                  <div className="form-switch-enhanced">
-                    <div>
-                      <div className="form-switch-label">SMS Notifications</div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>Get text messages for important updates</div>
-                    </div>
-                    <div className="form-check form-switch">
-                      <input className="form-check-input" type="checkbox" defaultChecked style={{ cursor: 'pointer' }} />
-                    </div>
-                  </div>
-                  <div className="form-switch-enhanced">
-                    <div>
-                      <div className="form-switch-label">Booking Reminders</div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>Reminders before scheduled services</div>
-                    </div>
-                    <div className="form-check form-switch">
-                      <input className="form-check-input" type="checkbox" defaultChecked style={{ cursor: 'pointer' }} />
-                    </div>
-                  </div>
-                  <div className="form-switch-enhanced">
-                    <div>
-                      <div className="form-switch-label">Promotional Emails</div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>Receive special offers and promotions</div>
-                    </div>
-                    <div className="form-check form-switch">
-                      <input className="form-check-input" type="checkbox" style={{ cursor: 'pointer' }} />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
 
-          {/* Preferences Section */}
-          {activeSection === 'preferences' && (
-            <div className="settings-card">
-              <div className="settings-card-header">
-                <div>
-                  <h5 className="settings-card-title">App Preferences</h5>
-                  <p style={{ margin: 0, fontSize: '0.8125rem', color: '#64748b' }}>Customize your experience</p>
-                </div>
-              </div>
-              <div className="settings-card-body">
-                <div className="row g-3">
-                  <div className="col-12">
-                    <div className="form-group-enhanced">
-                      <label className="form-label-enhanced">Preferred Language</label>
-                      <select className="form-input-enhanced">
-                        <option>English</option>
-                        <option>Filipino</option>
-                      </select>
+                  {!form ? (
+                    <dl className="ra-dl">
+                      <dt>Name</dt><dd>{profile.firstName} {profile.lastName}</dd>
+                      <dt>Phone</dt><dd>{profile.phone}</dd>
+                      <dt>Home address</dt>
+                      <dd>{[[profile.houseNo, profile.street].filter(Boolean).join(' '), profile.barangay, profile.city, profile.postalCode].filter(Boolean).join(', ')}</dd>
+                    </dl>
+                  ) : (
+                    <form className="ra-form" onSubmit={save} noValidate>
+                      <div className="ra-row">
+                        <Field name="first_name" label="First name" errors={errors}>{input('first_name', { autoComplete: 'given-name', maxLength: 100 })}</Field>
+                        <Field name="last_name" label="Last name" errors={errors}>{input('last_name', { autoComplete: 'family-name', maxLength: 100 })}</Field>
+                      </div>
+                      <Field name="phone" label="Phone" errors={errors} hint="e.g. 09171234567">{input('phone', { type: 'tel', autoComplete: 'tel' })}</Field>
+                      <div className="ra-row">
+                        <Field name="house_no" label="House / unit / lot no." errors={errors}>{input('house_no', { maxLength: 50 })}</Field>
+                        <Field name="street" label="Street" errors={errors}>{input('street', { maxLength: 150, autoComplete: 'address-line1' })}</Field>
+                      </div>
+                      <div className="ra-row">
+                        <Field name="barangay" label="Barangay" errors={errors}>
+                          <select id="ra-barangay" name="barangay" className="ra-input" value={form.barangay} onChange={change} disabled={saving} aria-invalid={!!errors.barangay}>
+                            <option value="">Choose a barangay</option>
+                            {barangays.map((b) => <option key={b.id} value={b.name}>{b.name}</option>)}
+                          </select>
+                        </Field>
+                        <Field name="postal_code" label="Postal code" errors={errors}>{input('postal_code', { inputMode: 'numeric', maxLength: 4 })}</Field>
+                      </div>
+                      <div className="ra-actions">
+                        <button type="button" className="ra-button ra-outline" onClick={() => setForm(null)} disabled={saving}>Cancel</button>
+                        <button type="submit" className="ra-button ra-primary" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
+                      </div>
+                    </form>
+                  )}
+                </section>
+
+                <section className="ra-card">
+                  <div className="ra-card-head">
+                    <div>
+                      <h2><i className="bi bi-envelope"></i> Login email</h2>
+                      <p>The email you log in with. Your current password is needed to change it.</p>
                     </div>
                   </div>
-                  <div className="col-12">
-                    <div className="form-group-enhanced">
-                      <label className="form-label-enhanced">Timezone</label>
-                      <select className="form-input-enhanced">
-                        <option>Asia/Manila (GMT+8)</option>
-                      </select>
+                  <EmailForm currentEmail={profile.email} onChanged={(data) => { setProfile({ ...profile, email: data.user.email }); applied(data); }} />
+                </section>
+
+                <section className="ra-card">
+                  <div className="ra-card-head">
+                    <div>
+                      <h2><i className="bi bi-shield-lock"></i> Password</h2>
                     </div>
                   </div>
-                  <div className="col-12">
-                    <div className="form-group-enhanced">
-                      <label className="form-label-enhanced">Currency</label>
-                      <select className="form-input-enhanced">
-                        <option>PHP (₱)</option>
-                        <option>USD ($)</option>
-                      </select>
-                    </div>
-                  </div>
-                </div>
-                <div style={{ marginTop: '1.25rem' }}>
-                  <button 
-                    type="submit"
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.5rem',
-                      padding: '0.625rem 1.125rem',
-                      borderRadius: '0.5rem',
-                      border: '1px solid #2563eb',
-                      background: 'linear-gradient(135deg, #2563eb 0%, #3b82f6 100%)',
-                      color: 'white',
-                      fontWeight: 600,
-                      fontSize: '0.875rem',
-                      cursor: 'pointer',
-                      transition: 'all 0.15s ease'
-                    }}
-                  >
-                    <i className="bi bi-check-lg"></i>
-                    Save Preferences
-                  </button>
-                </div>
+                  <PasswordForm onChanged={applied} />
+                </section>
               </div>
             </div>
           )}
         </div>
       </div>
-    </ResidentLayout>
+    </MarketplaceLayout>
   );
 };
 

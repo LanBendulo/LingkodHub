@@ -4,7 +4,9 @@ import MarketplaceLayout from '../../layouts/MarketplaceLayout';
 import ProviderAvatar from '../../components/marketplace/ProviderAvatar';
 import { useBookingList } from '../../hooks/useBookingList';
 import { peso, formatRating } from '../../utils/providers';
-import { closedLabel, formatBookingDate, formatBookingTime, isClosedStatus, statusMeta } from '../../utils/bookings';
+import { closedLabel, formatBookingDate, formatBookingTime, isClosedStatus, residentTodo, statusMeta } from '../../utils/bookings';
+import ResidentTodoList from '../../components/bookings/ResidentTodoList';
+import { useResidentOverview } from '../../hooks/useResidentOverview';
 import './MyBookings.css';
 
 // Tab id -> status filter sent to the API
@@ -30,6 +32,7 @@ const MyBookings = () => {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [sortBy, setSortBy] = useState('newest');
   const [page, setPage] = useState(1);
+  const overview = useResidentOverview();
 
   useEffect(() => {
     const timer = setTimeout(() => { setDebouncedSearch(searchQuery.trim()); setPage(1); }, 350);
@@ -59,6 +62,8 @@ const MyBookings = () => {
               <p>Manage your scheduled and completed home services.</p>
             </div>
           </div>
+
+          <ResidentTodoList items={overview?.needsAction} />
 
           {/* Summary Chips */}
           <div className="summary-chips">
@@ -127,6 +132,7 @@ const MyBookings = () => {
             ) : (
               bookings.map((booking) => {
                 const badge = statusMeta(booking.status);
+                const todo = residentTodo(booking);
                 return (
                   <div key={booking.id} className="booking-card-modern">
                     <div className="booking-header">
@@ -174,6 +180,10 @@ const MyBookings = () => {
                         <span className="price-label">Price</span>
                         <span className="price-value">{peso(booking.totalAmount)}</span>
                       </div>
+
+                      {todo && (
+                        <div className="ra-todo-tag"><i className={`bi ${todo.icon}`}></i>Needs your action: {todo.label.toLowerCase()}</div>
+                      )}
 
                       {isClosedStatus(booking.status) && booking.cancelReason && (
                         <div className="cancel-info">

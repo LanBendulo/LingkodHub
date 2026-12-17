@@ -90,6 +90,32 @@ const BookService = () => {
     return () => { cancelled = true; };
   }, [providerId]);
 
+  // Start the address from the resident's profile (only if nothing was typed yet). The barangay is only
+  // filled in when this provider serves it.
+  const [savedAddress, setSavedAddress] = useState(null);
+  useEffect(() => {
+    if (!provider) return undefined;
+    let cancelled = false;
+    api.get('/resident/profile')
+      .then(({ data }) => {
+        if (cancelled) return;
+        const home = data.data;
+        const served = (provider.serviceAreas ?? []).includes(home.barangay);
+        const barangay = served ? findBarangayByName(home.barangay) : null;
+        setBookingData((prev) => (prev.houseNo || prev.street || prev.barangay ? prev : {
+          ...prev,
+          houseNo: home.houseNo ?? '',
+          street: home.street ?? '',
+          barangay: served ? home.barangay : '',
+          district: barangay?.district ?? '',
+          postalCode: served ? (barangay?.postalCode ?? home.postalCode ?? '') : '',
+        }));
+        setSavedAddress({ barangay: home.barangay, served });
+      })
+      .catch(() => {}); // the resident can still type the address
+    return () => { cancelled = true; };
+  }, [provider]);
+
   // Platform fee and which ways to pay are open (GCash/Maya only once LingkodHub's account is set up).
   const [paymentOptions, setPaymentOptions] = useState(null);
   useEffect(() => {
@@ -533,6 +559,15 @@ const BookService = () => {
                     </div>
 
                     <h4 className="section-subtitle">Service Address</h4>
+                    {savedAddress && (
+                      <p style={{ fontSize: '0.8125rem', color: '#64748b', marginTop: '-0.25rem' }}>
+                        <i className="bi bi-house-check me-1"></i>
+                        {savedAddress.served
+                          ? 'Filled in from your profile. Changes here are for this booking only.'
+                          : `Your home barangay (${savedAddress.barangay}) is outside this provider's areas, so choose where the job is.`}
+                        {' '}<Link to="/resident/profile">Edit your saved address</Link>
+                      </p>
+                    )}
 
                     <div className="row">
                       <div className="col-md-6 mb-3">

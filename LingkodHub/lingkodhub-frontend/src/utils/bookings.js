@@ -30,6 +30,21 @@ export const CLOSED_STATUSES = ['cancelled', 'declined', 'expired', 'no-show'];
 
 export const isClosedStatus = (status) => CLOSED_STATUSES.includes(status);
 
+/** Things a resident has to do on a booking, from GET /resident/overview (`action`) or a booking's `can` flags. */
+export const RESIDENT_TODO = {
+  confirm: { label: 'Confirm the finished job', icon: 'bi-check2-circle' },
+  price: { label: 'Answer the price change', icon: 'bi-cash-coin' },
+  reschedule: { label: 'Answer the new time', icon: 'bi-calendar-event' },
+  pay: { label: 'Send your payment', icon: 'bi-wallet2' },
+};
+
+/** The first thing the resident has to do on this booking (same order as the server), or null. */
+export const residentTodo = (booking) => {
+  const can = booking?.can ?? {};
+  const key = can.confirm ? 'confirm' : can.respondToPrice ? 'price' : can.respondToReschedule ? 'reschedule' : can.pay ? 'pay' : null;
+  return key ? { key, ...RESIDENT_TODO[key] } : null;
+};
+
 /** "Declined: reason" style prefix for the reason a booking was closed. */
 export const closedLabel = (status) => STATUS_META[status]?.label ?? 'Cancelled';
 

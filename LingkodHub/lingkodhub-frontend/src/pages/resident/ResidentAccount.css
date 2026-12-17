@@ -1,0 +1,399 @@
+/* Resident account page and the "needs your action" lists (ra- prefix). */
+
+.ra-page {
+  min-height: 100vh;
+  background: #fafbfc;
+  padding: 2rem 0 4rem;
+}
+
+.ra-header {
+  margin-bottom: 1.5rem;
+}
+
+.ra-header h1 {
+  font-size: 2.25rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 0.5rem;
+  letter-spacing: -0.03em;
+}
+
+.ra-header p {
+  font-size: 1rem;
+  color: #64748b;
+  margin: 0;
+  font-weight: 500;
+}
+
+.ra-layout {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.ra-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.ra-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.ra-card-head h2 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ra-card-head p {
+  font-size: 0.8125rem;
+  color: #64748b;
+  margin: 0.25rem 0 0;
+}
+
+/* Profile summary */
+.ra-summary {
+  text-align: center;
+}
+
+.ra-photo {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 4px solid #f1f5f9;
+  display: block;
+  margin: 0 auto 0.75rem;
+}
+
+.ra-summary h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+}
+
+.ra-summary .ra-email {
+  font-size: 0.875rem;
+  color: #64748b;
+  margin: 0.25rem 0 1rem;
+  word-break: break-all;
+}
+
+.ra-photo-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.ra-facts {
+  margin: 1.25rem 0 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid #e2e8f0;
+  text-align: left;
+}
+
+.ra-facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.8125rem;
+  padding: 0.3125rem 0;
+}
+
+.ra-facts dt {
+  color: #64748b;
+  font-weight: 500;
+}
+
+.ra-facts dd {
+  margin: 0;
+  color: #0f172a;
+  font-weight: 700;
+}
+
+/* Read-only details */
+.ra-dl {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 0.75rem 1rem;
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+.ra-dl dt {
+  color: #64748b;
+  font-weight: 500;
+}
+
+.ra-dl dd {
+  margin: 0;
+  color: #0f172a;
+}
+
+/* Forms */
+.ra-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.ra-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.ra-field label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 0.375rem;
+}
+
+.ra-input {
+  width: 100%;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  font-size: 0.9375rem;
+  color: #0f172a;
+  background: #fff;
+}
+
+.ra-input:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.ra-input:disabled {
+  background: #f8fafc;
+  color: #64748b;
+}
+
+.ra-input[aria-invalid='true'] {
+  border-color: #dc2626;
+}
+
+.ra-hint {
+  font-size: 0.75rem;
+  color: #64748b;
+  margin-top: 0.3125rem;
+}
+
+.ra-error {
+  font-size: 0.8125rem;
+  color: #b91c1c;
+  margin-top: 0.3125rem;
+}
+
+.ra-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.ra-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  padding: 0.5625rem 1rem;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ra-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ra-primary {
+  background: #2563eb;
+  color: #fff;
+}
+
+.ra-primary:hover:not(:disabled) {
+  background: #1d4ed8;
+  color: #fff;
+}
+
+.ra-outline {
+  background: #fff;
+  color: #1e40af;
+  border-color: #bfdbfe;
+}
+
+.ra-outline:hover:not(:disabled) {
+  background: #eff6ff;
+}
+
+.ra-danger {
+  background: #fff;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.ra-danger:hover:not(:disabled) {
+  background: #fef2f2;
+}
+
+.ra-alert {
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  margin-bottom: 1.25rem;
+  border: 1px solid transparent;
+}
+
+.ra-alert-success {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  color: #166534;
+}
+
+.ra-alert-danger {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+.ra-loading {
+  color: #64748b;
+  padding: 2rem 0;
+  text-align: center;
+}
+
+/* "Needs your action" list (home page and My Bookings) */
+.ra-todo {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 1rem;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.ra-todo h2 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #78350f;
+  margin: 0 0 0.625rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ra-todo ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ra-todo a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 0.875rem;
+  background: #fff;
+  border: 1px solid #fde68a;
+  border-radius: 0.75rem;
+  text-decoration: none;
+  color: #0f172a;
+}
+
+.ra-todo a:hover {
+  border-color: #f59e0b;
+}
+
+.ra-todo-action {
+  font-weight: 700;
+  color: #92400e;
+  min-width: 190px;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.ra-todo-what {
+  flex: 1;
+  font-size: 0.875rem;
+  color: #475569;
+}
+
+.ra-todo-ref {
+  font-size: 0.75rem;
+  color: #94a3b8;
+}
+
+/* Marker on a booking card */
+.ra-todo-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  margin-top: 0.75rem;
+}
+
+@media (max-width: 900px) {
+  .ra-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .ra-page {
+    padding: 1.5rem 0 3rem;
+  }
+
+  .ra-header h1 {
+    font-size: 1.875rem;
+  }
+
+  .ra-row,
+  .ra-dl {
+    grid-template-columns: 1fr;
+  }
+
+  .ra-dl dt {
+    margin-top: 0.5rem;
+  }
+
+  .ra-todo a {
+    flex-wrap: wrap;
+  }
+
+  .ra-todo-action {
+    min-width: 0;
+    width: 100%;
+  }
+}

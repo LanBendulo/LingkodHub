@@ -4,7 +4,10 @@ import MarketplaceLayout from '../../layouts/MarketplaceLayout';
 import ProviderCard from '../../components/marketplace/ProviderCard';
 import { useServiceCategories } from '../../hooks/useServiceCategories';
 import { useProviderSearch } from '../../hooks/useProviderSearch';
-import { mockBookings } from '../../data/mockData';
+import ProviderAvatar from '../../components/marketplace/ProviderAvatar';
+import ResidentTodoList from '../../components/bookings/ResidentTodoList';
+import { useResidentOverview } from '../../hooks/useResidentOverview';
+import { formatBookingDate, formatBookingTime, statusMeta } from '../../utils/bookings';
 import { useAuth } from '../../context/AuthContext';
 import './ResidentHome.css';
 
@@ -14,7 +17,9 @@ const ResidentHome = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const { categories, loading: categoriesLoading, error: categoriesError } = useServiceCategories();
   
-  const upcomingBooking = mockBookings.find(b => b.status === 'confirmed');
+  const overview = useResidentOverview();
+  const next = overview?.next ?? null;
+  const nextBadge = statusMeta(next?.status);
   
   const getGreeting = () => {
     const hour = new Date().getHours();
@@ -45,7 +50,7 @@ const ResidentHome = () => {
               {/* Left Side - Content */}
               <div className="hero-content">
                 <div className="hero-greeting">
-                  {getGreeting()}, {user?.name?.split(' ')[0] || 'John'} 👋
+                  {getGreeting()}, {user?.firstName || user?.name?.split(' ')[0]} 👋
                 </div>
                 <h1 className="hero-title">Need help around your home?</h1>
                 <p className="hero-subtitle">Find trusted service providers in Davao City.</p>
@@ -173,71 +178,64 @@ const ResidentHome = () => {
             )}
           </section>
 
-          {/* Upcoming Booking */}
-          {upcomingBooking && (
-            <section className="home-section">
-              <h2 className="section-title-main">Upcoming booking</h2>
+          {/* Bookings waiting on the resident, then the next booking */}
+          <section className="home-section">
+            <h2 className="section-title-main">{next?.status === 'in-progress' ? 'Happening now' : next?.status === 'pending' ? 'Your next request' : 'Upcoming booking'}</h2>
+            <ResidentTodoList items={overview?.needsAction} />
+            {next ? (
               <div className="featured-booking-card">
                 <div className="booking-card-main">
                   <div className="booking-card-header">
-                    <img 
-                      src={upcomingBooking.provider.avatar} 
-                      alt={upcomingBooking.provider.name}
-                      className="booking-provider-avatar"
-                    />
+                    <ProviderAvatar provider={next.provider} className="booking-provider-avatar" />
                     <div className="booking-provider-info">
                       <div className="provider-name-verified">
-                        <h3>{upcomingBooking.provider.name}</h3>
-                        {upcomingBooking.provider.verified && (
-                          <span className="verified-badge-small">
+                        <h3>{next.provider.businessName}</h3>
+                        {next.provider.isVerified && (
+                          <span className="verified-badge-small" title="Verified by LingkodHub">
                             <i className="bi bi-patch-check-fill"></i>
                           </span>
                         )}
                       </div>
                       <p className="booking-service-name">
                         <i className="bi bi-briefcase"></i>
-                        {upcomingBooking.service}
+                        {next.service.name}
                       </p>
                       <div className="booking-datetime">
                         <span className="datetime-item">
                           <i className="bi bi-calendar"></i>
-                          {new Date(upcomingBooking.date).toLocaleDateString('en-US', { 
-                            month: 'long', 
-                            day: 'numeric', 
-                            year: 'numeric' 
-                          })}
+                          {formatBookingDate(next.date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
                         </span>
                         <span className="datetime-divider">•</span>
                         <span className="datetime-item">
                           <i className="bi bi-clock"></i>
-                          {upcomingBooking.time}
+                          {formatBookingTime(next.time)}
                         </span>
                       </div>
                     </div>
                     <div className="booking-status-badge">
-                      <span className="status-tag confirmed">Confirmed</span>
+                      <span className="status-tag" style={{ color: nextBadge.color, background: nextBadge.bg }}>{nextBadge.label}</span>
                     </div>
                   </div>
                   <div className="booking-card-actions">
-                    <Link to={`/resident/bookings/${upcomingBooking.id}`} className="booking-btn primary">
+                    <Link to={`/resident/bookings/${next.id}`} className="booking-btn primary">
                       View Booking
                     </Link>
-                    <button className="booking-btn secondary">
+                    <Link to={`/resident/bookings/${next.id}?chat=1`} className="booking-btn secondary">
                       <i className="bi bi-chat-dots"></i>
                       Message Provider
-                    </button>
+                    </Link>
                   </div>
+                  {overview.activeCount > 1 && (
+                    <Link to="/resident/bookings" className="section-link-main" style={{ marginTop: '0.75rem', display: 'inline-flex' }}>
+                      {overview.activeCount - 1} more active booking{overview.activeCount - 1 === 1 ? '' : 's'} <i className="bi bi-arrow-right"></i>
+                    </Link>
+                  )}
                 </div>
                 <div className="booking-illustration">
                   <i className="bi bi-calendar-check"></i>
                 </div>
               </div>
-            </section>
-          )}
-
-          {!upcomingBooking && (
-            <section className="home-section">
-              <h2 className="section-title-main">Upcoming booking</h2>
+            ) : overview && (
               <div className="no-booking-state">
                 <div className="no-booking-icon">
                   <i className="bi bi-calendar-x"></i>
@@ -249,8 +247,8 @@ const ResidentHome = () => {
                   Explore Services
                 </Link>
               </div>
-            </section>
-          )}
+            )}
+          </section>
 
           {/* Popular Near You */}
           <section className="home-section">

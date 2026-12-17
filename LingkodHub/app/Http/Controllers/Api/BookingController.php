@@ -9,6 +9,7 @@ use App\Http\Resources\BookingResource;
 use App\Models\Barangay;
 use App\Models\Booking;
 use App\Models\BookingDispute;
+use App\Models\Payment;
 use App\Models\ProviderService;
 use App\Models\ResidentProfile;
 use App\Models\Setting;
@@ -35,6 +36,58 @@ class BookingController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         return $this->listBookings($request, Booking::query()->where('resident_id', $this->resident($request)->id));
+    }
+
+    /** What a resident can act on, in the order it's checked per booking (the first applies). */
+    private const TODO = ['confirm' => 'confirm', 'respondToPrice' => 'price', 'respondToReschedule' => 'reschedule', 'pay' => 'pay'];
+
+    /**
+     * For the home page and the My Bookings badge: the bookings waiting on the resident (confirm a finished job,
+     * answer a price change or a new time, send a payment) and the next booking to show on the home page.
+     */
+    public function overview(Request $request): JsonResponse
+    {
+        $resident = $this->resident($request);
+        $mine = fn () => Booking::query()->where('resident_id', $resident->id)->with(self::LIST_RELATIONS);
+        $unsent = fn ($q) => $q->where('status', Payment::PENDING)->whereNull('submitted_at');
+
+        // Only bookings that can still need something; completed ones only while a payment is still unsent.
+        $needsAction = $mine()
+            ->whereIn('status', Booking::PAYABLE_STATUSES)
+            ->where(fn ($q) => $q->where('status', '!=', Booking::STATUS_COMPLETED)
+                ->orWhereHas('payment', $unsent)->orWhereHas('extraPayments', $unsent))
+            ->orderBy('booking_date')->orderBy('booking_time')
+            ->get()
+            ->map(function (Booking $booking) {
+                $can = (new BookingResource($booking))->allowedActions('resident');
+                $action = collect(self::TODO)->first(fn ($todo, $flag) => $can[$flag] ?? false);
+
+                return $action ? [
+                    'id' => $booking->id,
+                    'reference' => $booking->reference(),
+                    'service' => $booking->providerService?->service?->name,
+                    'provider' => $booking->providerService?->provider?->business_name,
+                    'date' => $booking->booking_date->toDateString(),
+                    'time' => substr((string) $booking->booking_time, 0, 5),
+                    'action' => $action,
+                ] : null;
+            })
+            ->filter()->values();
+
+        // Next to show: a job under way, else the soonest accepted job, else the soonest request.
+        $today = now(Booking::TIMEZONE)->toDateString();
+        $soonest = fn (array $statuses) => $mine()->whereIn('status', $statuses)
+            ->when($statuses !== [Booking::STATUS_IN_PROGRESS], fn ($q) => $q->whereDate('booking_date', '>=', $today))
+            ->orderBy('booking_date')->orderBy('booking_time')->first();
+        $next = $soonest([Booking::STATUS_IN_PROGRESS])
+            ?? $soonest(Booking::UPCOMING_STATUSES)
+            ?? $soonest([Booking::STATUS_PENDING]);
+
+        return response()->json([
+            'needsAction' => $needsAction,
+            'next' => $next ? new BookingResource($next) : null,
+            'activeCount' => Booking::where('resident_id', $resident->id)->whereIn('status', Booking::ACTIVE_STATUSES)->count(),
+        ]);
     }
 
     public function show(Request $request, Booking $booking): BookingResource

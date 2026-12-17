@@ -36,7 +36,8 @@ class DemoUserSeeder extends Seeder
 
         $users['resident']->residentProfile()->updateOrCreate([], [
             'barangay_id' => $barangay->id,
-            'address' => '123 Demo St',
+            'house_no' => '123',
+            'street' => 'Demo St',
             'city' => 'Davao City',
             'province' => 'Davao del Sur',
             'postal_code' => '8000',
