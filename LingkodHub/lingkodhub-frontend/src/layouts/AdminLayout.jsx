@@ -5,6 +5,7 @@ import NotificationBell from '../components/notifications/NotificationBell';
 import SignOutButton from '../components/common/SignOutButton';
 import { dropdownMenuProps, useDropdown } from '../hooks/useDropdown';
 import { useSignOut } from '../hooks/useSignOut';
+import { useAdminAttention } from '../hooks/useAdminAttention';
 import './AdminLayout.css';
 
 const AdminLayout = ({ children }) => {
@@ -13,6 +14,9 @@ const AdminLayout = ({ children }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { open: menuOpen, ref: menuRef, toggle: toggleMenu, close: closeMenu } = useDropdown();
   const [signOut, signingOut] = useSignOut();
+  const attention = useAdminAttention();
+  const badge = (count, what) => (count > 0 ? { badge: count, badgeLabel: `${count} ${what}` } : {});
+  const money = (attention?.payments ?? 0) + (attention?.refunds ?? 0);
 
   const menuSections = [
     {
@@ -25,10 +29,10 @@ const AdminLayout = ({ children }) => {
     {
       title: 'OPERATIONS',
       items: [
-        { path: '/admin/bookings', label: 'Booking Monitoring', icon: 'bi-calendar-check', badge: 12, badgeType: 'warning' },
-        { path: '/admin/payments', label: 'Payments', icon: 'bi-wallet2' },
-        { path: '/admin/disputes', label: 'Disputes', icon: 'bi-flag' },
-        { path: '/admin/providers', label: 'Provider Management', icon: 'bi-briefcase' },
+        { path: '/admin/bookings', label: 'Booking Monitoring', icon: 'bi-calendar-check' },
+        { path: '/admin/payments', label: 'Payments', icon: 'bi-wallet2', ...badge(money, 'to verify or refund') },
+        { path: '/admin/disputes', label: 'Disputes', icon: 'bi-flag', ...badge(attention?.disputes, 'open') },
+        { path: '/admin/providers', label: 'Provider Management', icon: 'bi-briefcase', ...badge(attention?.applications, 'to review') },
         { path: '/admin/users', label: 'User Management', icon: 'bi-people' },
       ]
     },
@@ -41,7 +45,7 @@ const AdminLayout = ({ children }) => {
     {
       title: 'SYSTEM',
       items: [
-        { path: '/admin/notifications', label: 'Notifications', icon: 'bi-bell', badge: 3, badgeType: 'warning' },
+        { path: '/admin/notifications', label: 'Notifications', icon: 'bi-bell' },
         { path: '/admin/settings', label: 'Settings', icon: 'bi-gear' },
       ]
     }
@@ -71,7 +75,7 @@ const AdminLayout = ({ children }) => {
                 >
                   <i className={`${item.icon}`}></i>
                   <span>{item.label}</span>
-                  {item.badge && <span className="nav-badge">{item.badge}</span>}
+                  {item.badge > 0 && <span className="nav-badge" title={item.badgeLabel} aria-label={item.badgeLabel}>{item.badge}</span>}
                 </Link>
               ))}
             </div>

@@ -5,6 +5,7 @@ import { Stars } from '../../components/reviews/Stars';
 import { useReviewList } from '../../hooks/useReviewList';
 import { formatRating } from '../../utils/providers';
 import { formatBookingDate, formatDateTime } from '../../utils/bookings';
+import '../admin/AdminDashboard.css'; // kpi-card styles
 import '../provider/ProviderPages.css';
 
 const BAR_COLORS = {

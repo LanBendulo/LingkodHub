@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import ProviderLayout from '../../layouts/ProviderLayout';
 import api, { getErrorMessage } from '../../api/client';
+import ColumnChart from '../../components/charts/ColumnChart';
 import { formatRating, peso } from '../../utils/providers';
 import './ProviderPages.css';
 import './ProviderTools.css';
@@ -13,43 +14,21 @@ const RANGES = [
 
 const compact = (n) => (n >= 10000 ? `${Math.round(n / 1000)}K` : n.toLocaleString('en-PH'));
 
-/** A clean axis top above `max`: 1, 2 or 5 times a power of ten. */
-const niceMax = (max) => {
-  if (max <= 0) return 1;
-  const power = 10 ** Math.floor(Math.log10(max));
-  return [1, 2, 5, 10].map((m) => m * power).find((v) => v >= max);
-};
-
-/** Single-series columns with a hover/focus tooltip and a value on the tallest bar. */
-const MonthlyChart = ({ months, measure }) => {
-  const values = months.map((m) => m[measure]);
-  const top = niceMax(Math.max(...values));
-  const format = measure === 'earnings' ? peso : (v) => `${v} job${v === 1 ? '' : 's'}`;
-  const peak = values.indexOf(Math.max(...values));
-  const ticks = [top, top / 2];
-
-  return (
-    <div className="pv-chart">
-      <div className="pv-plot">
-        {ticks.map((t) => (
-          <div key={t} className="pv-gridline" style={{ bottom: `calc((100% - 1.25rem) * ${(t / top) * 0.9})` }}>
-            <span>{measure === 'earnings' ? `₱${compact(t)}` : compact(t)}</span>
-          </div>
-        ))}
-        {months.map((m, i) => (
-          <div key={m.month} className="pv-col" tabIndex={0} aria-label={`${m.label}: ${format(m[measure])}`}>
-            <span className="pv-col-tip">{m.label}: {peso(m.earnings)} · {m.jobs} job{m.jobs === 1 ? '' : 's'}</span>
-            {i === peak && values[i] > 0 && <span className="pv-col-value">{measure === 'earnings' ? peso(values[i]) : values[i]}</span>}
-            <div className="pv-col-bar" style={{ height: `${(values[i] / top) * 90}%` }}></div>
-          </div>
-        ))}
-      </div>
-      <div className="pv-axis">
-        {months.map((m) => <span key={m.month}>{m.label.split(' ')[0]}</span>)}
-      </div>
-    </div>
-  );
-};
+/** Earnings or completed jobs per month. */
+const MonthlyChart = ({ months, measure }) => (
+  <ColumnChart
+    points={months.map((m) => ({
+      key: m.month,
+      label: m.label,
+      axis: m.label.split(' ')[0],
+      value: m[measure],
+      tip: `${m.label}: ${peso(m.earnings)} · ${m.jobs} job${m.jobs === 1 ? '' : 's'}`,
+    }))}
+    format={measure === 'earnings' ? peso : (v) => `${v} job${v === 1 ? '' : 's'}`}
+    tick={measure === 'earnings' ? (t) => `₱${compact(t)}` : compact}
+    counts={measure === 'jobs'}
+  />
+);
 
 /** How the provider's business is doing: requests and outcomes, earnings by month, services and ratings. */
 const ProviderAnalytics = () => {

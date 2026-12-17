@@ -25,9 +25,10 @@ class ProviderProfile extends Model
         ];
     }
 
+    /** Includes archived accounts, so their past bookings, reviews and chats still show who they were. */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withTrashed();
     }
 
     public function barangay(): BelongsTo
@@ -71,7 +72,8 @@ class ProviderProfile extends Model
     public function scopeListed(Builder $query): void
     {
         $query->where('verification_status', 'approved')
-            ->whereHas('user', fn ($q) => $q->where('status', 'active'))
+            // user() includes archived accounts (for old bookings), so leave those out here.
+            ->whereHas('user', fn ($q) => $q->where('status', 'active')->whereNull('users.deleted_at'))
             ->whereHas('bookableServices');
     }
 

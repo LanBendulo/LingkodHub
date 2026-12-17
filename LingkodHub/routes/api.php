@@ -6,6 +6,8 @@ use App\Http\Controllers\Api\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Api\Admin\SettlementController;
 use App\Http\Controllers\Api\Admin\ProviderReviewController;
 use App\Http\Controllers\Api\AccountController;
+use App\Http\Controllers\Api\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BarangayController;
 use App\Http\Controllers\Api\BookingController;
@@ -123,6 +125,15 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Admins only
     Route::middleware('role:admin')->prefix('admin')->group(function () {
+        Route::get('/dashboard', [AdminDashboardController::class, 'show']);
+        Route::get('/attention', [AdminDashboardController::class, 'attention']);
+
+        Route::get('/users', [AdminUserController::class, 'index']);
+        Route::get('/users/{user}', [AdminUserController::class, 'show'])->withTrashed();
+        foreach (['suspend', 'reactivate', 'archive', 'restore'] as $action) {
+            Route::post("/users/{user}/{$action}", [AdminUserController::class, $action])->withTrashed();
+        }
+
         Route::get('/providers', [ProviderReviewController::class, 'index']);
         Route::get('/providers/{provider}', [ProviderReviewController::class, 'show']);
         Route::post('/providers/{provider}/approve', [ProviderReviewController::class, 'approve']);

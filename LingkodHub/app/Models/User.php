@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -29,6 +30,9 @@ class User extends Authenticatable
         'profile_photo',
         'role',
         'status',
+        'status_reason',
+        'status_changed_at',
+        'status_changed_by',
     ];
 
     /**
@@ -51,7 +55,14 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'status_changed_at' => 'datetime',
         ];
+    }
+
+    /** The admin who last suspended, reactivated, archived or restored this account. */
+    public function statusChangedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'status_changed_by')->withTrashed();
     }
 
     public function residentProfile(): HasOne

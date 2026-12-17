@@ -5,6 +5,7 @@ import ProviderAvatar from '../../components/marketplace/ProviderAvatar';
 import { useProviderSearch } from '../../hooks/useProviderSearch';
 import { useBarangays } from '../../hooks/useBarangays';
 import { formatRating, peso } from '../../utils/providers';
+import '../admin/AdminDashboard.css'; // kpi-card styles
 import './ResidentPages.css';
 import './ResidentAccount.css';
 

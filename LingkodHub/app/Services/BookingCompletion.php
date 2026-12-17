@@ -100,9 +100,9 @@ class BookingCompletion
         return $dispute->refresh();
     }
 
-    public function adminCancel(Booking $booking, User $admin, string $reason): Booking
+    public function adminCancel(Booking $booking, User $admin, string $reason, array $from = Booking::ACTIVE_STATUSES): Booking
     {
-        $refundDue = $this->change($booking, Booking::ACTIVE_STATUSES, null, function (Booking $locked) use ($admin, $reason) {
+        $refundDue = $this->change($booking, $from, null, function (Booking $locked) use ($admin, $reason) {
             $locked->cancel_reason = $reason;
             $locked->cancelled_by = 'admin';
             $locked->changeStatus(Booking::STATUS_CANCELLED, $admin, $reason);

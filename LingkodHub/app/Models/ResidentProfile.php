@@ -22,9 +22,10 @@ class ResidentProfile extends Model
         });
     }
 
+    /** Includes archived accounts, so their past bookings, reviews and chats still show who they were. */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withTrashed();
     }
 
     public function barangay(): BelongsTo

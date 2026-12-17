@@ -54,8 +54,8 @@ a.pv-stat:hover { border-color: #93c5fd; }
 .pv-gridline { position: absolute; left: 0; right: 0; border-top: 1px solid #f1f5f9; pointer-events: none; }
 .pv-gridline span { position: absolute; left: 0; top: -0.6rem; font-size: 0.6875rem; color: #94a3b8; background: #fff; padding-right: 0.25rem; }
 .pv-col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; cursor: default; outline: none; }
-.pv-col-value { font-size: 0.75rem; color: #334155; font-weight: 600; margin-bottom: 0.25rem; }
-.pv-col-bar { width: 24px; max-width: 70%; background: #2563eb; border-radius: 4px 4px 0 0; min-height: 0; }
+.pv-col-value { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-size: 0.75rem; color: #334155; font-weight: 600; margin-bottom: 0.25rem; white-space: nowrap; }
+.pv-col-bar { position: relative; width: 24px; max-width: 70%; background: #2563eb; border-radius: 4px 4px 0 0; min-height: 0; }
 .pv-col:hover .pv-col-bar, .pv-col:focus-visible .pv-col-bar { background: #1d4ed8; }
 .pv-col-tip {
   position: absolute; bottom: calc(100% - 0.5rem); left: 50%; transform: translateX(-50%); background: #0f172a; color: #fff;
