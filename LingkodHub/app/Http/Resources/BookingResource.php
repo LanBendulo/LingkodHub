@@ -84,6 +84,12 @@ class BookingResource extends JsonResource
                 'status' => $this->payment->status,
                 'paidAt' => $this->payment->paid_at?->toIso8601String(),
             ] : null,
+            'review' => $this->review ? [
+                'id' => $this->review->id,
+                'rating' => $this->review->rating,
+                'review' => $this->review->review,
+                'createdAt' => $this->review->created_at?->toIso8601String(),
+            ] : null,
             'images' => $this->whenLoaded('images', fn () => $this->images->map(fn ($image) => [
                 'id' => $image->id,
                 'stage' => $image->stage,
@@ -108,6 +114,7 @@ class BookingResource extends JsonResource
         return match ($viewer) {
             'resident' => [
                 'cancel' => in_array($status, [Booking::STATUS_PENDING, Booking::STATUS_CONFIRMED], true),
+                'review' => $status === Booking::STATUS_COMPLETED && ! $this->review,
             ],
             'provider' => [
                 'accept' => $status === Booking::STATUS_PENDING,

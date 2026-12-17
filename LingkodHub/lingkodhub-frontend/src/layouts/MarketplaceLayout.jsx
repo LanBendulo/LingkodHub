@@ -100,6 +100,12 @@ const MarketplaceLayout = ({ children, showSearch = true, searchPlaceholder = "S
                   </Link>
                 </li>
                 <li>
+                  <Link to="/resident/reviews" className="dropdown-item">
+                    <i className="bi bi-star"></i>
+                    My Reviews
+                  </Link>
+                </li>
+                <li>
                   <Link to="/resident/notifications" className="dropdown-item">
                     <i className="bi bi-bell"></i>
                     Notifications

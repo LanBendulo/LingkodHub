@@ -45,8 +45,9 @@ const MyBookings = () => {
   const lastPage = meta?.last_page ?? 1;
 
   const selectTab = (tabId) => { setActiveTab(tabId); setPage(1); };
-  const openBooking = (booking, cancel = false) =>
-    navigate(`/resident/bookings/${booking.id}${cancel ? '?cancel=1' : ''}`);
+  // action: 'cancel' or 'review' opens that dialog on the details page.
+  const openBooking = (booking, action = null) =>
+    navigate(`/resident/bookings/${booking.id}${action ? `?${action}=1` : ''}`);
 
   return (
     <MarketplaceLayout showSearch={false}>
@@ -187,9 +188,19 @@ const MyBookings = () => {
                         View Details
                       </button>
                       {booking.can?.cancel && (
-                        <button type="button" className="btn-action danger" onClick={() => openBooking(booking, true)}>
+                        <button type="button" className="btn-action danger" onClick={() => openBooking(booking, 'cancel')}>
                           {booking.status === 'pending' ? 'Cancel Request' : 'Cancel Booking'}
                         </button>
+                      )}
+                      {booking.can?.review && (
+                        <button type="button" className="btn-action review" onClick={() => openBooking(booking, 'review')}>
+                          <i className="bi bi-star"></i> Leave Review
+                        </button>
+                      )}
+                      {booking.review && (
+                        <span className="booking-reviewed" title="Your rating">
+                          <i className="bi bi-star-fill"></i> You rated {booking.review.rating}/5
+                        </span>
                       )}
                     </div>
                   </div>

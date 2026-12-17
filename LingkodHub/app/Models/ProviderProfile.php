@@ -69,6 +69,20 @@ class ProviderProfile extends Model
             ->whereHas('bookableServices');
     }
 
+    /** Recalculates average_rating and total_reviews from this provider's reviews. */
+    public function refreshRating(): void
+    {
+        $stats = Review::query()->forProvider($this->id)
+            ->toBase()
+            ->selectRaw('count(*) as total, avg(rating) as average')
+            ->first();
+
+        $this->forceFill([
+            'total_reviews' => (int) $stats->total,
+            'average_rating' => round((float) ($stats->average ?? 0), 2),
+        ])->save();
+    }
+
     public function serviceAreas(): BelongsToMany
     {
         return $this->belongsToMany(Barangay::class, 'provider_service_areas', 'provider_id', 'barangay_id');

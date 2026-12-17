@@ -1,0 +1,85 @@
+.lh-stars {
+  display: inline-flex;
+  gap: 0.125rem;
+  color: #fbbf24;
+  line-height: 1;
+}
+
+.lh-stars .lh-star-empty {
+  color: #cbd5e1;
+}
+
+.lh-star-picker {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  flex-wrap: wrap;
+}
+
+.lh-star-picker-stars {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+
+.lh-star-picker-stars button {
+  background: none;
+  border: none;
+  padding: 0.125rem;
+  font-size: 1.875rem;
+  line-height: 1;
+  color: #cbd5e1;
+  cursor: pointer;
+  transition: transform 0.1s ease, color 0.1s ease;
+}
+
+.lh-star-picker-stars button.is-on {
+  color: #fbbf24;
+}
+
+.lh-star-picker-stars button:hover:not(:disabled) {
+  transform: scale(1.12);
+}
+
+.lh-star-picker-stars button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+
+.lh-star-picker-label {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+/* A posted review, shown on booking details and the review pages */
+.lh-review-quote {
+  margin: 0.625rem 0 0;
+  color: #334155;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+.lh-review-meta {
+  font-size: 0.8125rem;
+  color: #64748b;
+}
+
+.lh-review-note {
+  display: flex;
+  gap: 0.625rem;
+  align-items: flex-start;
+  margin-top: 0.75rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.625rem;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e40af;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.lh-review-note i {
+  margin-top: 0.125rem;
+}

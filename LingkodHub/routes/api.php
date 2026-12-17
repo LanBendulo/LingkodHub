@@ -6,10 +6,12 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BarangayController;
 use App\Http\Controllers\Api\BookingController;
 use App\Http\Controllers\Api\Provider\BookingController as ProviderBookingController;
+use App\Http\Controllers\Api\Provider\ReviewController as ReceivedReviewController;
 use App\Http\Controllers\Api\ProviderDirectoryController;
 use App\Http\Controllers\Api\ProviderProfileController;
 use App\Http\Controllers\Api\RegisterProviderController;
 use App\Http\Controllers\Api\RegisterResidentController;
+use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\ServiceCategoryController;
 use Illuminate\Support\Facades\Route;
 
@@ -29,12 +31,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/providers', [ProviderDirectoryController::class, 'index']);
     Route::get('/providers/{provider}', [ProviderDirectoryController::class, 'show'])->whereNumber('provider');
 
-    // Residents only: their own bookings
+    // Residents only: their own bookings and reviews
     Route::middleware('role:resident')->group(function () {
         Route::get('/bookings', [BookingController::class, 'index']);
         Route::post('/bookings', [BookingController::class, 'store'])->middleware('throttle:20,1');
         Route::get('/bookings/{booking}', [BookingController::class, 'show']);
         Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel']);
+        Route::post('/bookings/{booking}/review', [ReviewController::class, 'store'])->middleware('throttle:20,1');
+        Route::get('/reviews', [ReviewController::class, 'index']);
     });
 
     // Providers only
@@ -46,6 +50,8 @@ Route::middleware('auth:sanctum')->group(function () {
         foreach (['accept', 'decline', 'start', 'complete', 'cancel'] as $action) {
             Route::post("/bookings/{booking}/{$action}", [ProviderBookingController::class, $action]);
         }
+
+        Route::get('/reviews', [ReceivedReviewController::class, 'index']);
     });
 
     // Admins only
