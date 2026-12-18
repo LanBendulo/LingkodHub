@@ -1,0 +1,336 @@
+/* Public pages frame (pl-): header, mobile menu, footer, and the shared tokens and
+   buttons the landing and login pages use. Everything is scoped to .pl-root. */
+
+.pl-root {
+  --pl-blue: #2563eb;
+  --pl-blue-dark: #1d4ed8;
+  --pl-blue-soft: #eff6ff;
+  --pl-ink: #0f172a;
+  --pl-text: #475569;
+  --pl-muted: #64748b;
+  --pl-line: #e2e8f0;
+  --pl-soft: #f8fafc;
+  --pl-radius: 16px;
+  --pl-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
+  --pl-shadow-lg: 0 2px 4px rgba(15, 23, 42, 0.04), 0 24px 48px rgba(15, 23, 42, 0.12);
+
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; /* same as the app */
+  color: var(--pl-ink);
+  background: #fff;
+}
+
+.pl-root h1,
+.pl-root h2,
+.pl-root h3,
+.pl-root h4 {
+  font-family: inherit;
+}
+
+.pl-container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+.pl-main {
+  flex: 1;
+}
+
+/* ---------- Buttons ---------- */
+
+.pl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.8rem 1.4rem;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  font-weight: 650;
+  font-size: 1rem;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.pl-btn:focus-visible,
+.pl-root a:focus-visible,
+.pl-root button:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.45);
+  outline-offset: 2px;
+}
+
+.pl-btn-sm {
+  padding: 0.55rem 1.05rem;
+  font-size: 0.9375rem;
+  border-radius: 10px;
+}
+
+.pl-btn-lg {
+  padding: 1rem 1.6rem;
+  font-size: 1.0625rem;
+}
+
+.pl-btn-primary {
+  background: var(--pl-blue);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
+}
+
+.pl-btn-primary:hover {
+  background: var(--pl-blue-dark);
+  color: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px rgba(37, 99, 235, 0.32);
+}
+
+.pl-btn-ghost {
+  background: #fff;
+  color: var(--pl-ink);
+  border-color: var(--pl-line);
+}
+
+.pl-btn-ghost:hover {
+  border-color: #cbd5e1;
+  background: var(--pl-soft);
+  color: var(--pl-ink);
+}
+
+.pl-btn-white {
+  background: #fff;
+  color: var(--pl-blue-dark);
+}
+
+.pl-btn-white:hover {
+  background: var(--pl-blue-soft);
+  color: var(--pl-blue-dark);
+  transform: translateY(-1px);
+}
+
+.pl-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ---------- Header ---------- */
+
+.pl-header {
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: saturate(180%) blur(12px);
+  -webkit-backdrop-filter: saturate(180%) blur(12px);
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.pl-header-solid {
+  background: rgba(255, 255, 255, 0.94);
+  border-bottom-color: var(--pl-line);
+}
+
+.pl-header-row {
+  height: 72px;
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+}
+
+.pl-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 800;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+  color: var(--pl-ink);
+  text-decoration: none;
+}
+
+.pl-brand:hover {
+  color: var(--pl-ink);
+}
+
+.pl-brand-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 1.1rem;
+  background: linear-gradient(140deg, #3b82f6 0%, #1d4ed8 100%);
+  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3);
+}
+
+.pl-brand-light,
+.pl-brand-light:hover {
+  color: #fff;
+}
+
+.pl-nav {
+  display: flex;
+  gap: 0.25rem;
+  margin-left: 0.5rem;
+}
+
+.pl-nav-link,
+.pl-login {
+  padding: 0.5rem 0.8rem;
+  border-radius: 8px;
+  color: var(--pl-text);
+  font-weight: 600;
+  font-size: 0.9375rem;
+  text-decoration: none;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.pl-nav-link:hover,
+.pl-login:hover,
+.pl-login.is-current {
+  color: var(--pl-blue);
+  background: var(--pl-blue-soft);
+}
+
+.pl-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pl-menu-button {
+  display: none;
+  margin-left: auto;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--pl-line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--pl-ink);
+  font-size: 1.35rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.pl-mobile-menu {
+  border-top: 1px solid var(--pl-line);
+  background: #fff;
+  padding: 0.75rem 0 1.25rem;
+  box-shadow: 0 16px 24px rgba(15, 23, 42, 0.08);
+}
+
+.pl-mobile-link {
+  display: block;
+  padding: 0.85rem 0.25rem;
+  color: var(--pl-ink);
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.pl-mobile-link:hover {
+  color: var(--pl-blue);
+}
+
+.pl-mobile-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+@media (max-width: 860px) {
+  .pl-nav,
+  .pl-actions {
+    display: none;
+  }
+
+  .pl-menu-button {
+    display: inline-flex;
+  }
+}
+
+/* ---------- Footer ---------- */
+
+.pl-footer {
+  background: #0b1222;
+  color: #cbd5e1;
+  padding: 4rem 0 2rem;
+}
+
+.pl-footer-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 2.5rem;
+}
+
+.pl-footer-about p {
+  margin: 1rem 0 0;
+  max-width: 340px;
+  color: #94a3b8;
+  line-height: 1.7;
+}
+
+.pl-footer-title {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff;
+  margin: 0.5rem 0 1rem;
+}
+
+.pl-footer-grid a,
+.pl-footer-text {
+  display: block;
+  color: #94a3b8;
+  text-decoration: none;
+  margin-bottom: 0.65rem;
+  font-size: 0.9375rem;
+}
+
+.pl-footer-grid a:hover {
+  color: #fff;
+}
+
+.pl-footer-about .pl-brand {
+  display: inline-flex;
+  margin-bottom: 0;
+  color: #fff;
+}
+
+.pl-footer-bottom {
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(148, 163, 184, 0.18);
+  font-size: 0.875rem;
+  color: #64748b;
+}
+
+@media (max-width: 860px) {
+  .pl-footer-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .pl-footer-about {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-root *,
+  .pl-root *::before,
+  .pl-root *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,734 +1,297 @@
-import { Link } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import PublicLayout from '../../layouts/PublicLayout';
 import { useHighlights } from '../../hooks/useHighlights';
+import { usePlatform } from '../../hooks/usePlatform';
+import { useServiceCategories } from '../../hooks/useServiceCategories';
+import './LandingPage.css';
 
-const plural = (count, word) => `${count.toLocaleString('en-PH')} ${word}${count === 1 ? '' : 's'}`;
-
+const count = (n) => n.toLocaleString('en-PH');
+const plural = (n, word) => `${count(n)} ${word}${n === 1 ? '' : 's'}`;
+const peso = (n) => `₱${Math.round(n).toLocaleString('en-PH')}`;
 const initials = (name) => name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase();
-
 const reviewDate = (iso) => new Date(iso).toLocaleDateString('en-PH', { month: 'long', year: 'numeric' });
 
 // Only figures that exist are shown; nothing is rounded up or invented.
-const statsFrom = (highlights) => {
-  if (!highlights) return [];
+const statsFrom = (h) => {
+  if (!h) return [];
   return [
-    highlights.providers > 0 && {
-      value: highlights.providers.toLocaleString('en-PH'), label: highlights.providers === 1 ? 'Approved provider' : 'Approved providers',
-      icon: 'bi-briefcase-fill', color: '#10b981',
-    },
-    highlights.completedJobs > 0 && {
-      value: highlights.completedJobs.toLocaleString('en-PH'), label: highlights.completedJobs === 1 ? 'Completed job' : 'Completed jobs',
-      icon: 'bi-check-circle-fill', color: '#8b5cf6',
-    },
-    highlights.rating.count > 0 && {
-      value: highlights.rating.average.toFixed(1), label: `Average rating (${plural(highlights.rating.count, 'review')})`,
-      icon: 'bi-star-fill', color: '#f59e0b',
-    },
-    highlights.barangaysServed > 0 && {
-      value: highlights.barangaysServed.toLocaleString('en-PH'), label: highlights.barangaysServed === 1 ? 'Barangay served' : 'Barangays served',
-      icon: 'bi-geo-alt-fill', color: '#3b82f6',
-    },
+    h.providers > 0 && { value: count(h.providers), label: h.providers === 1 ? 'Approved provider' : 'Approved providers', icon: 'bi-patch-check' },
+    h.completedJobs > 0 && { value: count(h.completedJobs), label: h.completedJobs === 1 ? 'Job completed' : 'Jobs completed', icon: 'bi-check2-circle' },
+    h.rating.count > 0 && { value: h.rating.average.toFixed(1), label: `Average rating, ${plural(h.rating.count, 'review')}`, icon: 'bi-star' },
+    h.barangaysServed > 0 && { value: count(h.barangaysServed), label: h.barangaysServed === 1 ? 'Barangay served' : 'Barangays served', icon: 'bi-geo-alt' },
   ].filter(Boolean);
 };
 
+const STEPS = [
+  { icon: 'bi-search', title: 'Find a provider', text: 'Compare approved providers near you by service, price and reviews.' },
+  { icon: 'bi-calendar2-check', title: 'Pick a time', text: 'Choose an open slot within the provider\'s working hours and send your request.' },
+  { icon: 'bi-chat-dots', title: 'Get it done', text: 'Chat about the job. If the price needs to change, it only changes when you approve.' },
+  { icon: 'bi-hand-thumbs-up', title: 'Confirm and review', text: 'Confirm the work is done, pay in cash or by e-wallet, and rate the provider.' },
+];
+
+const PROMISES = [
+  {
+    icon: 'bi-shield-check',
+    title: 'Checked before listing',
+    text: 'Every provider sends a government ID and a selfie holding it. An admin reviews both by hand before anyone can book them.',
+    points: ['Government ID reviewed by an admin', 'Selfie compared with the ID', 'Unapproved providers stay hidden'],
+  },
+  {
+    icon: 'bi-receipt',
+    title: 'Clear bookings',
+    text: 'See the price before you book and follow every step of the job. Nothing changes without your say.',
+    points: ['Price changes need your approval', 'You confirm when the job is done', 'Report a problem if something goes wrong'],
+  },
+  {
+    icon: 'bi-star',
+    title: 'Reviews from real jobs',
+    text: 'Only residents who booked a provider and had the job completed can rate them.',
+    points: ['One review per completed booking', 'Ratings shown on every profile', 'Sort providers by rating'],
+  },
+];
+
+/** The example booking card in the hero: an illustration of the app, not real data. */
+const HeroIllustration = () => (
+  <div className="lp-visual" aria-hidden="true">
+    <div className="lp-visual-glow"></div>
+    <div className="lp-mock">
+      <div className="lp-mock-top">
+        <span className="lp-mock-tag">Example booking</span>
+        <span className="lp-mock-status"><span className="lp-dot"></span> In progress</span>
+      </div>
+      <div className="lp-mock-service">
+        <span className="lp-mock-icon"><i className="bi bi-droplet-fill"></i></span>
+        <div>
+          <strong>Leak Repair</strong>
+          <span>Tomorrow · 10:00 AM</span>
+        </div>
+        <span className="lp-mock-price">₱350</span>
+      </div>
+      <ol className="lp-mock-steps">
+        <li className="done"><i className="bi bi-check-lg"></i> Request sent</li>
+        <li className="done"><i className="bi bi-check-lg"></i> Accepted by the provider</li>
+        <li className="now"><i className="bi bi-tools"></i> Work in progress</li>
+        <li><i className="bi bi-star"></i> Confirm and review</li>
+      </ol>
+    </div>
+    <div className="lp-float lp-float-approved">
+      <span className="lp-float-icon"><i className="bi bi-patch-check-fill"></i></span>
+      <div>
+        <strong>Approved by LingkodHub</strong>
+        <span>ID checked by an admin</span>
+      </div>
+    </div>
+    <div className="lp-float lp-float-chat">
+      <i className="bi bi-chat-dots-fill"></i>
+      <span>“On my way, I'll be there by 10.”</span>
+    </div>
+  </div>
+);
+
 const LandingPage = () => {
+  const location = useLocation();
   const highlights = useHighlights();
+  const platform = usePlatform();
+  const { categories, loading: categoriesLoading } = useServiceCategories();
   const stats = statsFrom(highlights);
   const reviews = highlights?.reviews ?? [];
+  const signupsClosed = platform && !platform.providerSignupsOpen;
+
+  // Header links like "/#services" land here: scroll to that section.
+  useEffect(() => {
+    if (!location.hash) return;
+    const target = document.getElementById(location.hash.slice(1));
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [location.hash, categoriesLoading]);
 
   return (
     <PublicLayout>
-      {/* Hero Section - Full Screen */}
-      <section 
-        className="position-relative overflow-hidden"
-        style={{
-          minHeight: '100vh',
-          background: 'linear-gradient(180deg, #F8FAFC 0%, #EFF6FF 100%)',
-        }}
-      >
-        <div className="container" style={{ paddingTop: '120px', paddingBottom: '80px' }}>
-          <div className="row align-items-center min-vh-100">
-            {/* Left Side - Content */}
-            <div className="col-lg-6 mb-5 mb-lg-0">
-              <div className="hero-content" style={{ animation: 'fadeInUp 0.8s ease-out' }}>
-                {/* Trust Badge */}
-                <div className="d-inline-flex align-items-center gap-2 mb-4 px-4 py-2 rounded-pill bg-white shadow-sm">
-                  <span className="badge bg-primary-subtle text-primary border-0">
-                    <i className="bi bi-geo-alt-fill me-1"></i>
-                    Davao City
-                  </span>
-                  <span className="small text-muted">
-                    {highlights?.providers > 0
-                      ? `${plural(highlights.providers, 'approved provider')} ready to book`
-                      : 'Home services, booked online'}
-                  </span>
-                </div>
-
-                {/* Main Headline */}
-                <h1 
-                  className="display-3 fw-bold mb-4" 
-                  style={{ 
-                    lineHeight: '1.1',
-                    color: '#1e293b',
-                    letterSpacing: '-0.02em'
-                  }}
-                >
-                  Find Trusted Home Service Providers in{' '}
-                  <span 
-                    style={{
-                      color: '#2563EB'
-                    }}
-                  >
-                    Davao City
-                  </span>
-                </h1>
-
-                {/* Subheadline */}
-                <p className="lead mb-4" style={{ fontSize: '1.25rem', color: '#475569', lineHeight: '1.7' }}>
-                  Book plumbers, electricians, house cleaners and aircon technicians whose ID has been checked
-                  by a LingkodHub admin, and see real reviews before you choose.
-                </p>
-
-                {/* CTA Buttons */}
-                <div className="d-flex flex-wrap gap-3 mb-5">
-                  <Link 
-                    to="/register/resident" 
-                    className="btn btn-lg px-4 py-3 shadow-lg"
-                    style={{
-                      background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-                      border: 'none',
-                      color: 'white',
-                      borderRadius: '12px',
-                      fontWeight: '600',
-                      transition: 'all 0.3s ease',
-                    }}
-                    onMouseEnter={(e) => {
-                      e.target.style.transform = 'translateY(-2px)';
-                      e.target.style.boxShadow = '0 20px 40px rgba(37, 99, 235, 0.3)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.target.style.transform = 'translateY(0)';
-                      e.target.style.boxShadow = '0 10px 25px rgba(37, 99, 235, 0.2)';
-                    }}
-                  >
-                    Get Started
-                    <i className="bi bi-arrow-right ms-2"></i>
-                  </Link>
-                  <Link 
-                    to="/login" 
-                    className="btn btn-lg px-4 py-3"
-                    style={{
-                      background: 'white',
-                      border: '2px solid #e2e8f0',
-                      color: '#475569',
-                      borderRadius: '12px',
-                      fontWeight: '600',
-                      transition: 'all 0.3s ease',
-                    }}
-                    onMouseEnter={(e) => {
-                      e.target.style.borderColor = '#2563eb';
-                      e.target.style.color = '#2563eb';
-                      e.target.style.transform = 'translateY(-2px)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.target.style.borderColor = '#e2e8f0';
-                      e.target.style.color = '#475569';
-                      e.target.style.transform = 'translateY(0)';
-                    }}
-                  >
-                    Browse Services
-                  </Link>
-                </div>
-
-                {/* Trust Indicators */}
-                <div className="d-flex flex-wrap gap-4 align-items-center">
-                  <div className="d-flex align-items-center">
-                    <div 
-                      className="d-flex align-items-center justify-content-center me-2"
-                      style={{
-                        width: '40px',
-                        height: '40px',
-                        borderRadius: '10px',
-                        background: 'linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%)',
-                      }}
-                    >
-                      <i className="bi bi-star-fill text-white"></i>
-                    </div>
-                    <div>
-                      <div className="fw-bold" style={{ fontSize: '0.875rem', color: '#1e293b' }}>Real</div>
-                      <div className="small text-muted">Reviews</div>
-                    </div>
-                  </div>
-                  <div className="d-flex align-items-center">
-                    <div 
-                      className="d-flex align-items-center justify-content-center me-2"
-                      style={{
-                        width: '40px',
-                        height: '40px',
-                        borderRadius: '10px',
-                        background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-                      }}
-                    >
-                      <i className="bi bi-patch-check-fill text-white"></i>
-                    </div>
-                    <div>
-                      <div className="fw-bold" style={{ fontSize: '0.875rem', color: '#1e293b' }}>ID-checked</div>
-                      <div className="small text-muted">Providers</div>
-                    </div>
-                  </div>
-                  <div className="d-flex align-items-center">
-                    <div 
-                      className="d-flex align-items-center justify-content-center me-2"
-                      style={{
-                        width: '40px',
-                        height: '40px',
-                        borderRadius: '10px',
-                        background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-                      }}
-                    >
-                      <i className="bi bi-lightning-charge-fill text-white"></i>
-                    </div>
-                    <div>
-                      <div className="fw-bold" style={{ fontSize: '0.875rem', color: '#1e293b' }}>Online</div>
-                      <div className="small text-muted">Booking</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Right Side - Floating Dashboard Mockup */}
-            <div className="col-lg-6">
-              <div 
-                className="position-relative"
-                style={{
-                  animation: 'float 6s ease-in-out infinite',
-                }}
-              >
-                {/* Main Dashboard Card */}
-                <div 
-                  className="bg-white rounded-4 shadow-lg p-4 position-relative"
-                  style={{
-                    backdropFilter: 'blur(10px)',
-                    background: 'rgba(255, 255, 255, 0.9)',
-                    border: '1px solid rgba(226, 232, 240, 0.8)',
-                  }}
-                >
-                  {/* Verification Badge - Floating */}
-                  <div 
-                    className="position-absolute bg-primary text-white px-3 py-2 rounded-pill shadow-lg d-flex align-items-center gap-2"
-                    style={{
-                      top: '-15px',
-                      right: '20px',
-                      animation: 'pulse 2s ease-in-out infinite',
-                    }}
-                  >
-                    <i className="bi bi-eye"></i>
-                    <span className="small fw-semibold">Example screen</span>
-                  </div>
-
-                  {/* Active Booking Card */}
-                  <div className="mb-3">
-                    <div className="d-flex justify-content-between align-items-center mb-2">
-                      <h6 className="mb-0 fw-bold" style={{ color: '#1e293b' }}>Active Booking</h6>
-                      <span className="badge bg-primary-subtle text-primary">In Progress</span>
-                    </div>
-                    <div className="card border-0 shadow-sm p-3" style={{ background: 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)', borderRadius: '12px' }}>
-                      <div className="d-flex align-items-start gap-3">
-                        <div 
-                          className="rounded-circle bg-primary d-flex align-items-center justify-content-center"
-                          style={{ width: '48px', height: '48px', minWidth: '48px' }}
-                        >
-                          <i className="bi bi-wrench-adjustable text-white fs-5"></i>
-                        </div>
-                        <div className="flex-grow-1">
-                          <div className="fw-semibold mb-1">Plumbing Service</div>
-                          <div className="small text-muted mb-2">Juan Dela Cruz • Today at 2:00 PM</div>
-                          <div className="progress" style={{ height: '6px', borderRadius: '3px' }}>
-                            <div className="progress-bar" style={{ width: '65%', background: 'linear-gradient(90deg, #2563eb 0%, #3b82f6 100%)' }}></div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Stats Row */}
-                  <div className="row g-2 mb-3">
-                    <div className="col-6">
-                      <div className="card border-0 p-3 text-center" style={{ background: 'linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)', borderRadius: '12px' }}>
-                        <div className="text-warning mb-1">
-                          <i className="bi bi-star-fill"></i>
-                          <i className="bi bi-star-fill"></i>
-                          <i className="bi bi-star-fill"></i>
-                          <i className="bi bi-star-fill"></i>
-                          <i className="bi bi-star-fill"></i>
-                        </div>
-                        <div className="fw-bold" style={{ fontSize: '1.5rem', color: '#1e293b' }}>4.9</div>
-                        <div className="small text-muted">Provider rating</div>
-                      </div>
-                    </div>
-                    <div className="col-6">
-                      <div className="card border-0 p-3 text-center" style={{ background: 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)', borderRadius: '12px' }}>
-                        <i className="bi bi-check-circle-fill text-primary fs-3 mb-1"></i>
-                        <div className="fw-bold" style={{ fontSize: '1.5rem', color: '#1e293b' }}>145</div>
-                        <div className="small text-muted">Jobs done</div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Mini Chart */}
-                  <div className="card border-0 p-3" style={{ background: '#f8fafc', borderRadius: '12px' }}>
-                    <div className="small fw-semibold mb-2" style={{ color: '#64748b' }}>Booking Trends</div>
-                    <div className="d-flex align-items-end gap-1" style={{ height: '60px' }}>
-                      <div className="flex-grow-1 bg-primary rounded-top" style={{ height: '40%', opacity: 0.6 }}></div>
-                      <div className="flex-grow-1 bg-primary rounded-top" style={{ height: '65%', opacity: 0.7 }}></div>
-                      <div className="flex-grow-1 bg-primary rounded-top" style={{ height: '45%', opacity: 0.6 }}></div>
-                      <div className="flex-grow-1 bg-primary rounded-top" style={{ height: '80%', opacity: 0.8 }}></div>
-                      <div className="flex-grow-1 bg-primary rounded-top" style={{ height: '100%' }}></div>
-                      <div className="flex-grow-1 bg-primary rounded-top" style={{ height: '55%', opacity: 0.7 }}></div>
-                      <div className="flex-grow-1 bg-primary rounded-top" style={{ height: '70%', opacity: 0.8 }}></div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Floating Provider Card */}
-                <div 
-                  className="position-absolute bg-white rounded-3 shadow-lg p-3 d-none d-lg-block"
-                  style={{
-                    bottom: '-20px',
-                    left: '-40px',
-                    width: '220px',
-                    animation: 'float 5s ease-in-out infinite 0.5s',
-                    backdropFilter: 'blur(10px)',
-                    background: 'rgba(255, 255, 255, 0.95)',
-                  }}
-                >
-                  <div className="d-flex align-items-center gap-2">
-                    <div
-                      className="rounded-circle bg-primary d-flex align-items-center justify-content-center text-white"
-                      style={{ width: '40px', height: '40px', minWidth: '40px' }}
-                    >
-                      <i className="bi bi-patch-check-fill"></i>
-                    </div>
-                    <div>
-                      <div className="fw-semibold small">Approved by LingkodHub</div>
-                      <div className="small text-muted">ID checked by an admin</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Animated Background Elements */}
-        <div className="position-absolute" style={{ top: '10%', right: '5%', opacity: 0.1 }}>
-          <i className="bi bi-gear-fill" style={{ fontSize: '120px', color: '#2563eb' }}></i>
-        </div>
-        <div className="position-absolute" style={{ bottom: '10%', left: '5%', opacity: 0.1 }}>
-          <i className="bi bi-house-fill" style={{ fontSize: '100px', color: '#10b981' }}></i>
-        </div>
-
-        <style>{`
-          @keyframes fadeInUp {
-            from {
-              opacity: 0;
-              transform: translateY(30px);
-            }
-            to {
-              opacity: 1;
-              transform: translateY(0);
-            }
-          }
-
-          @keyframes float {
-            0%, 100% {
-              transform: translateY(0px);
-            }
-            50% {
-              transform: translateY(-20px);
-            }
-          }
-
-          @keyframes pulse {
-            0%, 100% {
-              transform: scale(1);
-            }
-            50% {
-              transform: scale(1.05);
-            }
-          }
-        `}</style>
-      </section>
-
-      {/* Services Section - Premium Cards */}
-      <section className="py-5" style={{ background: '#ffffff' }}>
-        <div className="container py-5">
-          <div className="text-center mb-5">
-            <span className="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill mb-3">
-              <i className="bi bi-tools me-2"></i>
-              Services We Offer
+      {/* Hero */}
+      <section className="lp-hero">
+        <div className="pl-container lp-hero-grid">
+          <div className="lp-hero-copy">
+            <span className="lp-eyebrow">
+              <i className="bi bi-geo-alt-fill"></i> Davao City
+              {highlights?.providers > 0 && <span className="lp-eyebrow-note">{plural(highlights.providers, 'approved provider')}</span>}
             </span>
-            <h2 className="display-5 fw-bold mb-3" style={{ color: '#1e293b' }}>
-              Everything You Need,{' '}
-              <span style={{
-                background: 'linear-gradient(135deg, #2563eb 0%, #7c3aed 100%)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-              }}>
-                One Platform
-              </span>
-            </h2>
-            <p className="lead text-muted" style={{ maxWidth: '700px', margin: '0 auto' }}>
-              Plumbing, electrical work, house cleaning and aircon cleaning from local providers in Davao City
+            <h1 className="lp-title">
+              Trusted help for your home, <span>right here in Davao City.</span>
+            </h1>
+            <p className="lp-lead">
+              Book plumbers, electricians, house cleaners and aircon technicians whose ID has been
+              checked by a LingkodHub admin, and read reviews from real jobs before you choose.
             </p>
+            <div className="lp-hero-actions">
+              <Link to="/register/resident" className="pl-btn pl-btn-primary pl-btn-lg">
+                Create a free account <i className="bi bi-arrow-right"></i>
+              </Link>
+              <Link to="/login" className="pl-btn pl-btn-ghost pl-btn-lg">Log in</Link>
+            </div>
+            <ul className="lp-checks">
+              <li><i className="bi bi-shield-check"></i> ID checked by an admin</li>
+              <li><i className="bi bi-star"></i> Reviews only from completed jobs</li>
+              <li><i className="bi bi-tag"></i> Prices shown before you book</li>
+            </ul>
           </div>
-          
-          <div className="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-4">
-            {[
-              { name: 'Plumbing', icon: 'bi-wrench-adjustable', color: '#3b82f6', desc: 'Pipes, leaks & repairs' },
-              { name: 'Electrical', icon: 'bi-lightning-charge', color: '#f59e0b', desc: 'Wiring & installations' },
-              { name: 'House Cleaning', icon: 'bi-brush', color: '#10b981', desc: 'Deep & regular cleaning' },
-              { name: 'Aircon Cleaning', icon: 'bi-fan', color: '#06b6d4', desc: 'Air conditioner cleaning' },
-            ].map((service, index) => (
-              <div key={index} className="col">
-                <Link
-                  to="/register/resident"
-                  className="text-decoration-none"
-                >
-                  <div 
-                    className="card border-0 shadow-sm h-100 text-center position-relative overflow-hidden"
-                    style={{
-                      borderRadius: '16px',
-                      transition: 'all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
-                      cursor: 'pointer',
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.transform = 'translateY(-8px) scale(1.02)';
-                      e.currentTarget.style.boxShadow = `0 20px 40px ${service.color}25`;
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.transform = 'translateY(0) scale(1)';
-                      e.currentTarget.style.boxShadow = '0 4px 6px -1px rgb(0 0 0 / 0.1)';
-                    }}
-                  >
-                    <div className="card-body p-4">
-                      <div
-                        className="rounded-circle d-inline-flex align-items-center justify-content-center mb-3 position-relative"
-                        style={{
-                          width: '70px',
-                          height: '70px',
-                          background: `linear-gradient(135deg, ${service.color}15 0%, ${service.color}25 100%)`,
-                        }}
-                      >
-                        <i
-                          className={`bi ${service.icon} fs-2`}
-                          style={{ color: service.color }}
-                        ></i>
-                      </div>
-                      <h6 className="card-title mb-2 fw-bold" style={{ color: '#1e293b' }}>
-                        {service.name}
-                      </h6>
-                      <p className="small text-muted mb-0">{service.desc}</p>
-                    </div>
-                    {/* Hover Background Effect */}
-                    <div 
-                      className="position-absolute top-0 start-0 w-100 h-100"
-                      style={{
-                        background: `linear-gradient(135deg, ${service.color}05 0%, ${service.color}10 100%)`,
-                        opacity: 0,
-                        transition: 'opacity 0.3s ease',
-                      }}
-                      onMouseEnter={(e) => e.currentTarget.style.opacity = 1}
-                      onMouseLeave={(e) => e.currentTarget.style.opacity = 0}
-                    ></div>
-                  </div>
-                </Link>
-              </div>
-            ))}
-          </div>
-
-          <div className="text-center mt-5">
-            <Link to="/register/resident" className="btn btn-lg btn-primary px-5 py-3" style={{ borderRadius: '12px' }}>
-              Explore All Services
-              <i className="bi bi-arrow-right ms-2"></i>
-            </Link>
-          </div>
+          <HeroIllustration />
         </div>
-      </section>
 
-      {/* Why Choose LingkodHub - Premium Feature Cards */}
-      <section className="py-5" style={{ background: 'linear-gradient(135deg, #F8FAFC 0%, #EFF6FF 100%)' }}>
-        <div className="container py-5">
-          <div className="text-center mb-5">
-            <span className="badge bg-success-subtle text-success px-3 py-2 rounded-pill mb-3">
-              <i className="bi bi-check-circle me-2"></i>
-              Why Choose Us
-            </span>
-            <h2 className="display-5 fw-bold mb-3" style={{ color: '#1e293b' }}>
-              Built for Trust & Reliability
-            </h2>
-            <p className="lead text-muted" style={{ maxWidth: '700px', margin: '0 auto' }}>
-              What LingkodHub does before and during every booking
-            </p>
-          </div>
-          
-          <div className="row g-4">
-            {[
-              {
-                icon: 'bi-shield-check',
-                color: '#10b981',
-                title: 'Checked Before Listing',
-                desc: 'Every provider sends a government ID and a selfie holding it. A LingkodHub admin reviews them by hand before the provider can be booked.',
-                features: ['Government ID reviewed by an admin', 'Selfie compared with the ID', 'Unapproved providers stay hidden']
-              },
-              {
-                icon: 'bi-receipt',
-                color: '#3b82f6',
-                title: 'Clear Bookings',
-                desc: 'See the price before you book and follow each step of the job. Nothing changes without your say.',
-                features: ['Price changes need your approval', 'You confirm when the job is done', 'Report a problem if something goes wrong']
-              },
-              {
-                icon: 'bi-star',
-                color: '#8b5cf6',
-                title: 'Reviews From Real Jobs',
-                desc: 'Ratings come only from residents who booked a provider and had the job completed.',
-                features: ['One review per completed booking', 'Ratings shown on every profile', 'Sort providers by rating']
-              },
-            ].map((feature, index) => (
-              <div key={index} className="col-lg-4">
-                <div 
-                  className="card border-0 h-100 shadow-sm"
-                  style={{
-                    borderRadius: '20px',
-                    transition: 'all 0.3s ease',
-                    background: 'white',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.transform = 'translateY(-8px)';
-                    e.currentTarget.style.boxShadow = `0 20px 40px ${feature.color}20`;
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.transform = 'translateY(0)';
-                    e.currentTarget.style.boxShadow = '0 4px 6px -1px rgb(0 0 0 / 0.1)';
-                  }}
-                >
-                  <div className="card-body p-4 p-lg-5">
-                    <div 
-                      className="rounded-3 d-inline-flex align-items-center justify-content-center mb-4"
-                      style={{
-                        width: '64px',
-                        height: '64px',
-                        background: `linear-gradient(135deg, ${feature.color}15 0%, ${feature.color}25 100%)`,
-                      }}
-                    >
-                      <i className={`bi ${feature.icon} fs-2`} style={{ color: feature.color }}></i>
-                    </div>
-                    <h4 className="fw-bold mb-3" style={{ color: '#1e293b' }}>{feature.title}</h4>
-                    <p className="text-muted mb-4" style={{ lineHeight: '1.7' }}>{feature.desc}</p>
-                    <ul className="list-unstyled">
-                      {feature.features.map((item, idx) => (
-                        <li key={idx} className="mb-2 d-flex align-items-center">
-                          <i className="bi bi-check-circle-fill me-2" style={{ color: feature.color }}></i>
-                          <span className="small">{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+        {stats.length > 0 && (
+          <div className="pl-container">
+            <dl className="lp-stats" style={{ '--lp-cols': stats.length }}>
+              {stats.map((stat) => (
+                <div key={stat.label} className="lp-stat">
+                  <i className={`bi ${stat.icon}`} aria-hidden="true"></i>
+                  <dt>{stat.label}</dt>
+                  <dd>{stat.value}</dd>
                 </div>
-              </div>
-            ))}
+              ))}
+            </dl>
+          </div>
+        )}
+      </section>
+
+      {/* Services, straight from the catalog */}
+      <section id="services" className="lp-section">
+        <div className="pl-container">
+          <div className="lp-head">
+            <span className="lp-kicker">Services</span>
+            <h2>What you can book</h2>
+            <p>Every service has a typical price range, so you know what to expect before you book.</p>
+          </div>
+
+          <div className="lp-services">
+            {categoriesLoading && [0, 1, 2, 3].map((i) => <div key={i} className="lp-service lp-skeleton" aria-hidden="true"></div>)}
+            {!categoriesLoading && categories.map((category) => {
+              const prices = category.services.map((service) => service.basePrice).filter((price) => price > 0);
+              return (
+                <article key={category.id} className="lp-service" style={{ '--lp-accent': category.color || '#2563eb' }}>
+                  <span className="lp-service-icon"><i className={`bi ${category.icon || 'bi-tools'}`}></i></span>
+                  <h3>{category.name}</h3>
+                  {category.description && <p>{category.description}</p>}
+                  <ul className="lp-service-list">
+                    {category.services.slice(0, 3).map((service) => <li key={service.id}>{service.name}</li>)}
+                    {category.services.length > 3 && <li className="lp-more">+{category.services.length - 3} more</li>}
+                  </ul>
+                  {prices.length > 0 && (
+                    <div className="lp-service-price">From <strong>{peso(Math.min(...prices))}</strong></div>
+                  )}
+                </article>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* Stats Section: real figures from the database, shown once there are any */}
-      {stats.length > 0 && (
-      <section className="py-5 bg-white">
-        <div className="container py-5">
-          <div className="row text-center g-4">
-            {stats.map((stat) => (
-              <div key={stat.label} className={`col-6 col-md-${12 / stats.length}`}>
-                <div 
-                  className="p-4"
-                  style={{
-                    borderRadius: '16px',
-                    transition: 'all 0.3s ease',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.background = `${stat.color}05`;
-                    e.currentTarget.style.transform = 'scale(1.05)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.background = 'transparent';
-                    e.currentTarget.style.transform = 'scale(1)';
-                  }}
-                >
-                  <i 
-                    className={`bi ${stat.icon} fs-1 mb-3`} 
-                    style={{ color: stat.color }}
-                  ></i>
-                  <div className="display-4 fw-bold mb-2" style={{ color: '#1e293b' }}>{stat.value}</div>
-                  <div className="text-muted fw-semibold">{stat.label}</div>
-                </div>
-              </div>
+      {/* How it works */}
+      <section id="how" className="lp-section lp-section-soft">
+        <div className="pl-container">
+          <div className="lp-head">
+            <span className="lp-kicker">How it works</span>
+            <h2>From request to review in four steps</h2>
+            <p>Everything happens in one place, from the first message to the final rating.</p>
+          </div>
+          <ol className="lp-steps">
+            {STEPS.map((step, index) => (
+              <li key={step.title} className="lp-step">
+                <span className="lp-step-number">{index + 1}</span>
+                <span className="lp-step-icon"><i className={`bi ${step.icon}`}></i></span>
+                <h3>{step.title}</h3>
+                <p>{step.text}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* Why LingkodHub */}
+      <section className="lp-section">
+        <div className="pl-container">
+          <div className="lp-head">
+            <span className="lp-kicker">Why LingkodHub</span>
+            <h2>Built so you know who is coming to your home</h2>
+            <p>What LingkodHub does before and during every booking.</p>
+          </div>
+          <div className="lp-promises">
+            {PROMISES.map((promise) => (
+              <article key={promise.title} className="lp-promise">
+                <span className="lp-promise-icon"><i className={`bi ${promise.icon}`}></i></span>
+                <h3>{promise.title}</h3>
+                <p>{promise.text}</p>
+                <ul>
+                  {promise.points.map((point) => (
+                    <li key={point}><i className="bi bi-check-circle-fill"></i> {point}</li>
+                  ))}
+                </ul>
+              </article>
             ))}
           </div>
         </div>
       </section>
-      )}
 
       {/* Latest written reviews from real bookings (hidden until there are some) */}
       {reviews.length > 0 && (
-      <section className="py-5" style={{ background: 'linear-gradient(135deg, #F8FAFC 0%, #EFF6FF 100%)' }}>
-        <div className="container py-5">
-          <div className="text-center mb-5">
-            <span className="badge bg-warning-subtle text-warning px-3 py-2 rounded-pill mb-3">
-              <i className="bi bi-chat-quote me-2"></i>
-              Latest Reviews
-            </span>
-            <h2 className="display-5 fw-bold mb-3" style={{ color: '#1e293b' }}>
-              From Residents Who Booked
-            </h2>
-            <p className="lead text-muted">
-              The most recent written reviews on LingkodHub, as residents posted them
-            </p>
-          </div>
-
-          <div className="row g-4 justify-content-center">
-            {reviews.map((review) => (
-              <div key={review.id} className="col-lg-4">
-                <div className="card border-0 h-100 shadow-sm" style={{ borderRadius: '20px', background: 'white' }}>
-                  <div className="card-body p-4 p-lg-5 d-flex flex-column">
-                    <div className="text-warning mb-3" aria-label={`${review.rating} out of 5 stars`}>
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <i key={star} className={`bi ${star <= review.rating ? 'bi-star-fill' : 'bi-star'}`}></i>
-                      ))}
-                    </div>
-                    <p className="mb-4 flex-grow-1" style={{ lineHeight: '1.7', color: '#475569', fontSize: '1.05rem' }}>
-                      &ldquo;{review.review}&rdquo;
-                    </p>
-                    <div className="d-flex align-items-center">
-                      <div
-                        className="rounded-circle d-flex align-items-center justify-content-center me-3 fw-bold"
-                        style={{ width: '48px', height: '48px', minWidth: '48px', background: '#dbeafe', color: '#1d4ed8' }}
-                        aria-hidden="true"
-                      >
-                        {initials(review.reviewer)}
-                      </div>
-                      <div>
-                        <div className="fw-bold" style={{ color: '#1e293b' }}>{review.reviewer}</div>
-                        <div className="small text-muted">
-                          {[review.service, review.provider && `by ${review.provider}`].filter(Boolean).join(' ')}
-                          {review.createdAt && ` · ${reviewDate(review.createdAt)}`}
-                        </div>
-                      </div>
-                    </div>
+        <section className="lp-section lp-section-soft">
+          <div className="pl-container">
+            <div className="lp-head">
+              <span className="lp-kicker">Latest reviews</span>
+              <h2>From residents who booked</h2>
+              <p>The most recent written reviews on LingkodHub, as residents posted them.</p>
+            </div>
+            <div className="lp-reviews">
+              {reviews.map((review) => (
+                <figure key={review.id} className="lp-review">
+                  <div className="lp-stars" aria-label={`${review.rating} out of 5 stars`}>
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <i key={star} className={`bi ${star <= review.rating ? 'bi-star-fill' : 'bi-star'}`}></i>
+                    ))}
                   </div>
-                </div>
-              </div>
-            ))}
+                  <blockquote>&ldquo;{review.review}&rdquo;</blockquote>
+                  <figcaption>
+                    <span className="lp-avatar" aria-hidden="true">{initials(review.reviewer)}</span>
+                    <span>
+                      <strong>{review.reviewer}</strong>
+                      <small>
+                        {[review.service, review.provider && `by ${review.provider}`].filter(Boolean).join(' ')}
+                        {review.createdAt && ` · ${reviewDate(review.createdAt)}`}
+                      </small>
+                    </span>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
       )}
 
-      {/* Final CTA Section - Premium */}
-      <section className="py-5 bg-white">
-        <div className="container py-5">
-          <div 
-            className="rounded-4 overflow-hidden shadow-lg position-relative"
-            style={{
-              background: 'linear-gradient(135deg, #2563eb 0%, #7c3aed 100%)',
-            }}
-          >
-            <div className="row g-0 align-items-center">
-              <div className="col-lg-7 p-5 p-lg-6 text-white">
-                <span className="badge bg-white text-primary px-3 py-2 rounded-pill mb-3">
-                  <i className="bi bi-rocket-takeoff me-2"></i>
-                  Get Started Today
-                </span>
-                <h2 className="display-5 fw-bold mb-3 text-white">
-                  Ready to Experience Better Home Services?
-                </h2>
-                <p className="lead mb-4 text-white" style={{ opacity: 0.9 }}>
-                  Create a free resident account, compare approved providers and their reviews, and book in a few steps.
-                </p>
-                <div className="d-flex flex-wrap gap-3">
-                  <Link 
-                    to="/register/resident" 
-                    className="btn btn-lg px-4 py-3 shadow"
-                    style={{
-                      background: 'white',
-                      color: '#2563eb',
-                      borderRadius: '12px',
-                      fontWeight: '600',
-                      border: 'none',
-                    }}
-                  >
-                    Sign Up Now
-                    <i className="bi bi-arrow-right ms-2"></i>
-                  </Link>
-                  <Link 
-                    to="/login" 
-                    className="btn btn-lg px-4 py-3"
-                    style={{
-                      background: 'rgba(255, 255, 255, 0.2)',
-                      color: 'white',
-                      borderRadius: '12px',
-                      fontWeight: '600',
-                      border: '2px solid rgba(255, 255, 255, 0.3)',
-                      backdropFilter: 'blur(10px)',
-                    }}
-                  >
-                    Browse Services
-                  </Link>
-                </div>
-              </div>
-              <div className="col-lg-5 p-5 p-lg-6 bg-white">
-                <h4 className="fw-bold mb-4" style={{ color: '#1e293b' }}>
-                  Are You a Service Provider?
-                </h4>
-                <p className="text-muted mb-4">
-                  Grow your business by joining our platform. Connect with customers and manage bookings efficiently.
-                </p>
-                <ul className="list-unstyled mb-4">
-                  <li className="mb-2 d-flex align-items-center">
-                    <i className="bi bi-check-circle-fill text-success me-2"></i>
-                    <span>Increase your visibility</span>
-                  </li>
-                  <li className="mb-2 d-flex align-items-center">
-                    <i className="bi bi-check-circle-fill text-success me-2"></i>
-                    <span>Manage bookings efficiently</span>
-                  </li>
-                  <li className="mb-2 d-flex align-items-center">
-                    <i className="bi bi-check-circle-fill text-success me-2"></i>
-                    <span>Build your reputation</span>
-                  </li>
-                  <li className="mb-2 d-flex align-items-center">
-                    <i className="bi bi-check-circle-fill text-success me-2"></i>
-                    <span>Get paid securely</span>
-                  </li>
-                </ul>
-                <Link 
-                  to="/register/provider" 
-                  className="btn btn-primary btn-lg w-100"
-                  style={{ borderRadius: '12px', fontWeight: '600' }}
-                >
-                  Join as Provider
-                  <i className="bi bi-arrow-right ms-2"></i>
-                </Link>
-              </div>
-            </div>
-
-            {/* Decorative Elements */}
-            <div className="position-absolute" style={{ top: '20px', right: '20px', opacity: 0.1 }}>
-              <i className="bi bi-stars" style={{ fontSize: '80px', color: 'white' }}></i>
-            </div>
-            <div className="position-absolute" style={{ bottom: '20px', left: '20px', opacity: 0.1 }}>
-              <i className="bi bi-lightning-charge-fill" style={{ fontSize: '60px', color: 'white' }}></i>
-            </div>
+      {/* Two ways in */}
+      <section className="lp-section">
+        <div className="pl-container lp-cta-grid">
+          <div className="lp-cta lp-cta-resident">
+            <span className="lp-kicker lp-kicker-light">For residents</span>
+            <h2>Need something fixed or cleaned?</h2>
+            <p>Create a free account, compare approved providers and their reviews, and book in a few steps.</p>
+            <Link to="/register/resident" className="pl-btn pl-btn-white pl-btn-lg">
+              Create a free account <i className="bi bi-arrow-right"></i>
+            </Link>
+          </div>
+          <div className="lp-cta lp-cta-provider">
+            <span className="lp-kicker">For service providers</span>
+            <h2>Offer your services on LingkodHub</h2>
+            <ul>
+              <li><i className="bi bi-check-circle-fill"></i> Get booking requests from residents near you</li>
+              <li><i className="bi bi-check-circle-fill"></i> Set your prices within the usual range</li>
+              <li><i className="bi bi-check-circle-fill"></i> Choose your working hours and areas</li>
+              <li><i className="bi bi-check-circle-fill"></i> Track your jobs, earnings and reviews</li>
+            </ul>
+            {signupsClosed ? (
+              <p className="lp-closed"><i className="bi bi-info-circle"></i> Provider sign-ups are closed for now. Please check back later.</p>
+            ) : (
+              <Link to="/register/provider" className="pl-btn pl-btn-primary pl-btn-lg">
+                Apply as a provider <i className="bi bi-arrow-right"></i>
+              </Link>
+            )}
           </div>
         </div>
       </section>

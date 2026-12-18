@@ -96,7 +96,8 @@ context/             app-wide state: who is logged in (AuthContext), notificatio
 hooks/               data loaders used by pages: useBooking, useBookingList, usePlatform, useHighlights, ...
 utils/               small helpers: dates, money (peso), status labels, report periods, ...
 data/                fixed lists: Davao City barangays, ID types
-layouts/             page frames: PublicLayout, MarketplaceLayout (resident), ProviderLayout, AdminLayout
+layouts/             page frames: PublicLayout (header, mobile menu, footer, and the pl- buttons and colours the
+                     landing and login pages use), MarketplaceLayout (resident), ProviderLayout, AdminLayout
 components/          pieces used by more than one page, grouped by topic:
   bookings/          time slot picker, reschedule, price change, work photos, job confirmation, to-do list
   payments/          payment card and status badge
@@ -118,8 +119,8 @@ pages/               one file per screen, by role, then by topic (table below)
 
 | URL | File |
 |---|---|
-| `/` | `LandingPage.jsx` (real figures and latest reviews from `GET /api/highlights`) |
-| `/login`, `/forgot-password` | `LoginPage.jsx`, `ForgotPassword.jsx` |
+| `/` | `LandingPage.jsx` (styles in `LandingPage.css`, lp-; real figures and latest reviews from `GET /api/highlights`) |
+| `/login`, `/forgot-password` | `LoginPage.jsx` (styles in `LoginPage.css`, lgn-), `ForgotPassword.jsx` |
 | `/register/resident`, `/register/provider` | `RegisterResident.jsx`, `RegisterProvider.jsx` |
 
 **Resident:** `pages/resident/`

@@ -1,0 +1,333 @@
+/* Login page (lgn-). Tokens and buttons (pl-btn, --pl-*) come from layouts/PublicLayout.css. */
+
+.lgn {
+  padding: 3.5rem 0 5rem;
+  background:
+    radial-gradient(circle at 1px 1px, rgba(37, 99, 235, 0.08) 1px, transparent 0) 0 0 / 22px 22px,
+    linear-gradient(180deg, #f5f8ff 0%, #ffffff 100%);
+}
+
+.lgn-card {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  max-width: 980px;
+  margin: 0 auto;
+  border-radius: 24px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--pl-line);
+  box-shadow: var(--pl-shadow-lg);
+  animation: lgn-rise 0.5s ease-out both;
+}
+
+/* Left: what you can do after logging in */
+
+.lgn-side {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 2.75rem 2.5rem;
+  background: linear-gradient(155deg, #2563eb 0%, #1e3a8a 100%);
+  color: #dbeafe;
+  overflow: hidden;
+}
+
+.lgn-side::after {
+  content: '';
+  position: absolute;
+  width: 300px;
+  height: 300px;
+  right: -120px;
+  top: -120px;
+  border-radius: 50%;
+  border: 44px solid rgba(255, 255, 255, 0.07);
+}
+
+.lgn-kicker {
+  font-size: 0.8125rem;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #bfdbfe;
+}
+
+.lgn-side h2 {
+  margin: 0.75rem 0 2rem;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+
+.lgn-side ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1.25rem;
+}
+
+.lgn-side li {
+  display: flex;
+  gap: 0.85rem;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.lgn-side li strong {
+  display: block;
+  color: #fff;
+  font-weight: 700;
+}
+
+.lgn-side-icon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 1.1rem;
+}
+
+.lgn-side-foot {
+  margin: auto 0 0;
+  padding-top: 2rem;
+  font-size: 0.875rem;
+  color: #bfdbfe;
+}
+
+/* Right: the form */
+
+.lgn-main {
+  padding: 2.75rem 3rem;
+}
+
+.lgn-main h1 {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--pl-ink);
+}
+
+.lgn-sub {
+  margin: 0.4rem 0 1.75rem;
+  color: var(--pl-muted);
+}
+
+.lgn-error {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  margin-bottom: 1.25rem;
+  padding: 0.8rem 1rem;
+  border-radius: 12px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 0.9375rem;
+  font-weight: 550;
+}
+
+.lgn-error i {
+  margin-top: 0.1rem;
+}
+
+.lgn-label {
+  display: block;
+  margin-bottom: 0.45rem;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  color: var(--pl-ink);
+}
+
+.lgn-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.lgn-link-small {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--pl-blue);
+  text-decoration: none;
+}
+
+.lgn-link-small:hover {
+  text-decoration: underline;
+}
+
+.lgn-field {
+  position: relative;
+  margin-bottom: 1.25rem;
+}
+
+.lgn-field > i {
+  position: absolute;
+  left: 1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.lgn-field input {
+  width: 100%;
+  height: 52px;
+  padding: 0 3rem 0 2.75rem;
+  border-radius: 12px;
+  border: 1.5px solid var(--pl-line);
+  background: #fff;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--pl-ink);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.lgn-field input::placeholder {
+  color: #a3b0c2;
+}
+
+.lgn-field input:hover {
+  border-color: #cbd5e1;
+}
+
+.lgn-field input:focus {
+  outline: none;
+  border-color: var(--pl-blue);
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
+}
+
+.lgn-field:focus-within > i {
+  color: var(--pl-blue);
+}
+
+.lgn-eye {
+  position: absolute;
+  right: 0.4rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--pl-muted);
+  font-size: 1.05rem;
+}
+
+.lgn-eye:hover {
+  background: var(--pl-soft);
+  color: var(--pl-ink);
+}
+
+.lgn-submit {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+.lgn-signup {
+  margin: 1.5rem 0 0;
+  text-align: center;
+  font-size: 0.9375rem;
+  color: var(--pl-muted);
+}
+
+.lgn-signup a {
+  color: var(--pl-blue);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.lgn-signup a:hover {
+  text-decoration: underline;
+}
+
+.lgn-demo {
+  margin-top: 2rem;
+  padding: 1rem 1.1rem 1.1rem;
+  border-radius: 14px;
+  background: var(--pl-soft);
+  border: 1px dashed #cbd5e1;
+}
+
+.lgn-demo-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+}
+
+.lgn-demo-head span {
+  font-size: 0.8125rem;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pl-text);
+}
+
+.lgn-demo-head small {
+  color: var(--pl-muted);
+  font-size: 0.8125rem;
+}
+
+.lgn-demo-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.lgn-demo-buttons button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.55rem 0.5rem;
+  border-radius: 10px;
+  border: 1px solid var(--pl-line);
+  background: #fff;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 650;
+  color: var(--pl-text);
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.lgn-demo-buttons button:hover,
+.lgn-demo-buttons button.is-active {
+  border-color: var(--pl-blue);
+  color: var(--pl-blue-dark);
+  background: var(--pl-blue-soft);
+}
+
+@keyframes lgn-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 860px) {
+  .lgn {
+    padding: 2rem 0 3rem;
+  }
+
+  .lgn-card {
+    grid-template-columns: 1fr;
+    max-width: 520px;
+  }
+
+  .lgn-side {
+    display: none;
+  }
+
+  .lgn-main {
+    padding: 2rem 1.5rem;
+  }
+}

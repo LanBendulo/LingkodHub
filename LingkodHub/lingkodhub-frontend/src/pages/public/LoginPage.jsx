@@ -3,23 +3,32 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { getErrorMessage } from '../../api/client';
 import PublicLayout from '../../layouts/PublicLayout';
+import './LoginPage.css';
+
+// Seeded demo accounts (password demo123), for trying each role quickly.
+const DEMO_ACCOUNTS = [
+  { label: 'Resident', icon: 'bi-person', email: 'resident@demo.com' },
+  { label: 'Provider', icon: 'bi-briefcase', email: 'provider@demo.com' },
+  { label: 'Admin', icon: 'bi-shield-lock', email: 'admin@demo.com' },
+];
+
+const ROLES = [
+  { icon: 'bi-house-heart', title: 'Residents', text: 'Track bookings, chat with providers and confirm finished jobs.' },
+  { icon: 'bi-tools', title: 'Providers', text: 'Answer requests, run today\'s jobs and follow your earnings.' },
+  { icon: 'bi-shield-check', title: 'Admins', text: 'Review new providers, payments, reports and disputes.' },
+];
 
 const LoginPage = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [formData, setFormData] = useState({
-    email: '',
-    password: '',
-  });
+  const [formData, setFormData] = useState({ email: '', password: '' });
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+    setFormData({ ...formData, [e.target.name]: e.target.value });
     setError('');
   };
 
@@ -44,135 +53,118 @@ const LoginPage = () => {
 
   return (
     <PublicLayout>
-      <div className="container py-5">
-        <div className="row justify-content-center">
-          <div className="col-md-6 col-lg-5">
-            <div className="card border-0 shadow-lg">
-              <div className="card-body p-5">
-                <div className="text-center mb-4">
-                  <i className="bi bi-house-gear-fill text-primary fs-1 mb-3"></i>
-                  <h2 className="fw-bold mb-2">Welcome Back</h2>
-                  <p className="text-muted">Sign in to your account</p>
+      <section className="lgn">
+        <div className="pl-container">
+          <div className="lgn-card">
+            <aside className="lgn-side">
+              <span className="lgn-kicker">Welcome back</span>
+              <h2>Everything about your bookings, in one place.</h2>
+              <ul>
+                {ROLES.map((role) => (
+                  <li key={role.title}>
+                    <span className="lgn-side-icon"><i className={`bi ${role.icon}`}></i></span>
+                    <span>
+                      <strong>{role.title}</strong>
+                      {role.text}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="lgn-side-foot">
+                <i className="bi bi-geo-alt-fill"></i> Home services in Davao City
+              </p>
+            </aside>
+
+            <div className="lgn-main">
+              <h1>Log in</h1>
+              <p className="lgn-sub">Use the email and password you signed up with.</p>
+
+              {error && (
+                <div className="lgn-error" role="alert">
+                  <i className="bi bi-exclamation-circle-fill"></i>
+                  <span>{error}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleSubmit}>
+                <label className="lgn-label" htmlFor="lgn-email">Email address</label>
+                <div className="lgn-field">
+                  <i className="bi bi-envelope" aria-hidden="true"></i>
+                  <input
+                    id="lgn-email"
+                    type="email"
+                    name="email"
+                    placeholder="you@example.com"
+                    autoComplete="email"
+                    value={formData.email}
+                    onChange={handleChange}
+                    required
+                  />
                 </div>
 
-                {error && (
-                  <div className="alert alert-danger" role="alert">
-                    <i className="bi bi-exclamation-triangle me-2"></i>
-                    {error}
-                  </div>
-                )}
-
-                <form onSubmit={handleSubmit}>
-                  <div className="mb-3">
-                    <label className="form-label">Email Address</label>
-                    <input
-                      type="email"
-                      className="form-control"
-                      name="email"
-                      placeholder="Enter your email"
-                      value={formData.email}
-                      onChange={handleChange}
-                      required
-                    />
-                  </div>
-
-                  <div className="mb-3">
-                    <label className="form-label">Password</label>
-                    <input
-                      type="password"
-                      className="form-control"
-                      name="password"
-                      placeholder="Enter your password"
-                      value={formData.password}
-                      onChange={handleChange}
-                      required
-                    />
-                  </div>
-
-                  <div className="d-flex justify-content-between align-items-center mb-4">
-                    <div className="form-check">
-                      <input
-                        type="checkbox"
-                        className="form-check-input"
-                        id="rememberMe"
-                      />
-                      <label className="form-check-label" htmlFor="rememberMe">
-                        Remember me
-                      </label>
-                    </div>
-                    <Link to="/forgot-password" className="text-primary text-decoration-none">
-                      Forgot Password?
-                    </Link>
-                  </div>
-
+                <div className="lgn-label-row">
+                  <label className="lgn-label" htmlFor="lgn-password">Password</label>
+                  <Link to="/forgot-password" className="lgn-link-small">Forgot password?</Link>
+                </div>
+                <div className="lgn-field">
+                  <i className="bi bi-lock" aria-hidden="true"></i>
+                  <input
+                    id="lgn-password"
+                    type={showPassword ? 'text' : 'password'}
+                    name="password"
+                    placeholder="Your password"
+                    autoComplete="current-password"
+                    value={formData.password}
+                    onChange={handleChange}
+                    required
+                  />
                   <button
-                    type="submit"
-                    className="btn btn-primary w-100 mb-3"
-                    disabled={loading}
+                    type="button"
+                    className="lgn-eye"
+                    onClick={() => setShowPassword((shown) => !shown)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-pressed={showPassword}
                   >
-                    {loading ? (
-                      <>
-                        <span className="spinner-border spinner-border-sm me-2"></span>
-                        Signing in...
-                      </>
-                    ) : (
-                      <>
-                        <i className="bi bi-box-arrow-in-right me-2"></i>
-                        Sign In
-                      </>
-                    )}
+                    <i className={`bi ${showPassword ? 'bi-eye-slash' : 'bi-eye'}`}></i>
                   </button>
-                </form>
-
-                <div className="text-center mt-4">
-                  <p className="text-muted mb-0">
-                    Don't have an account?{' '}
-                    <Link to="/register/resident" className="text-primary fw-semibold">
-                      Sign Up
-                    </Link>
-                  </p>
                 </div>
 
-                <div className="mt-4 pt-4 border-top">
-                  <p className="text-center text-muted small mb-3">Quick Login (Demo)</p>
-                  <div className="d-grid gap-2">
+                <button type="submit" className="pl-btn pl-btn-primary pl-btn-lg lgn-submit" disabled={loading}>
+                  {loading ? (
+                    <><span className="spinner-border spinner-border-sm"></span> Logging in...</>
+                  ) : (
+                    <>Log in <i className="bi bi-arrow-right"></i></>
+                  )}
+                </button>
+              </form>
+
+              <p className="lgn-signup">
+                New to LingkodHub? <Link to="/register/resident">Create a resident account</Link>
+                {' '}or <Link to="/register/provider">apply as a provider</Link>.
+              </p>
+
+              <div className="lgn-demo">
+                <div className="lgn-demo-head">
+                  <span>Demo accounts</span>
+                  <small>Fills in the form · password demo123</small>
+                </div>
+                <div className="lgn-demo-buttons">
+                  {DEMO_ACCOUNTS.map((account) => (
                     <button
+                      key={account.email}
                       type="button"
-                      className="btn btn-outline-primary btn-sm"
-                      onClick={() => {
-                        setFormData({ email: 'resident@demo.com', password: 'demo123' });
-                      }}
+                      className={formData.email === account.email ? 'is-active' : ''}
+                      onClick={() => { setFormData({ email: account.email, password: 'demo123' }); setError(''); }}
                     >
-                      <i className="bi bi-person me-2"></i>
-                      Login as Resident
+                      <i className={`bi ${account.icon}`}></i> {account.label}
                     </button>
-                    <button
-                      type="button"
-                      className="btn btn-outline-success btn-sm"
-                      onClick={() => {
-                        setFormData({ email: 'provider@demo.com', password: 'demo123' });
-                      }}
-                    >
-                      <i className="bi bi-briefcase me-2"></i>
-                      Login as Provider
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-outline-secondary btn-sm"
-                      onClick={() => {
-                        setFormData({ email: 'admin@demo.com', password: 'demo123' });
-                      }}
-                    >
-                      <i className="bi bi-shield-lock me-2"></i>
-                      Login as Admin
-                    </button>
-                  </div>
+                  ))}
                 </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
+      </section>
     </PublicLayout>
   );
 };
