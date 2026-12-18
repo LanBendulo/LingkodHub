@@ -1,12 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import PublicLayout from '../../layouts/PublicLayout';
-import { 
-  sortedBarangays, 
-  findBarangayByName,
-  DAVAO_CITY,
-  DAVAO_PROVINCE 
-} from '../../data/davaoCityBarangays';
+import { useBarangays } from '../../hooks/useBarangays';
+import { DAVAO_CITY, DAVAO_PROVINCE, DEFAULT_POSTAL_CODE, isPostalCode } from '../../data/davaoCity';
 import { idTypes } from '../../data/servicesData';
 import SelfieCapture from '../../components/provider/SelfieCapture';
 import { useServiceCategories } from '../../hooks/useServiceCategories';
@@ -28,7 +24,7 @@ const SERVER_FIELDS = {
   house_no: ['houseNo', 2],
   street: ['street', 2],
   barangay: ['barangay', 2],
-  postal_code: ['barangay', 2],
+  postal_code: ['postalCode', 2],
   services: ['services', 3],
   id_type: ['idType', 4],
   id_front: ['idFrontImage', 4],
@@ -43,6 +39,7 @@ const SERVER_FIELDS = {
 const RegisterProvider = () => {
   const navigate = useNavigate();
   const platform = usePlatform();
+  const barangays = useBarangays();
 
   // Services come from the database so the IDs sent back match real services.
   // Reshaped to the fields this page already uses (ids are strings: they are object keys).
@@ -90,7 +87,7 @@ const RegisterProvider = () => {
     district: '',
     city: DAVAO_CITY,
     province: DAVAO_PROVINCE,
-    postalCode: '',
+    postalCode: DEFAULT_POSTAL_CODE,
     
     // Step 3: Services
     selectedServices: {}, // { serviceId: { selected: true, price: 350 } }
@@ -120,13 +117,12 @@ const RegisterProvider = () => {
     const { name, value, type, checked } = e.target;
     
     if (name === 'barangay') {
-      const selectedBarangay = findBarangayByName(value);
+      const selectedBarangay = barangays.find((b) => b.name === value);
       if (selectedBarangay) {
         setFormData(prev => ({
           ...prev,
           barangay: value,
           district: selectedBarangay.district,
-          postalCode: selectedBarangay.postalCode,
         }));
       }
     } else {
@@ -264,6 +260,7 @@ const RegisterProvider = () => {
     if (!formData.houseNo.trim()) newErrors.houseNo = 'House number is required';
     if (!formData.street.trim()) newErrors.street = 'Street is required';
     if (!formData.barangay) newErrors.barangay = 'Please select your barangay';
+    if (!isPostalCode(formData.postalCode)) newErrors.postalCode = 'Please enter a 4-digit postal code';
     
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -910,9 +907,9 @@ const RegisterProvider = () => {
                     value={formData.barangay}
                     onChange={handleChange}
                   >
-                    <option value="">Select your barangay</option>
-                    {sortedBarangays.map((barangay, index) => (
-                      <option key={index} value={barangay.name}>
+                    <option value="">{barangays.length ? 'Select your barangay' : 'Loading barangays...'}</option>
+                    {barangays.map((barangay) => (
+                      <option key={barangay.id} value={barangay.name}>
                         {barangay.name}
                       </option>
                     ))}
@@ -952,15 +949,27 @@ const RegisterProvider = () => {
                   </div>
                 </div>
 
-                {formData.barangay && (
-                  <div className="mb-3">
-                    <label className="form-label-enhanced">Postal Code</label>
-                    <div className="form-input-readonly">
-                      <i className="bi bi-mailbox"></i>
-                      {formData.postalCode}
-                    </div>
+                <div className="mb-3">
+                  <label className="form-label-enhanced" htmlFor="postalCode">
+                    Postal Code <span className="text-danger">*</span>
+                  </label>
+                  <input
+                    id="postalCode"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={4}
+                    className={`form-input-enhanced ${errors.postalCode ? 'is-invalid' : ''}`}
+                    name="postalCode"
+                    value={formData.postalCode}
+                    onChange={handleChange}
+                  />
+                  {errors.postalCode && (
+                    <div className="invalid-feedback">{errors.postalCode}</div>
+                  )}
+                  <div className="form-hint">
+                    <i className="bi bi-info-circle"></i> Most of Davao City uses 8000; change it if your area has its own code.
                   </div>
-                )}
+                </div>
               </div>
             )}
 

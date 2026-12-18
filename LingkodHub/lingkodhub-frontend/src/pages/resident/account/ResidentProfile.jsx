@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import MarketplaceLayout from '../../../layouts/MarketplaceLayout';
 import api, { getErrorMessage } from '../../../api/client';
 import { useAuth } from '../../../context/AuthContext';
-import { findBarangayByName } from '../../../data/davaoCityBarangays';
 import '../../../styles/resident-account.css';
 
 const fieldErrors = (err) => {
@@ -164,15 +163,7 @@ const ResidentProfile = () => {
   const startEditing = () => { setForm(toForm(profile)); setErrors({}); setNotice(''); setError(''); };
   const change = (e) => {
     const { name, value } = e.target;
-    setForm((prev) => {
-      const next = { ...prev, [name]: value };
-      // Choosing a barangay fills in its postal code (it can still be changed).
-      if (name === 'barangay') {
-        const code = findBarangayByName(value)?.postalCode;
-        if (code) next.postal_code = code;
-      }
-      return next;
-    });
+    setForm((prev) => ({ ...prev, [name]: value }));
     setErrors((prev) => ({ ...prev, [name]: undefined }));
   };
 

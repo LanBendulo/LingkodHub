@@ -4,7 +4,8 @@ import MarketplaceLayout from '../../../layouts/MarketplaceLayout';
 import ProviderAvatar from '../../../components/marketplace/ProviderAvatar';
 import TimeSlotPicker from '../../../components/bookings/TimeSlotPicker';
 import api, { getErrorMessage } from '../../../api/client';
-import { sortedBarangays, findBarangayByName, DAVAO_CITY } from '../../../data/davaoCityBarangays';
+import { useBarangays } from '../../../hooks/useBarangays';
+import { DAVAO_CITY } from '../../../data/davaoCity';
 import { formatRating, peso } from '../../../utils/providers';
 import { PAYMENT_METHODS, formatBookingDate, formatBookingTime, paymentLabel, todayInDavao } from '../../../utils/bookings';
 import './BookService.css';
@@ -54,6 +55,7 @@ const BookService = () => {
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
   const [createdBooking, setCreatedBooking] = useState(null);
+  const barangays = useBarangays();
 
   const [bookingData, setBookingData] = useState({
     preferredDate: '',
@@ -61,8 +63,6 @@ const BookService = () => {
     houseNo: '',
     street: '',
     barangay: '',
-    district: '',
-    postalCode: '',
     city: DAVAO_CITY,
     problemDescription: '',
     paymentMethod: 'cash',
@@ -101,14 +101,11 @@ const BookService = () => {
         if (cancelled) return;
         const home = data.data;
         const served = (provider.serviceAreas ?? []).includes(home.barangay);
-        const barangay = served ? findBarangayByName(home.barangay) : null;
         setBookingData((prev) => (prev.houseNo || prev.street || prev.barangay ? prev : {
           ...prev,
           houseNo: home.houseNo ?? '',
           street: home.street ?? '',
           barangay: served ? home.barangay : '',
-          district: barangay?.district ?? '',
-          postalCode: served ? (barangay?.postalCode ?? home.postalCode ?? '') : '',
         }));
         setSavedAddress({ barangay: home.barangay, served });
       })
@@ -141,13 +138,7 @@ const BookService = () => {
     const { name, value } = e.target;
 
     if (name === 'barangay') {
-      const selectedBarangay = findBarangayByName(value);
-      setBookingData((prev) => ({
-        ...prev,
-        barangay: value,
-        district: selectedBarangay?.district ?? '',
-        postalCode: selectedBarangay?.postalCode ?? '',
-      }));
+      setBookingData((prev) => ({ ...prev, barangay: value }));
     } else if (name === 'preferredDate') {
       // Times depend on the day: choose again.
       setBookingData((prev) => ({ ...prev, preferredDate: value, preferredTime: '' }));
@@ -167,8 +158,8 @@ const BookService = () => {
 
   // Only the barangays this provider serves can be chosen (the server checks it too).
   const serviceAreas = provider?.serviceAreas ?? [];
-  const barangayOptions = sortedBarangays.filter((b, i, all) => serviceAreas.includes(b.name)
-    && all.findIndex((other) => other.name === b.name) === i);
+  const barangayOptions = barangays.filter((b) => serviceAreas.includes(b.name));
+  const district = barangays.find((b) => b.name === bookingData.barangay)?.district ?? '';
 
   const handleImageUpload = (e) => {
     const files = Array.from(e.target.files);
@@ -639,10 +630,10 @@ const BookService = () => {
                         </div>
                       </div>
                       <div className="col-md-6 mb-3">
-                        <label className="form-label-enhanced">Postal Code</label>
+                        <label className="form-label-enhanced">District</label>
                         <div className="form-input-readonly">
-                          <i className="bi bi-mailbox"></i>
-                          {bookingData.postalCode || '----'}
+                          <i className="bi bi-building"></i>
+                          {district || '----'}
                         </div>
                       </div>
                     </div>
@@ -802,7 +793,7 @@ const BookService = () => {
                       </h4>
                       <div className="address-review">
                         {bookingData.houseNo} {bookingData.street}, {bookingData.barangay}<br />
-                        {bookingData.city} {bookingData.postalCode}
+                        {[district, bookingData.city].filter(Boolean).join(', ')}
                       </div>
                     </div>
 

@@ -71,7 +71,7 @@ routes/
   console.php               the bookings:sweep command and its schedule (every 5 minutes)
 database/
   migrations/               the tables, in date order
-  seeders/                  demo users, barangays, service catalogue
+  seeders/                  demo users, barangays (the official 182, seeders/data/davao_city_barangays.json), service catalogue
 tests/Feature/              API tests (run: php artisan test)
 docs/                       this guide and the database diagram (docs/erd)
 ```
@@ -95,7 +95,7 @@ api/client.js        the one place that talks to the API (adds the login token)
 context/             app-wide state: who is logged in (AuthContext), notifications
 hooks/               data loaders used by pages: useBooking, useBookingList, usePlatform, useHighlights, ...
 utils/               small helpers: dates, money (peso), status labels, report periods, ...
-data/                fixed lists: Davao City barangays, ID types
+data/                fixed values: Davao City name/province/postal code, ID types (barangays come from GET /api/barangays)
 layouts/             page frames: PublicLayout (header, mobile menu, footer, and the pl- buttons and colours the
                      landing and login pages use), MarketplaceLayout (resident), ProviderLayout, AdminLayout
 components/          pieces used by more than one page, grouped by topic:
