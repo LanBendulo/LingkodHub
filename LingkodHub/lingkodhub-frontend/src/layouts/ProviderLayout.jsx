@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../hooks/useAuth';
 import api from '../api/client';
 import NotificationBell from '../components/notifications/NotificationBell';
 import SignOutButton from '../components/common/SignOutButton';

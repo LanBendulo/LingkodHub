@@ -1,15 +1,8 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import api, { tokenStorage } from '../api/client';
+import { AuthContext } from './authContextObject';
 
-const AuthContext = createContext(null);
-
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
-};
+// Read it with useAuth() from hooks/useAuth.
 
 // Adds the display fields the pages expect (e.g. avatar) to the user from the API.
 const toAppUser = (apiUser) => ({

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import api from '../api/client';
-import { useAuth } from './AuthContext';
+import { useAuth } from '../hooks/useAuth';
 import { NotificationsContext } from './notificationsContextObject';
 
 const RECENT_COUNT = 6;

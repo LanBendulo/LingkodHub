@@ -92,8 +92,10 @@ Everything lives in `lingkodhub-frontend/src/`:
 main.jsx, App.jsx    start-up and the list of routes (URL -> page)
 index.css            global styles (Bootstrap, icons, fonts)
 api/client.js        the one place that talks to the API (adds the login token)
-context/             app-wide state: who is logged in (AuthContext), notifications
-hooks/               data loaders used by pages: useBooking, useBookingList, usePlatform, useHighlights, ...
+context/             app-wide state: who is logged in (AuthProvider), notifications (NotificationsProvider);
+                     the *ContextObject.js files hold the bare contexts, so each .jsx file exports only components
+hooks/               useAuth and useNotifications (read that state), and data loaders used by pages: useBooking,
+                     useBookingList, usePlatform, useHighlights, ...
 utils/               small helpers: dates, money (peso), status labels, report periods, ...
 data/                fixed values: Davao City name/province/postal code, ID types (barangays come from GET /api/barangays)
 layouts/             page frames: PublicLayout (header, mobile menu, footer, and the pl- buttons and colours the

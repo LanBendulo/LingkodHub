@@ -8,7 +8,7 @@ import ProviderAvatar from '../../components/marketplace/ProviderAvatar';
 import ResidentTodoList from '../../components/bookings/ResidentTodoList';
 import { useResidentOverview } from '../../hooks/useResidentOverview';
 import { formatBookingDate, formatBookingTime, statusMeta } from '../../utils/bookings';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import './ResidentHome.css';
 
 const ResidentHome = () => {

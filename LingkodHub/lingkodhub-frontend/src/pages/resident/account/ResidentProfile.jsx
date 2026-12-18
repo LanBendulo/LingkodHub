@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import MarketplaceLayout from '../../../layouts/MarketplaceLayout';
 import api, { getErrorMessage } from '../../../api/client';
-import { useAuth } from '../../../context/AuthContext';
+import { useAuth } from '../../../hooks/useAuth';
 import '../../../styles/resident-account.css';
 
 const fieldErrors = (err) => {
