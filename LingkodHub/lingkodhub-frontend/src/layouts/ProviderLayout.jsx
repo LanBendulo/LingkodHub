@@ -1,23 +1,31 @@
-import { Link, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { useAuth } from '../hooks/useAuth';
+import { useLocation } from 'react-router-dom';
 import api from '../api/client';
-import NotificationBell from '../components/notifications/NotificationBell';
-import SignOutButton from '../components/common/SignOutButton';
-import Logo from '../components/common/Logo';
-import { dropdownMenuProps, useDropdown } from '../hooks/useDropdown';
-import { useSignOut } from '../hooks/useSignOut';
-import './ProviderLayout.css';
+import PortalLayout from './PortalLayout';
 
+const SEARCHES = [
+  { label: 'Requests and jobs', icon: 'bi-inbox', path: '/provider/requests' },
+];
+
+const ACTIONS = [
+  { label: 'Answer new requests', icon: 'bi-inbox', path: '/provider/requests?tab=pending', keywords: 'accept decline pending' },
+  { label: "Today's jobs", icon: 'bi-calendar-day', path: '/provider/todays-schedule', keywords: 'schedule start job' },
+  { label: 'Set working hours and areas', icon: 'bi-clock', path: '/provider/schedule', keywords: 'barangay availability' },
+  { label: 'Add or change services and prices', icon: 'bi-tools', path: '/provider/services', keywords: 'price rate' },
+  { label: 'Edit business profile', icon: 'bi-shop', path: '/provider/profile', keywords: 'logo photo description' },
+];
+
+const ACCOUNT_LINKS = [
+  { to: '/provider/profile', label: 'Business profile', icon: 'bi-shop' },
+  { to: '/provider/notifications', label: 'Notifications', icon: 'bi-bell' },
+];
+
+/** Provider portal frame: see PortalLayout. The requests badge counts requests waiting for an answer. */
 const ProviderLayout = ({ children }) => {
-  const { user } = useAuth();
   const location = useLocation();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { open: menuOpen, ref: menuRef, toggle: toggleMenu, close: closeMenu } = useDropdown();
-  const [signOut, signingOut] = useSignOut();
   const [pendingRequests, setPendingRequests] = useState(0);
 
-  // Requests waiting for an answer; checked again on every page change so the badge follows accepts and declines.
+  // Checked again on every page change so the badge follows accepts and declines.
   useEffect(() => {
     let cancelled = false;
     api.get('/provider/bookings', { params: { status: 'pending', per_page: 1 } })
@@ -26,133 +34,56 @@ const ProviderLayout = ({ children }) => {
     return () => { cancelled = true; };
   }, [location.pathname]);
 
-  const menuSections = [
+  const sections = [
     {
-      title: 'OVERVIEW',
+      title: 'Overview',
       items: [
-        { path: '/provider/dashboard', label: 'Dashboard', icon: 'bi-grid-1x2' },
+        { path: '/provider/dashboard', label: 'Dashboard', icon: 'bi-grid-1x2', activeIcon: 'bi-grid-1x2-fill' },
         { path: '/provider/analytics', label: 'Analytics', icon: 'bi-graph-up-arrow' },
-      ]
+      ],
     },
     {
-      title: 'OPERATIONS',
+      title: 'Operations',
       items: [
-        { path: '/provider/requests', label: 'Booking Requests', icon: 'bi-inbox', badge: pendingRequests },
-        { path: '/provider/schedule', label: 'Working Hours & Areas', icon: 'bi-calendar-week' },
-        { path: '/provider/services', label: 'Services Management', icon: 'bi-tools' },
-        { path: '/provider/messages', label: 'Messages', icon: 'bi-chat-dots' },
-      ]
+        {
+          path: '/provider/requests', label: 'Booking Requests', icon: 'bi-inbox', activeIcon: 'bi-inbox-fill',
+          match: ['/provider/booking', '/provider/service-in-progress', '/provider/todays-schedule'],
+          ...(pendingRequests > 0 ? { badge: pendingRequests, badgeLabel: `${pendingRequests} waiting for your answer` } : {}),
+        },
+        { path: '/provider/schedule', label: 'Working Hours & Areas', icon: 'bi-calendar-week', activeIcon: 'bi-calendar-week-fill', match: ['/provider/calendar'] },
+        { path: '/provider/services', label: 'Services & Prices', icon: 'bi-tools' },
+        { path: '/provider/messages', label: 'Messages', icon: 'bi-chat-dots', activeIcon: 'bi-chat-dots-fill' },
+      ],
     },
     {
-      title: 'PERFORMANCE',
+      title: 'Performance',
       items: [
         { path: '/provider/earnings', label: 'Earnings & Payouts', icon: 'bi-cash-coin' },
-        { path: '/provider/reviews', label: 'Reviews & Ratings', icon: 'bi-star' },
-      ]
+        { path: '/provider/reviews', label: 'Reviews & Ratings', icon: 'bi-star', activeIcon: 'bi-star-fill' },
+      ],
     },
     {
-      title: 'ACCOUNT',
+      title: 'Account',
       items: [
-        { path: '/provider/profile', label: 'Profile', icon: 'bi-person' },
-        { path: '/provider/notifications', label: 'Notifications', icon: 'bi-bell' },
-      ]
-    }
+        { path: '/provider/profile', label: 'Business Profile', icon: 'bi-shop' },
+        { path: '/provider/notifications', label: 'Notifications', icon: 'bi-bell', activeIcon: 'bi-bell-fill' },
+      ],
+    },
   ];
 
   return (
-    <div className="admin-layout">
-      {/* Dark Sidebar */}
-      <aside className={`admin-sidebar ${sidebarOpen ? 'show' : ''}`}>
-        <div className="sidebar-header">
-          <Logo to="/provider/dashboard" tone="light" size={34} tag="Provider" className="sidebar-brand" />
-        </div>
-
-        <nav className="sidebar-nav">
-          {menuSections.map((section, idx) => (
-            <div key={idx} className="nav-section">
-              <div className="nav-section-title">{section.title}</div>
-              {section.items.map((item, itemIdx) => (
-                <Link
-                  key={itemIdx}
-                  to={item.path}
-                  className={`nav-item ${location.pathname === item.path ? 'active' : ''}`}
-                  onClick={() => setSidebarOpen(false)}
-                >
-                  <i className={`${item.icon}`}></i>
-                  <span>{item.label}</span>
-                  {item.badge > 0 && <span className="nav-badge" aria-label={`${item.badge} waiting`}>{item.badge}</span>}
-                </Link>
-              ))}
-            </div>
-          ))}
-        </nav>
-
-        <div className="sidebar-footer">
-          <div className="user-profile">
-            <img src={user?.avatar} alt={user?.name} className="user-avatar" />
-            <div className="user-info">
-              <div className="user-name">{user?.name}</div>
-              <div className="user-role">Service Provider</div>
-            </div>
-          </div>
-          <SignOutButton variant="sidebar" />
-        </div>
-      </aside>
-
-      {/* Mobile Overlay */}
-      {sidebarOpen && (
-        <div className="sidebar-overlay" onClick={() => setSidebarOpen(false)} />
-      )}
-
-      {/* Main Content */}
-      <div className="admin-main">
-        {/* Top Bar */}
-        <header className="admin-header">
-          <button className="btn-mobile-menu" onClick={() => setSidebarOpen(!sidebarOpen)}>
-            <i className="bi bi-list"></i>
-          </button>
-
-          <div className="header-search">
-            <i className="bi bi-search"></i>
-            <input type="text" placeholder="Search bookings, services..." />
-          </div>
-
-          <div className="header-actions">
-            <button className="btn-header-action" title="Quick Actions">
-              <i className="bi bi-plus-circle"></i>
-            </button>
-
-            <NotificationBell buttonClassName="btn-header-action" viewAllPath="/provider/notifications" />
-
-            <div className="dropdown" ref={menuRef}>
-              <button type="button" className="user-menu" onClick={toggleMenu} aria-haspopup="true" aria-expanded={menuOpen}>
-                <img src={user?.avatar} alt={user?.name} />
-                <span className="d-none d-md-inline">{user?.name}</span>
-                <i className="bi bi-chevron-down"></i>
-              </button>
-              <ul {...dropdownMenuProps(menuOpen)} onClick={closeMenu}>
-                <li>
-                  <Link to="/provider/profile" className="dropdown-item">
-                    <i className="bi bi-person me-2"></i>Profile
-                  </Link>
-                </li>
-                <li><hr className="dropdown-divider" /></li>
-                <li>
-                  <button type="button" onClick={signOut} className="dropdown-item text-danger" disabled={signingOut}>
-                    <i className="bi bi-box-arrow-right me-2"></i>{signingOut ? 'Signing out…' : 'Sign out'}
-                  </button>
-                </li>
-              </ul>
-            </div>
-          </div>
-        </header>
-
-        {/* Content Area */}
-        <main className="admin-content">
-          {children}
-        </main>
-      </div>
-    </div>
+    <PortalLayout
+      homePath="/provider/dashboard"
+      tag="Provider"
+      roleName="Service provider"
+      sections={sections}
+      accountLinks={ACCOUNT_LINKS}
+      notificationsPath="/provider/notifications"
+      searches={SEARCHES}
+      actions={ACTIONS}
+    >
+      {children}
+    </PortalLayout>
   );
 };
 

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import AdminLayout from '../../../layouts/AdminLayout';
 import { useBookingList } from '../../../hooks/useBookingList';
 import { useBooking } from '../../../hooks/useBooking';
@@ -53,9 +53,11 @@ const BookingHistory = ({ id }) => {
 
 /** Every booking on the platform. Admins can cancel one that is still active. */
 const BookingMonitoring = () => {
+  const [params] = useSearchParams();
   const [filterStatus, setFilterStatus] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  // ?q= comes from the top bar search.
+  const [searchTerm, setSearchTerm] = useState(() => params.get('q') ?? '');
+  const [debouncedSearch, setDebouncedSearch] = useState(() => (params.get('q') ?? '').trim());
   const [sortBy, setSortBy] = useState('newest');
   const [page, setPage] = useState(1);
   const [expandedId, setExpandedId] = useState(null);

@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { NotificationsProvider } from './context/NotificationsContext';
 import ProtectedRoute from './components/common/ProtectedRoute';
@@ -54,10 +54,12 @@ import AdminDisputes from './pages/admin/operations/AdminDisputes';
 import PaymentReceipt from './pages/common/PaymentReceipt';
 
 function App() {
+  const location = useLocation();
   return (
     <AuthProvider>
       <NotificationsProvider>
-      <Routes>
+      {/* A search from the portal top bar (CommandPalette) remounts the page so it starts from the new ?q= */}
+      <Routes key={location.state?.paletteSearch ?? 'routes'}>
         {/* Public Routes */}
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />

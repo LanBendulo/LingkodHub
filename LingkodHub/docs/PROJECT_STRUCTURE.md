@@ -101,7 +101,9 @@ hooks/               useAuth and useNotifications (read that state), and data lo
 utils/               small helpers: dates, money (peso), status labels, report periods, focusFirstError (forms), ...
 data/                fixed values: Davao City name/province/postal code, ID types (barangays come from GET /api/barangays)
 layouts/             page frames: PublicLayout (header, mobile menu, footer, and the pl- buttons and colours the
-                     landing and login pages use), MarketplaceLayout (resident), ProviderLayout, AdminLayout
+                     landing and login pages use), MarketplaceLayout (resident), and PortalLayout, the admin and
+                     provider frame (sidebar that collapses on desktop and is a drawer on phones, top bar with
+                     search). AdminLayout and ProviderLayout only pass it their menu, search targets and shortcuts.
 components/          pieces used by more than one page, grouped by topic:
   bookings/          time slot picker, reschedule, price change, work photos, job confirmation, to-do list
   payments/          payment card and status badge
@@ -114,6 +116,9 @@ components/          pieces used by more than one page, grouped by topic:
   register/          RegisterShell (the two-panel sign-up frame with the step list), RegisterResult
                      (the finished/closed card) and Register.css, used by both registration pages
   charts/            ColumnChart (the bar chart used by the dashboards)
+  portal/            CommandPalette: the "Search or jump to" box in the portal top bar (Ctrl/Cmd K). A search
+                     opens a list page with ?q=, and BookingMonitoring, ProviderManagement, UserManagement and
+                     BookingRequests start their search box from it.
   common/            route guard (ProtectedRoute), loading spinner, sign-out button, Logo (the LingkodHub logo
                      used in every header, sidebar, footer and printout; the same mark is public/favicon.svg)
 styles/              stylesheets shared by several pages (see "Styles" below)
@@ -172,7 +177,7 @@ pages/               one file per screen, by role, then by topic (table below)
 - **All CSS is global.** Every stylesheet ends up in one bundle, so a class defined anywhere applies everywhere.
   Newer styles use a short prefix to avoid clashes: `pv-` (cards and charts), `ra-` (resident account),
   `rr-` (resident lists), `pc-` (payments), `wp-` (work photos), `ts-` (time slots), `rs-` (reschedule), `pa-` (price change), `bk-` (quantity picker on the booking page),
-  `mp-` (the resident phone tab bar), `lkh-` (the logo), `rg-` (the registration pages; their older form classes are restyled
+  `mp-` (the resident phone tab bar), `lkh-` (the logo), `shl-` (the admin/provider frame), `rg-` (the registration pages; their older form classes are restyled
   under `.rg-main`).
 - Older stylesheets share plain names such as `.user-name`, `.provider-name`, `.provider-rating`, `.price-value`
   and `.section-title`, and those rules leak between pages. A component that uses such names scopes its rules

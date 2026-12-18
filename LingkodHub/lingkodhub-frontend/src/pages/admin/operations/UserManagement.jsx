@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import AdminLayout from '../../../layouts/AdminLayout';
 import api, { getErrorMessage } from '../../../api/client';
 import { formatBookingDate, formatDateTime, statusMeta } from '../../../utils/bookings';
@@ -220,8 +220,10 @@ const UserDialog = ({ userId, onClose, onChanged }) => {
 const UserManagement = () => {
   const [status, setStatus] = useState('');
   const [role, setRole] = useState('');
-  const [search, setSearch] = useState('');
-  const [q, setQ] = useState('');
+  const [params] = useSearchParams();
+  // ?q= comes from the top bar search.
+  const [search, setSearch] = useState(() => params.get('q') ?? '');
+  const [q, setQ] = useState(() => (params.get('q') ?? '').trim());
   const [page, setPage] = useState(1);
   const [refresh, setRefresh] = useState(0);
   const [openId, setOpenId] = useState(null);

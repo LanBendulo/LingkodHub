@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import AdminLayout from '../../../layouts/AdminLayout';
 import api, { getErrorMessage } from '../../../api/client';
 import ProviderReviewModal from '../../../components/admin/ProviderReviewModal';
@@ -30,8 +31,10 @@ const ProviderAvatar = ({ provider }) => {
 };
 
 const ProviderManagement = () => {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [params] = useSearchParams();
+  // ?q= comes from the top bar search.
+  const [searchTerm, setSearchTerm] = useState(() => params.get('q') ?? '');
+  const [debouncedSearch, setDebouncedSearch] = useState(() => (params.get('q') ?? '').trim());
   const [statusFilter, setStatusFilter] = useState('');
   const [providers, setProviders] = useState([]);
   const [counts, setCounts] = useState({ all: 0, pending: 0, approved: 0, rejected: 0 });

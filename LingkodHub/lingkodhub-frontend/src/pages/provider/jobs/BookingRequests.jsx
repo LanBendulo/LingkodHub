@@ -25,8 +25,9 @@ const BookingRequests = () => {
   const filterId = FILTERS.some((f) => f.id === searchParams.get('tab')) ? searchParams.get('tab') : 'all';
   const filter = FILTERS.find((f) => f.id === filterId);
 
-  const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  // ?q= comes from the top bar search.
+  const [search, setSearch] = useState(() => searchParams.get('q') ?? '');
+  const [debouncedSearch, setDebouncedSearch] = useState(() => (searchParams.get('q') ?? '').trim());
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search.trim()), 350);
     return () => clearTimeout(timer);
