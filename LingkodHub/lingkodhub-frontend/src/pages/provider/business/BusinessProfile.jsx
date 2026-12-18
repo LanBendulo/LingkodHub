@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import ProviderLayout from '../../../layouts/ProviderLayout';
 import api, { getErrorMessage } from '../../../api/client';
 import { formatDateTime } from '../../../utils/bookings';
-import { formatRating, initials, peso } from '../../../utils/providers';
+import { formatRating, initials, perUnit, peso } from '../../../utils/providers';
 import '../ProviderPages.css';
 import '../../../styles/cards-and-charts.css';
 
@@ -225,7 +225,9 @@ const BusinessProfile = () => {
                 {profile.services.map((s) => (
                   <li key={s.id} className="pv-job" style={{ padding: '0.5rem 0.75rem' }}>
                     <div className="pv-job-main"><div className="pv-job-title" style={{ fontSize: '0.875rem' }}>{s.name}</div></div>
-                    <strong>{peso(s.price)}</strong>
+                    <strong style={{ whiteSpace: 'nowrap' }}>
+                      {peso(s.price)}{s.priceUnit && <span className="pv-service-unit">{perUnit(s)}</span>}
+                    </strong>
                     {!s.isAvailable && <span className="pv-badge" style={{ color: '#475569', background: '#f1f5f9' }}>Hidden</span>}
                   </li>
                 ))}

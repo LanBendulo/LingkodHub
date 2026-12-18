@@ -129,7 +129,7 @@ class BookingNotification extends AppNotification
 
         [$title, $message, $link, $icon, $tone] = match ($this->event) {
             self::REQUESTED => ['New booking request',
-                "{$resident} requested {$service} on {$when}.", $providerLink, 'bi-inbox', 'warning'],
+                "{$resident} requested {$service}".($booking->quantityLabel() ? " for {$booking->quantityLabel()}" : '')." on {$when}.", $providerLink, 'bi-inbox', 'warning'],
             self::CANCELLED_BY_RESIDENT => ['Booking cancelled',
                 "{$resident} cancelled {$service} on {$when}.{$reason}", $providerLink, 'bi-x-circle', 'danger'],
             self::ACCEPTED => ['Booking accepted',

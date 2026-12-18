@@ -9,7 +9,7 @@ import PriceChange from '../../../components/bookings/PriceChange';
 import Reschedule from '../../../components/bookings/Reschedule';
 import api, { getErrorMessage } from '../../../api/client';
 import { useBooking } from '../../../hooks/useBooking';
-import { initials, peso } from '../../../utils/providers';
+import { initials, perUnit, peso } from '../../../utils/providers';
 import {
   buildTimeline, closedLabel, formatBookingDate, formatBookingTime, formatDateTime, isClosedStatus, paymentLabel, statusMeta,
 } from '../../../utils/bookings';
@@ -306,7 +306,7 @@ const JobDetails = () => {
               <div style={{ marginBottom: '0.75rem' }}>
                 <div style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: '0.375rem' }}>Typical Range</div>
                 <div style={{ fontSize: '1rem', fontWeight: '700', color: '#64748b' }}>
-                  {peso(booking.service.minPrice)}–{peso(booking.service.maxPrice)}
+                  {peso(booking.service.minPrice)}–{peso(booking.service.maxPrice)}{perUnit(booking)}
                 </div>
               </div>
               <div>
@@ -314,6 +314,11 @@ const JobDetails = () => {
                 <div style={{ fontSize: '1.75rem', fontWeight: '800', color: '#2563eb', letterSpacing: '-0.03em' }}>
                   {peso(booking.servicePrice)}
                 </div>
+                {booking.priceUnit && (
+                  <div style={{ fontSize: '0.8125rem', color: '#475569', marginTop: '0.25rem' }}>
+                    {booking.quantityLabel} × {peso(booking.unitPrice)}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -417,7 +422,7 @@ const JobDetails = () => {
             <div className="modal-body-provider">
               <p style={{ marginBottom: ACTIONS[action].reason ? '0.5rem' : 0 }}>
                 <strong>Resident:</strong> {booking.resident.name}<br />
-                <strong>Service:</strong> {booking.service.name}<br />
+                <strong>Service:</strong> {booking.service.name}{booking.quantityLabel && ` (${booking.quantityLabel})`}<br />
                 <strong>Date:</strong> {formatBookingDate(booking.date)} at {formatBookingTime(booking.time)}<br />
                 <strong>Price:</strong> {peso(booking.servicePrice)}
               </p>

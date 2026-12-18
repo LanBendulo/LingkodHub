@@ -161,7 +161,9 @@ const BookingRequests = () => {
                       </div>
                       <div className="detail-content">
                         <div className="detail-label">Service</div>
-                        <div className="detail-value">{booking.service.name}</div>
+                        <div className="detail-value">
+                          {booking.service.name}{booking.quantityLabel && ` (${booking.quantityLabel})`}
+                        </div>
                       </div>
                     </div>
                     <div className="booking-detail-item">

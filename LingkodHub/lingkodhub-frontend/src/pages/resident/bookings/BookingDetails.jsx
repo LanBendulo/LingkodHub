@@ -12,7 +12,7 @@ import Reschedule from '../../../components/bookings/Reschedule';
 import PaymentStageBadge from '../../../components/payments/PaymentStageBadge';
 import api, { getErrorMessage } from '../../../api/client';
 import { useBooking } from '../../../hooks/useBooking';
-import { formatRating, peso } from '../../../utils/providers';
+import { formatRating, perUnit, peso } from '../../../utils/providers';
 import {
   buildTimeline, formatBookingDate, formatBookingTime, formatDateTime, isClosedStatus, paymentLabel, statusMeta,
 } from '../../../utils/bookings';
@@ -344,14 +344,22 @@ const BookingDetails = () => {
                 <div className="pricing-display">
                   <div className="pricing-comparison-row">
                     <div className="pricing-item">
-                      <span className="pricing-item-label">Provider Price</span>
+                      <span className="pricing-item-label">Service Price</span>
                       <span className="pricing-item-value provider-price">{peso(servicePrice)}</span>
                     </div>
                     <div className="pricing-item">
-                      <span className="pricing-item-label">Typical Range</span>
+                      <span className="pricing-item-label">Typical Range{booking.priceUnit && ` (per ${booking.priceUnit})`}</span>
                       <span className="pricing-item-value average-price">{peso(booking.service.minPrice)}–{peso(booking.service.maxPrice)}</span>
                     </div>
                   </div>
+                  {booking.priceUnit && (
+                    <div className="pricing-info-row">
+                      <span className="pricing-info-label">Booked</span>
+                      <span className="pricing-info-value">
+                        {booking.quantityLabel} × {peso(booking.unitPrice)}{perUnit(booking)}
+                      </span>
+                    </div>
+                  )}
                   {booking.platformFee > 0 && (
                     <div className="pricing-info-row">
                       <span className="pricing-info-label">Platform Fee</span>
@@ -364,7 +372,10 @@ const BookingDetails = () => {
                   </div>
                   <div className="pricing-disclaimer">
                     <i className="bi bi-info-circle"></i>
-                    <span>The price was set when you booked. If extra work is needed, the provider must ask you to approve a new price here.</span>
+                    <span>
+                      The price was set when you booked and covers the work only. If parts, materials or extra work are
+                      needed, the provider must ask you to approve a new price here first.
+                    </span>
                   </div>
                 </div>
               </div>

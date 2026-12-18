@@ -36,6 +36,7 @@ class ProviderListingResource extends JsonResource
                 'name' => $ps->service->name,
                 'category' => $ps->service->category?->name,
                 'price' => (float) $ps->price,
+                ...$ps->service->pricingData(),
             ])->values(),
         ];
     }

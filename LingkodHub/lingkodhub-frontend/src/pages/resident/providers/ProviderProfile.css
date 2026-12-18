@@ -1223,3 +1223,19 @@
     padding: 0.4rem 0.625rem;
   }
 }
+
+/* Labor-only note above the services */
+.pp-price-note {
+  display: flex;
+  gap: 0.4rem;
+  margin: -0.5rem 0 1rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: #475569;
+}
+
+.pp-price-note i {
+  color: #2563eb;
+  margin-top: 0.1rem;
+}
+

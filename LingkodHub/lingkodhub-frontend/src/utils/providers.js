@@ -5,6 +5,19 @@ export const peso = (value) =>
     ? '—'
     : `₱${Number(value).toLocaleString('en-PH', { maximumFractionDigits: 2 })}`;
 
+/** " / aircon" after a price for services priced per unit; '' for a job priced as a whole. */
+export const perUnit = (item) => (item?.priceUnit ? ` / ${item.priceUnit}` : '');
+
+/** "1 aircon", "3 aircons" (item has priceUnit and priceUnitPlural, from a service or a booking). */
+export const quantityText = (quantity, item) =>
+  `${quantity} ${Number(quantity) === 1 ? item.priceUnit : item.priceUnitPlural}`;
+
+/** Prices are for the work; parts and materials are agreed during the job (see components/bookings/PriceChange). */
+export const PRICE_NOTE =
+  'Prices cover the work only. If parts or materials are needed, the provider asks you to approve the added cost first.';
+export const PROVIDER_PRICE_NOTE =
+  'Set the price for your work only. If a job needs parts or materials, propose the added cost during the job; the resident approves it before paying.';
+
 export const initials = (name = '') =>
   name.split(' ').filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
 

@@ -160,7 +160,9 @@ const MyBookings = () => {
                       <div className="booking-info-grid">
                         <div className="info-item">
                           <div className="info-label"><i className="bi bi-briefcase"></i> Service</div>
-                          <div className="info-value">{booking.service.name}</div>
+                          <div className="info-value">
+                            {booking.service.name}{booking.quantityLabel && ` (${booking.quantityLabel})`}
+                          </div>
                         </div>
                         <div className="info-item">
                           <div className="info-label"><i className="bi bi-calendar3"></i> Date</div>

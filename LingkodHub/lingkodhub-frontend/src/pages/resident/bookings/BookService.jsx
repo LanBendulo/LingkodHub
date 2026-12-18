@@ -6,7 +6,7 @@ import TimeSlotPicker from '../../../components/bookings/TimeSlotPicker';
 import api, { getErrorMessage } from '../../../api/client';
 import { useBarangays } from '../../../hooks/useBarangays';
 import { DAVAO_CITY } from '../../../data/davaoCity';
-import { formatRating, peso } from '../../../utils/providers';
+import { PRICE_NOTE, formatRating, perUnit, peso, quantityText } from '../../../utils/providers';
 import { PAYMENT_METHODS, formatBookingDate, formatBookingTime, paymentLabel, todayInDavao } from '../../../utils/bookings';
 import './BookService.css';
 
@@ -16,6 +16,7 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 // Server field -> [form field, step it is on]
 const SERVER_FIELDS = {
   provider_service_id: ['service', 1],
+  quantity: ['quantity', 1],
   booking_date: ['preferredDate', 2],
   booking_time: ['preferredTime', 2],
   address: ['street', 2],
@@ -49,6 +50,8 @@ const BookService = () => {
   const [provider, setProvider] = useState(null);
   const [loadError, setLoadError] = useState('');
   const [selectedServiceId, setSelectedServiceId] = useState(initialServiceId);
+  // How many units (aircons, outlets, ...) for services priced per unit; always 1 for a job priced as a whole.
+  const [quantity, setQuantity] = useState(1);
 
   const [currentStep, setCurrentStep] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -132,6 +135,16 @@ const BookService = () => {
     providerPrice: selected.price,
     averagePrice: selected.averagePrice ?? selected.basePrice,
     pricingLabel: pricingLabelFor(selected),
+  };
+  const perUnitService = !!service?.priceUnit;
+  const units = perUnitService ? quantity : 1;
+  const subtotal = service ? Math.round(service.providerPrice * units * 100) / 100 : 0;
+
+  const changeQuantity = (value) => {
+    const max = service?.maxQuantity ?? 1;
+    const next = Math.min(max, Math.max(1, Math.floor(Number(value)) || 1));
+    setQuantity(next);
+    setErrors((prev) => ({ ...prev, quantity: '' }));
   };
 
   const handleChange = (e) => {
@@ -229,6 +242,7 @@ const BookService = () => {
 
     const form = new FormData();
     form.append('provider_service_id', service.id);
+    if (perUnitService) form.append('quantity', String(units));
     form.append('booking_date', bookingData.preferredDate);
     form.append('booking_time', bookingData.preferredTime);
     form.append('address', `${bookingData.houseNo.trim()} ${bookingData.street.trim()}`);
@@ -311,7 +325,8 @@ const BookService = () => {
 
             <h1 className="success-title">Booking Request Sent</h1>
             <p className="success-subtitle">
-              {createdBooking.reference} · {createdBooking.service.name} with {createdBooking.provider.businessName}
+              {createdBooking.reference} · {createdBooking.service.name}
+              {createdBooking.quantityLabel && ` (${createdBooking.quantityLabel})`} with {createdBooking.provider.businessName}
               <br />
               {formatBookingDate(createdBooking.date)} at {formatBookingTime(createdBooking.time)} · {peso(createdBooking.totalAmount)}
             </p>
@@ -478,7 +493,7 @@ const BookService = () => {
                                 type="radio"
                                 name="service"
                                 checked={option.id === selectedServiceId}
-                                onChange={() => { setSelectedServiceId(option.id); setErrors({}); }}
+                                onChange={() => { setSelectedServiceId(option.id); setQuantity(1); setErrors({}); }}
                               />
                               <div className="service-icon-compact">
                                 <i className={`bi ${option.categoryIcon || 'bi-tools'}`}></i>
@@ -488,7 +503,10 @@ const BookService = () => {
                                 <h4 className="service-name-compact">{option.name}</h4>
                               </div>
                             </div>
-                            <strong style={{ color: '#2563eb' }}>{peso(option.price)}</strong>
+                            <strong style={{ color: '#2563eb', whiteSpace: 'nowrap' }}>
+                              {peso(option.price)}
+                              {option.priceUnit && <span className="bk-per-unit">{perUnit(option)}</span>}
+                            </strong>
                           </div>
                         </label>
                       ))}
@@ -507,6 +525,41 @@ const BookService = () => {
                             {service.pricingLabel}
                           </span>
                         </div>
+
+                        {perUnitService && (
+                          <div className="bk-qty">
+                            <div>
+                              <label className="form-label-enhanced" htmlFor="bk-qty-input" style={{ marginBottom: '0.15rem' }}>
+                                How many {service.priceUnitPlural}?
+                              </label>
+                              <div className="bk-qty-hint">
+                                {peso(service.providerPrice)} per {service.priceUnit} · up to {service.maxQuantity} per booking
+                              </div>
+                            </div>
+                            <div className="bk-qty-control">
+                              <button type="button" onClick={() => changeQuantity(units - 1)} disabled={units <= 1} aria-label={`One ${service.priceUnit} less`}>
+                                <i className="bi bi-dash-lg"></i>
+                              </button>
+                              <input
+                                id="bk-qty-input"
+                                type="number"
+                                inputMode="numeric"
+                                min="1"
+                                max={service.maxQuantity}
+                                value={units}
+                                onChange={(e) => changeQuantity(e.target.value)}
+                              />
+                              <button type="button" onClick={() => changeQuantity(units + 1)} disabled={units >= service.maxQuantity} aria-label={`One more ${service.priceUnit}`}>
+                                <i className="bi bi-plus-lg"></i>
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                        {errors.quantity && <div className="invalid-feedback d-block">{errors.quantity}</div>}
+
+                        <p className="bk-price-note">
+                          <i className="bi bi-info-circle"></i> {PRICE_NOTE}
+                        </p>
                       </div>
                     )}
                   </div>
@@ -821,15 +874,27 @@ const BookService = () => {
                       <h4 className="pricing-summary-title">Pricing Summary</h4>
                       <div className="pricing-comparison-grid">
                         <div className="pricing-row-large">
-                          <span>Provider Price:</span>
+                          <span>Provider Price{perUnitService ? ` (per ${service.priceUnit})` : ''}:</span>
                           <span className="price-value-large">{peso(service.providerPrice)}</span>
                         </div>
+                        {perUnitService && (
+                          <>
+                            <div className="pricing-row">
+                              <span>Quantity:</span>
+                              <span>{quantityText(units, service)}</span>
+                            </div>
+                            <div className="pricing-row">
+                              <span>Service Subtotal:</span>
+                              <span>{peso(service.providerPrice)} × {units} = {peso(subtotal)}</span>
+                            </div>
+                          </>
+                        )}
                         <div className="pricing-row">
-                          <span>Platform Average:</span>
+                          <span>Platform Average{perUnitService ? ` (per ${service.priceUnit})` : ''}:</span>
                           <span className="price-value">{peso(service.averagePrice)}</span>
                         </div>
                         <div className="pricing-row">
-                          <span>Typical Price Range:</span>
+                          <span>Typical Price Range{perUnitService ? ` (per ${service.priceUnit})` : ''}:</span>
                           <span className="price-value-range">{peso(service.minPrice)}–{peso(service.maxPrice)}</span>
                         </div>
                         <div className="pricing-row">
@@ -842,7 +907,7 @@ const BookService = () => {
                         </div>
                         <div className="pricing-row-large">
                           <span>Total to Pay:</span>
-                          <span className="price-value-large">{peso(service.providerPrice + platformFee)}</span>
+                          <span className="price-value-large">{peso(subtotal + platformFee)}</span>
                         </div>
                       </div>
 
@@ -858,7 +923,7 @@ const BookService = () => {
 
                       <div className="pricing-notice-small">
                         <i className="bi bi-info-circle"></i>
-                        The price is locked in when you book. Discuss any extra work with the provider before they start.
+                        The price is locked in when you book. {PRICE_NOTE}
                       </div>
                     </div>
 
@@ -928,7 +993,9 @@ const BookService = () => {
                     <div className="summary-section">
                       <div className="summary-label">Service</div>
                       <div className="summary-value">{service.name}</div>
-                      <div className="summary-meta">{service.category}</div>
+                      <div className="summary-meta">
+                        {service.category}{perUnitService && ` · ${quantityText(units, service)}`}
+                      </div>
                     </div>
                   </>
                 )}
@@ -969,8 +1036,17 @@ const BookService = () => {
                       <div className="summary-price-comparison">
                         <div className="summary-price-row-main">
                           <span className="summary-label-bold">Provider Price</span>
-                          <span className="summary-price-large">{peso(service.providerPrice)}</span>
+                          <span className="summary-price-large">
+                            {peso(service.providerPrice)}
+                            {perUnitService && <span className="bk-per-unit">{perUnit(service)}</span>}
+                          </span>
                         </div>
+                        {perUnitService && (
+                          <div className="summary-price-row-secondary">
+                            <span className="summary-label-small">× {quantityText(units, service)}</span>
+                            <span className="summary-price-small">{peso(subtotal)}</span>
+                          </div>
+                        )}
                         <div className="summary-price-row-secondary">
                           <span className="summary-label-small">Platform Average</span>
                           <span className="summary-price-small">{peso(service.averagePrice)}</span>
@@ -1001,7 +1077,7 @@ const BookService = () => {
                     )}
                     <div className="summary-total">
                       <span>Total</span>
-                      <span className="total-amount">{peso(service.providerPrice + platformFee)}</span>
+                      <span className="total-amount">{peso(subtotal + platformFee)}</span>
                     </div>
                   </>
                 )}

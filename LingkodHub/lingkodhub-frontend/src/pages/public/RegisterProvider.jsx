@@ -8,6 +8,7 @@ import SelfieCapture from '../../components/provider/SelfieCapture';
 import { useServiceCategories } from '../../hooks/useServiceCategories';
 import { usePlatform } from '../../hooks/usePlatform';
 import api, { getErrorMessage } from '../../api/client';
+import { perUnit, peso } from '../../utils/providers';
 import './RegisterProvider.css';
 
 // Server field name -> [form error key, step it is on]. "services.*" errors go to "services".
@@ -58,6 +59,7 @@ const RegisterProvider = () => {
       averagePrice: service.averagePrice,
       estimatedDuration: service.estimatedDuration,
       description: service.description,
+      priceUnit: service.priceUnit,
     })),
   }));
   const [currentStep, setCurrentStep] = useState(1);
@@ -1045,7 +1047,7 @@ const RegisterProvider = () => {
 
                                 {isSelected && (
                                   <div className="service-price-input">
-                                    <label className="price-label">Starting Price</label>
+                                    <label className="price-label">Your price{service.priceUnit ? ` per ${service.priceUnit}` : ' for the job'}</label>
                                     <div className="price-input-wrapper">
                                       <span className="currency">₱</span>
                                       <input
@@ -1058,7 +1060,8 @@ const RegisterProvider = () => {
                                       />
                                     </div>
                                     <small className="price-hint">
-                                      This is the starting price shown to residents
+                                      Typical {peso(service.minimumPrice)}–{peso(service.maximumPrice)}{perUnit(service)}.
+                                      For your work only: parts and materials are agreed with the resident during the job.
                                     </small>
                                   </div>
                                 )}
@@ -1278,7 +1281,7 @@ const RegisterProvider = () => {
                       return (
                         <div key={serviceId} className="service-review-item">
                           <span className="service-name">{service?.name}</span>
-                          <span className="service-price">₱{data.price}</span>
+                          <span className="service-price">{peso(data.price)}{perUnit(service)}</span>
                         </div>
                       );
                     })}

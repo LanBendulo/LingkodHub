@@ -45,6 +45,7 @@ class ProviderProfileResource extends JsonResource
                 'serviceId' => $ps->service_id,
                 'name' => $ps->service->name,
                 'price' => (float) $ps->price,
+                ...$ps->service->pricingData(),
                 'isAvailable' => $ps->is_available,
             ])->values(),
             'serviceAreas' => $this->serviceAreas->pluck('name')->values(),

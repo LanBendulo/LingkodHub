@@ -24,6 +24,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -115,6 +116,14 @@ class BookingController extends Controller
             ]);
         }
 
+        $service = $providerService->service;
+        $quantity = $service->isPerUnit() ? (int) ($data['quantity'] ?? 1) : 1;
+        if ($quantity > ($max = $service->pricingData()['maxQuantity'])) {
+            throw ValidationException::withMessages([
+                'quantity' => "You can book up to {$max} ".Str::plural($service->price_unit, $max).' at a time. For more, please make another booking.',
+            ]);
+        }
+
         $provider = $providerService->provider;
         $barangayId = Barangay::where('name', $data['barangay'])->value('id');
         if (! $schedule->servesBarangay($provider, $barangayId)) {
@@ -141,7 +150,7 @@ class BookingController extends Controller
         $storedPaths = [];
 
         try {
-            $booking = DB::transaction(function () use ($request, $data, $resident, $providerService, $fee, $barangayId, &$storedPaths) {
+            $booking = DB::transaction(function () use ($request, $data, $resident, $providerService, $service, $quantity, $fee, $barangayId, &$storedPaths) {
                 $booking = Booking::create([
                     'resident_id' => $resident->id,
                     'provider_service_id' => $providerService->id,
@@ -151,7 +160,11 @@ class BookingController extends Controller
                     'address' => $data['address'],
                     'notes' => $data['notes'],
                     'platform_fee' => $fee,
-                    'total_amount' => (float) $providerService->price + $fee, // price fixed at booking time
+                    // Price fixed at booking time: the provider's price (per unit or per job) times the quantity.
+                    'quantity' => $quantity,
+                    'unit_price' => $providerService->price,
+                    'price_unit' => $service->isPerUnit() ? $service->price_unit : null,
+                    'total_amount' => round((float) $providerService->price * $quantity + $fee, 2),
                     'status' => Booking::STATUS_PENDING,
                 ]);
                 $booking->history()->create(['status' => Booking::STATUS_PENDING, 'changed_by' => $request->user()->id]);

@@ -44,6 +44,7 @@ class AdminProviderResource extends JsonResource
                 'name' => $ps->service->name,
                 'category' => $ps->service->category?->name,
                 'price' => (float) $ps->price,
+                ...$ps->service->pricingData(),
                 'basePrice' => (float) $ps->service->base_price,
                 'minPrice' => (float) $ps->service->min_price,
                 'maxPrice' => (float) $ps->service->max_price,

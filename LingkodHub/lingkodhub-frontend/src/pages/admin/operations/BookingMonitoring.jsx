@@ -215,7 +215,9 @@ const BookingMonitoring = () => {
                     </td>
                     <td>
                       <div style={{ fontWeight: 600 }}>{booking.service.name}</div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{booking.service.category}</div>
+                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                        {booking.service.category}{booking.quantityLabel && ` · ${booking.quantityLabel}`}
+                      </div>
                     </td>
                     <td>{booking.resident.name}</td>
                     <td>{booking.provider.businessName}</td>

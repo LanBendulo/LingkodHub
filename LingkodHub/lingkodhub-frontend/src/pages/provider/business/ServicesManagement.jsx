@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import ProviderLayout from '../../../layouts/ProviderLayout';
 import api, { getErrorMessage } from '../../../api/client';
-import { peso } from '../../../utils/providers';
+import { PROVIDER_PRICE_NOTE, perUnit, peso } from '../../../utils/providers';
 import '../ProviderPages.css';
 import '../../../styles/cards-and-charts.css';
 
@@ -70,13 +70,16 @@ const ServiceDialog = ({ catalog, editing, onClose, onSaved }) => {
             </p>
           )}
           <div className="pv-field">
-            <label htmlFor="pv-price">Your price (₱)</label>
+            <label htmlFor="pv-price">Your price (₱){service?.priceUnit && ` per ${service.priceUnit}`}</label>
             <input id="pv-price" className="pv-input" type="number" step="1" min={service?.minPrice} max={service?.maxPrice}
               value={price} onChange={(e) => { setPrice(e.target.value); setError(''); }} disabled={saving || !service} />
             {service && (
               <div className="pv-hint">
-                Allowed: {peso(service.minPrice)} – {peso(service.maxPrice)} (typical {peso(service.basePrice)}).
-                Residents pay this plus LingkodHub&apos;s platform fee. Changes apply to new bookings only.
+                Allowed: {peso(service.minPrice)} – {peso(service.maxPrice)}{perUnit(service)} (typical {peso(service.basePrice)}).
+                {service.priceUnit
+                  ? ` Residents choose how many ${service.priceUnitPlural} (up to ${service.maxQuantity}) and pay your price for each, plus LingkodHub's platform fee.`
+                  : " Residents pay this for the job, plus LingkodHub's platform fee."}
+                {' '}{PROVIDER_PRICE_NOTE} Changes apply to new bookings only.
               </div>
             )}
           </div>
@@ -142,7 +145,7 @@ const ServicesManagement = () => {
             <span>Services</span>
           </div>
           <h1 className="page-title">Services &amp; Prices</h1>
-          <p className="page-subtitle">What residents can book from you, and what you charge</p>
+          <p className="page-subtitle">What residents can book from you, and what you charge for your work</p>
         </div>
         {data && (
           <div className="header-actions-right">
@@ -183,6 +186,10 @@ const ServicesManagement = () => {
             </div>
           )}
 
+          <p className="pv-hint" style={{ marginTop: 0, marginBottom: '1rem' }}>
+            <i className="bi bi-info-circle me-1" style={{ color: '#2563eb' }}></i>{PROVIDER_PRICE_NOTE}
+          </p>
+
           <div className="pv-services">
             {services.map((service) => (
               <article key={service.id} className={`pv-service ${service.isAvailable ? '' : 'pv-service-off'}`}>
@@ -197,7 +204,10 @@ const ServicesManagement = () => {
                   </span>
                 </div>
                 <div>
-                  <div className="pv-service-price">{peso(service.price)}</div>
+                  <div className="pv-service-price">
+                    {peso(service.price)}
+                    {service.priceUnit && <span className="pv-service-unit">{perUnit(service)}</span>}
+                  </div>
                   <div className="pv-service-range">
                     Allowed {peso(service.minPrice)} – {peso(service.maxPrice)}
                     {(service.price < service.minPrice || service.price > service.maxPrice) && (

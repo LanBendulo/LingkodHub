@@ -34,6 +34,8 @@ There are three kinds of users, and both parts are organized around them:
 | Admin settings (fee, wallets, booking rules) | `app/Models/Setting.php`, Settings page in `pages/admin/system/` |
 | Dashboard, analytics and report figures | `app/Services/PlatformStats.php` |
 | Database tables | `database/migrations/` (diagram in `docs/erd/`) |
+| How a service is priced (per job, or per unit such as per aircon, and the most per booking) | `price_unit` and `max_quantity` in `database/seeders/data/service_catalog.json` (no unit = per job); the booking keeps `quantity`, `unit_price` and `price_unit` |
+| The "prices cover the work only" texts | `PRICE_NOTE` and `PROVIDER_PRICE_NOTE` in `lingkodhub-frontend/src/utils/providers.js` |
 | Demo accounts, barangays, service catalogue | `database/seeders/` |
 | Tests | `tests/Feature/` (one file per feature, e.g. `PaymentTest.php`) |
 
@@ -166,7 +168,7 @@ pages/               one file per screen, by role, then by topic (table below)
 
 - **All CSS is global.** Every stylesheet ends up in one bundle, so a class defined anywhere applies everywhere.
   Newer styles use a short prefix to avoid clashes: `pv-` (cards and charts), `ra-` (resident account),
-  `rr-` (resident lists), `pc-` (payments), `wp-` (work photos), `ts-` (time slots), `rs-` (reschedule), `pa-` (price change).
+  `rr-` (resident lists), `pc-` (payments), `wp-` (work photos), `ts-` (time slots), `rs-` (reschedule), `pa-` (price change), `bk-` (quantity picker on the booking page).
 - A stylesheet next to a page (e.g. `bookings/MyBookings.css`) belongs to that page.
 - A stylesheet at the root of a role folder is shared by that role's pages: `pages/provider/ProviderPages.css`,
   `pages/resident/ResidentLists.css`.

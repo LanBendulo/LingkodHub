@@ -42,6 +42,7 @@ class ProviderPublicProfileResource extends ProviderListingResource
                 'categoryIcon' => $ps->service->category?->icon,
                 'estimatedDuration' => $ps->service->estimated_duration,
                 'price' => (float) $ps->price,
+                ...$ps->service->pricingData(),
                 'basePrice' => (float) $ps->service->base_price,
                 'minPrice' => (float) $ps->service->min_price,
                 'maxPrice' => (float) $ps->service->max_price,

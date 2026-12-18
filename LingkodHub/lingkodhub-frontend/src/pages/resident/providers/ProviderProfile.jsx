@@ -3,7 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import MarketplaceLayout from '../../../layouts/MarketplaceLayout';
 import ProviderAvatar from '../../../components/marketplace/ProviderAvatar';
 import api, { getErrorMessage } from '../../../api/client';
-import { DAY_NAMES, formatRating, formatTime, peso, toBookingState } from '../../../utils/providers';
+import { DAY_NAMES, PRICE_NOTE, formatRating, formatTime, perUnit, peso, toBookingState } from '../../../utils/providers';
 import './ProviderProfile.css';
 
 const renderStars = (rating) => {
@@ -194,6 +194,9 @@ const ProviderProfile = () => {
                   <i className="bi bi-tools"></i>
                   Services Offered
                 </h2>
+                <p className="pp-price-note">
+                  <i className="bi bi-info-circle"></i> {PRICE_NOTE}
+                </p>
                 <div className="services-grid">
                   {provider.services.map((service) => (
                     <div key={service.id} className="service-card">
@@ -211,12 +214,14 @@ const ProviderProfile = () => {
 
                         <div className="service-pricing-grid">
                           <div className="pricing-item">
-                            <span className="pricing-label">Provider Price</span>
+                            <span className="pricing-label">Provider Price{service.priceUnit && ` (per ${service.priceUnit})`}</span>
                             <span className="pricing-value provider">{peso(service.price)}</span>
                           </div>
                           <div className="pricing-item">
                             <span className="pricing-label">Platform Average</span>
-                            <span className="pricing-value average">{peso(service.averagePrice ?? service.basePrice)}</span>
+                            <span className="pricing-value average">
+                              {peso(service.averagePrice ?? service.basePrice)}{perUnit(service)}
+                            </span>
                           </div>
                         </div>
 
@@ -229,7 +234,7 @@ const ProviderProfile = () => {
                           <div className="service-detail">
                             <i className="bi bi-graph-up-arrow"></i>
                             <span className="detail-label">Typical Range</span>
-                            <span className="detail-value">{peso(service.minPrice)}–{peso(service.maxPrice)}</span>
+                            <span className="detail-value">{peso(service.minPrice)}–{peso(service.maxPrice)}{perUnit(service)}</span>
                           </div>
                         </div>
                         <p className="service-description" style={{ marginTop: '0.5rem', fontSize: '0.75rem' }}>

@@ -53,6 +53,12 @@ const PaymentReceipt = ({ viewer }) => {
 
         <div className="pc-receipt-section">
           <div className="pc-receipt-row"><span>Service</span><span>{booking.service.name}</span></div>
+          {booking.priceUnit && (
+            <div className="pc-receipt-row">
+              <span>Quantity</span>
+              <span>{booking.quantityLabel} × {peso(booking.unitPrice)}</span>
+            </div>
+          )}
           <div className="pc-receipt-row"><span>Provider</span><span>{booking.provider.businessName}</span></div>
           <div className="pc-receipt-row">
             <span>Schedule</span>
@@ -61,7 +67,7 @@ const PaymentReceipt = ({ viewer }) => {
         </div>
 
         <div className="pc-receipt-section">
-          <div className="pc-receipt-row"><span>Service price</span><span>{peso(booking.servicePrice)}</span></div>
+          <div className="pc-receipt-row"><span>Service price (labor)</span><span>{peso(booking.servicePrice)}</span></div>
           <div className="pc-receipt-row"><span>Platform fee</span><span>{peso(booking.platformFee)}</span></div>
           {extras.length > 0 && (
             <div className="pc-receipt-row"><span>First payment</span><span>{peso(payment.amount)}</span></div>

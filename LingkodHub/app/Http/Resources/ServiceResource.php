@@ -22,6 +22,7 @@ class ServiceResource extends JsonResource
             'maxPrice' => (float) $this->max_price,
             // Average of providers' prices; null until providers offer this service.
             'averagePrice' => $average === null ? null : round((float) $average, 2),
+            ...$this->pricingData(),
             'estimatedDuration' => $this->estimated_duration,
             'isActive' => $this->is_active,
         ];

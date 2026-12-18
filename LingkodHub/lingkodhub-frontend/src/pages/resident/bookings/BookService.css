@@ -1985,3 +1985,133 @@ textarea.form-input-enhanced {
 @media (prefers-color-scheme: dark) {
   /* Dark mode styles can be added here in the future */
 }
+
+/* ========================================
+   PER-UNIT PRICING (bk-)
+   ======================================== */
+
+.bk-per-unit {
+  margin-left: 0.15rem;
+  font-size: 0.8em;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.bk-qty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+  padding: 0.875rem 1rem;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.bk-qty-hint {
+  font-size: 0.8125rem;
+  color: #64748b;
+}
+
+.bk-qty-control {
+  display: inline-flex;
+  align-items: center;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.bk-qty-control button {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: transparent;
+  color: #2563eb;
+  font-size: 1rem;
+}
+
+.bk-qty-control button:hover:not(:disabled) {
+  background: #eff6ff;
+}
+
+.bk-qty-control button:disabled {
+  color: #cbd5e1;
+}
+
+.bk-qty-control input {
+  width: 52px;
+  height: 40px;
+  border: 0;
+  border-left: 1px solid #e2e8f0;
+  border-right: 1px solid #e2e8f0;
+  text-align: center;
+  font-weight: 700;
+  font-size: 1rem;
+  color: #0f172a;
+  -moz-appearance: textfield;
+}
+
+.bk-qty-control input::-webkit-outer-spin-button,
+.bk-qty-control input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.bk-qty-control input:focus {
+  outline: 2px solid #2563eb;
+  outline-offset: -2px;
+}
+
+.bk-price-note {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0.875rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: #475569;
+}
+
+.bk-price-note i {
+  color: #2563eb;
+  margin-top: 0.1rem;
+}
+
+/* RegisterResident.css and MyBookings.css use the same class names, and all CSS is global:
+   keep this page's own layout for them. */
+.booking-summary-card .summary-section {
+  display: block;
+  padding: 0;
+  border-bottom: 0;
+}
+
+.booking-summary-card .summary-label {
+  display: block;
+  min-width: 0;
+}
+
+.booking-summary-card .summary-pricing-header .summary-label {
+  margin-bottom: 0;
+}
+
+.booking-summary-card .summary-value {
+  text-align: left;
+  font-weight: 700;
+}
+
+.pricing-summary-card .price-value {
+  font-size: inherit;
+  font-weight: 600;
+  color: inherit;
+  letter-spacing: normal;
+}
+
+.booking-summary-card .summary-price-large .bk-per-unit {
+  display: block;
+  margin: 0;
+  font-size: 0.75rem;
+  letter-spacing: 0;
+  text-align: right;
+}

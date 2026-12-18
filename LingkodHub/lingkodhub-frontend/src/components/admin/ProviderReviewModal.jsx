@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import api, { getErrorMessage } from '../../api/client';
 import './ProviderReviewModal.css';
 import { STATUS_LABELS } from './providerStatus';
+import { perUnit, peso } from '../../utils/providers';
 
 const ID_TYPE_LABELS = {
   'national-id': 'National ID (PhilSys)',
@@ -14,7 +15,6 @@ const ID_TYPE_LABELS = {
 };
 
 
-const peso = (value) => `₱${Number(value).toLocaleString('en-PH', { maximumFractionDigits: 2 })}`;
 
 const formatDate = (iso) =>
   iso ? new Date(iso).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
@@ -154,9 +154,9 @@ const ProviderReviewModal = ({ providerId, onClose, onDecided }) => {
                           <td>{service.name}</td>
                           <td>{service.category}</td>
                           <td className={outside ? 'prm-price-flag' : ''} title={outside ? 'Outside the usual range' : undefined}>
-                            {peso(service.price)} {outside && <i className="bi bi-exclamation-triangle-fill"></i>}
+                            {peso(service.price)}{perUnit(service)} {outside && <i className="bi bi-exclamation-triangle-fill"></i>}
                           </td>
-                          <td className="prm-muted">{peso(service.minPrice)} – {peso(service.maxPrice)}</td>
+                          <td className="prm-muted">{peso(service.minPrice)} – {peso(service.maxPrice)}{perUnit(service)}</td>
                         </tr>
                       );
                     })}

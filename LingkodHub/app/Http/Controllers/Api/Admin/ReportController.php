@@ -122,7 +122,7 @@ class ReportController extends Controller
     private function bookingRows(PlatformStats $stats): array
     {
         $header = ['Reference', 'Requested (Davao time)', 'Job date', 'Job time', 'Service', 'Category', 'Barangay', 'Resident',
-            'Provider', 'Status', 'Cancelled by', 'Late cancellation', 'Service price', 'Platform fee', 'Total', 'Payment method', 'Payment'];
+            'Provider', 'Status', 'Cancelled by', 'Late cancellation', 'Quantity', 'Service price', 'Platform fee', 'Total', 'Payment method', 'Payment'];
 
         $rows = $stats->requested()
             ->with(['providerService.service.category', 'providerService.provider', 'resident.user', 'barangay', 'payment'])
@@ -140,6 +140,7 @@ class ReportController extends Controller
                 self::label($b->status),
                 $b->status === Booking::STATUS_CANCELLED ? self::label($b->cancelled_by) : '',
                 $b->status === Booking::STATUS_CANCELLED ? ($b->late_cancellation ? 'Yes' : 'No') : '',
+                $b->quantityLabel() ?? '1 job',
                 round((float) $b->total_amount - (float) $b->platform_fee, 2),
                 (float) $b->platform_fee,
                 (float) $b->total_amount,

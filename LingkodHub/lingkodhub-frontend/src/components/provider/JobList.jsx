@@ -24,6 +24,7 @@ const JobList = ({ bookings, showDate = false, empty = 'Nothing here.', onStart 
               <div className="pv-job-title">
                 <i className={`bi ${booking.service.categoryIcon || 'bi-tools'} me-1`}></i>
                 {booking.service.name}
+                {booking.quantityLabel && <span className="pv-job-qty"> · {booking.quantityLabel}</span>}
               </div>
               <div className="pv-job-meta">
                 {booking.resident.name} · {booking.barangay} · {peso(booking.servicePrice)} · {booking.reference}

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 class Booking extends Model
 {
@@ -73,7 +74,7 @@ class Booking extends Model
 
     protected $fillable = [
         'resident_id', 'provider_service_id', 'barangay_id', 'booking_date', 'booking_time', 'address',
-        'latitude', 'longitude', 'platform_fee', 'total_amount', 'notes', 'status', 'cancel_reason',
+        'latitude', 'longitude', 'platform_fee', 'quantity', 'unit_price', 'price_unit', 'total_amount', 'notes', 'status', 'cancel_reason',
         'cancelled_by', 'late_cancellation',
     ];
 
@@ -82,6 +83,8 @@ class Booking extends Model
         return [
             'booking_date' => 'date:Y-m-d',
             'platform_fee' => 'decimal:2',
+            'quantity' => 'integer',
+            'unit_price' => 'decimal:2',
             'total_amount' => 'decimal:2',
             'response_reminder_sent_at' => 'datetime',
             'reminder_sent_at' => 'datetime',
@@ -137,6 +140,16 @@ class Booking extends Model
     public function servicePrice(): float
     {
         return round((float) $this->total_amount - (float) $this->platform_fee, 2);
+    }
+
+    /** "3 aircons" for a per-unit booking, null for a job priced as a whole. */
+    public function quantityLabel(): ?string
+    {
+        if (! $this->price_unit) {
+            return null;
+        }
+
+        return $this->quantity.' '.Str::plural($this->price_unit, (int) $this->quantity);
     }
 
     public function reschedules(): HasMany

@@ -32,6 +32,8 @@ class StoreBookingRequest extends FormRequest
 
         return [
             'provider_service_id' => ['required', 'integer', 'exists:provider_services,id'],
+            // How many units, for services priced per unit (checked against the service's limit in the controller).
+            'quantity' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'booking_date' => ['required', 'date_format:Y-m-d', "after_or_equal:{$today}", "before_or_equal:{$lastDay}"],
             'booking_time' => ['required', 'date_format:H:i', 'after_or_equal:06:00', 'before_or_equal:20:00'],
             'address' => ['required', 'string', 'max:255'],
@@ -59,6 +61,7 @@ class StoreBookingRequest extends FormRequest
             'barangay.exists' => 'Please choose a barangay from the list.',
             'notes.required' => 'Please describe the problem so the provider can prepare.',
             'payment_method.in' => 'This payment method is not available right now. Please choose another.',
+            'quantity.min' => 'Please book at least 1.',
             'images.max' => 'You can attach up to 5 photos.',
             'images.*.max' => 'Each photo must be 5 MB or smaller.',
             'images.*.image' => 'Photos must be images (JPG, PNG or WebP).',

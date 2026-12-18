@@ -114,6 +114,7 @@ class ServicesController extends Controller
             'minPrice' => (float) $s->min_price,
             'maxPrice' => (float) $s->max_price,
             'basePrice' => (float) $s->base_price,
+            ...$s->pricingData(),
             'isActive' => (bool) $s->is_active,
         ];
 

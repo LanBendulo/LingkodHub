@@ -140,7 +140,8 @@ const PriceChange = ({ booking, viewer, onUpdated, cardClassName = 'section-card
       {canPropose && !showForm && (
         <>
           <p className="pa-hint">
-            Found more work than expected? Propose a new service price (now {peso(booking.servicePrice)}). The resident must approve it.
+            Need parts or materials, or found more work than expected? Propose a new service price
+            (now {peso(booking.servicePrice)}{booking.quantityLabel ? ` for ${booking.quantityLabel}` : ''}). The resident must approve it.
           </p>
           <button type="button" className="pa-button pa-outline" onClick={() => { setShowForm(true); setError(''); }}>
             <i className="bi bi-pencil-square"></i> Propose a new price
@@ -155,9 +156,12 @@ const PriceChange = ({ booking, viewer, onUpdated, cardClassName = 'section-card
             onChange={(e) => { setPrice(e.target.value); setError(''); }} disabled={saving} />
           <label htmlFor="pa-why" className="pa-label">Reason</label>
           <textarea id="pa-why" className="pa-input" rows={3} maxLength={500} value={reason}
-            placeholder="e.g. Two more pipes were leaking and had to be replaced"
+            placeholder="e.g. New faucet ₱450 (receipt in the photos), or two more pipes were leaking and had to be replaced"
             onChange={(e) => { setReason(e.target.value); setError(''); }} disabled={saving} />
-          <p className="pa-hint">The platform fee ({peso(booking.platformFee)}) does not change.</p>
+          <p className="pa-hint">
+            Enter the new total for the whole job, parts included, and list each part with its cost in the reason.
+            The platform fee ({peso(booking.platformFee)}) does not change.
+          </p>
           <div className="pa-actions">
             <button type="submit" className="pa-button pa-approve" disabled={saving}>
               {saving ? 'Sending…' : 'Send to resident'}

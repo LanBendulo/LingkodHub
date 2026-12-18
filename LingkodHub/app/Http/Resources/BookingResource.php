@@ -6,6 +6,7 @@ use App\Models\Booking;
 use App\Models\BookingReschedule;
 use App\Models\Payment;
 use App\Models\PriceAdjustment;
+use App\Models\Service;
 use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -64,6 +65,11 @@ class BookingResource extends JsonResource
             ],
             'reschedules' => $this->reschedules->map->toData()->values(),
             'servicePrice' => round($total - $fee, 2),
+            // What was booked: e.g. 3 x ₱500 per aircon. servicePrice can differ later if a price change was approved.
+            'quantity' => (int) $this->quantity,
+            'unitPrice' => $this->unit_price === null ? null : (float) $this->unit_price,
+            ...collect(Service::unitFields($this->price_unit, (int) $this->quantity))->except('maxQuantity')->all(),
+            'quantityLabel' => $this->quantityLabel(),
             'platformFee' => $fee,
             'totalAmount' => $total,
             'createdAt' => $this->created_at?->toIso8601String(),
