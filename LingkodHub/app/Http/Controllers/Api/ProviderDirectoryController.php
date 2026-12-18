@@ -131,6 +131,7 @@ class ProviderDirectoryController extends Controller
                 'user', 'barangay', 'serviceAreas',
                 'bookableServices.service.category',
                 'availability' => fn ($q) => $q->where('is_available', true)->orderBy('day_of_week')->orderBy('start_time'),
+                'daysOff' => fn ($q) => $q->upcoming(),
             ])
             ->withCount(['bookings as completed_jobs' => fn ($q) => $q->where('bookings.status', 'completed')])
             ->withExists([

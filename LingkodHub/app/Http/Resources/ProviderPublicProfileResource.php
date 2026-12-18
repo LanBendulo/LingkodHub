@@ -55,6 +55,8 @@ class ProviderPublicProfileResource extends ProviderListingResource
                 'startTime' => substr($slot->start_time, 0, 5),
                 'endTime' => substr($slot->end_time, 0, 5),
             ])->values(),
+            // Upcoming whole days off (dates only: the reason is the provider's own).
+            'daysOff' => $this->whenLoaded('daysOff', fn () => $this->daysOff->map->toData(false)->values()),
             'ratingBreakdown' => collect([5, 4, 3, 2, 1])
                 ->mapWithKeys(fn ($stars) => [$stars => (int) ($breakdown[$stars] ?? 0)]),
             'recentReviews' => $this->recent_reviews->map(fn ($review) => [

@@ -65,6 +65,12 @@ class ProviderProfile extends Model
         return $this->hasMany(ProviderAvailability::class, 'provider_id');
     }
 
+    /** Whole days off (holidays, leave), on top of the weekly hours. */
+    public function daysOff(): HasMany
+    {
+        return $this->hasMany(ProviderDayOff::class, 'provider_id')->orderBy('start_date');
+    }
+
     /**
      * Providers residents may find and book: approved by an admin, owner account
      * active (not suspended or archived), and offering at least one bookable service.

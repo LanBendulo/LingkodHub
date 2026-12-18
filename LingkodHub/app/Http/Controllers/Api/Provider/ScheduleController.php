@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Api\Provider;
 
 use App\Http\Controllers\Controller;
 use App\Models\Barangay;
+use App\Models\Booking;
+use App\Models\ProviderDayOff;
 use App\Models\ProviderProfile;
+use App\Services\DaysOff;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -12,9 +15,10 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The provider's weekly working hours (one shift per day) and the barangays they serve.
- * Residents can only book times inside these hours, in these barangays.
- * Changing them doesn't touch bookings already made.
+ * The provider's weekly working hours (one shift per day), whole days off (holidays, leave) and the
+ * barangays they serve. Residents can only book times inside these hours, off those days, in these barangays.
+ * Changing hours or areas doesn't touch bookings already made; adding days off declines the unanswered
+ * requests on them (see App\Services\DaysOff).
  */
 class ScheduleController extends Controller
 {
@@ -68,6 +72,50 @@ class ScheduleController extends Controller
         return response()->json(['data' => $this->data($provider->refresh()), 'message' => 'Working hours and service areas saved.']);
     }
 
+    /** Adds whole days off: one day, or a range of days (both included). */
+    public function storeDayOff(Request $request, DaysOff $daysOff): JsonResponse
+    {
+        $provider = $this->provider($request);
+        $today = now(Booking::TIMEZONE)->toDateString();
+        $lastDay = now(Booking::TIMEZONE)->addYear()->toDateString();
+        $data = $request->validate([
+            'start_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.$today, 'before_or_equal:'.$lastDay],
+            'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:start_date', 'before_or_equal:'.$lastDay],
+            'reason' => ['nullable', 'string', 'max:100'],
+        ], [
+            'start_date.required' => 'Choose the first day off.',
+            'start_date.after_or_equal' => 'Days off must be today or later.',
+            'start_date.before_or_equal' => 'Days off can be added up to a year ahead.',
+            'end_date.after_or_equal' => 'The last day off must be on or after the first.',
+            'end_date.before_or_equal' => 'Days off can be added up to a year ahead.',
+        ]);
+
+        $result = $daysOff->add($provider, $request->user(), $data['start_date'], $data['end_date'] ?? $data['start_date'],
+            isset($data['reason']) ? (trim($data['reason']) ?: null) : null);
+
+        $message = 'Day off added: '.$result['dayOff']->label().'. Residents can\'t book you then.';
+        if ($result['declined'] > 0) {
+            $message .= ' '.$result['declined'].' unanswered request'.($result['declined'] === 1 ? ' was' : 's were')
+                .' declined, and the resident'.($result['declined'] === 1 ? ' was' : 's were').' told.';
+        }
+        if ($result['reschedulesDeclined'] > 0) {
+            $message .= ' '.$result['reschedulesDeclined'].' request'.($result['reschedulesDeclined'] === 1 ? '' : 's')
+                .' to move a job onto these dates '.($result['reschedulesDeclined'] === 1 ? 'was' : 'were').' declined.';
+        }
+
+        return response()->json(['data' => $this->data($provider->refresh()), 'message' => $message], 201);
+    }
+
+    public function destroyDayOff(Request $request, ProviderDayOff $dayOff): JsonResponse
+    {
+        $provider = $this->provider($request);
+        abort_unless($dayOff->provider_id === $provider->id, 404);
+        $label = $dayOff->label();
+        $dayOff->delete();
+
+        return response()->json(['data' => $this->data($provider->refresh()), 'message' => "Day off removed: {$label}. Residents can book you then again."]);
+    }
+
     private function data(ProviderProfile $provider): array
     {
         return [
@@ -77,6 +125,7 @@ class ScheduleController extends Controller
                     'start' => substr($slot->start_time, 0, 5),
                     'end' => substr($slot->end_time, 0, 5),
                 ])->values(),
+            'daysOff' => $provider->daysOff()->upcoming()->get()->map->toData(true)->values(),
             'serviceAreas' => $provider->serviceAreas()->orderBy('name')->pluck('name')->values(),
             'homeBarangay' => $provider->barangay?->name,
             'limits' => ['earliest' => self::EARLIEST, 'latest' => self::LATEST],

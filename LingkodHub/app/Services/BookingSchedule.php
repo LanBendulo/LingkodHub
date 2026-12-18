@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Booking;
+use App\Models\ProviderDayOff;
 use App\Models\ProviderProfile;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -60,6 +61,12 @@ class BookingSchedule
      */
     public function slots(ProviderProfile $provider, string $date, ?int $ignoreBookingId = null, int $minutes = 60): array
     {
+        if ($this->dayOff($provider, $date)) {
+            return [
+                'date' => $date, 'hasHours' => $provider->availability()->where('is_available', true)->exists(),
+                'dayOff' => true, 'closed' => 'day-off', 'minutes' => $minutes, 'gapMinutes' => self::GAP_MINUTES, 'slots' => [],
+            ];
+        }
         $windows = $this->windows($provider, $date);
         $times = [];
         foreach ($windows ?? collect([['start' => self::DEFAULT_FIRST, 'end' => null]]) as $window) {
@@ -89,6 +96,8 @@ class BookingSchedule
             'date' => $date,
             'hasHours' => $windows !== null,
             'dayOff' => $windows !== null && $windows->isEmpty(),
+            // Why there are no times: 'weekly' (not one of their working days) or 'day-off' (a date they took off).
+            'closed' => $windows !== null && $windows->isEmpty() ? 'weekly' : null,
             'minutes' => $minutes,
             'gapMinutes' => self::GAP_MINUTES,
             'slots' => $slots,
@@ -118,6 +127,10 @@ class BookingSchedule
             $this->fail($field, 'Please choose a time later than now.');
         }
 
+        if ($checkHours && ($off = $this->dayOff($provider, $date))) {
+            $this->fail($field, 'The provider is not available on '.CarbonImmutable::parse($date)->format('M j')
+                .($off->start_date->equalTo($off->end_date) ? '' : ' (off '.$off->label().')').'. Please choose another date.');
+        }
         if ($checkHours) {
             $windows = $this->windows($provider, $date);
             if (! $this->startsWithin($windows, $time)) {
@@ -188,6 +201,12 @@ class BookingSchedule
         }
 
         return $windows->contains(fn ($w) => self::minuteOfDay($w['start']) <= $start && $end <= self::minuteOfDay($w['end']));
+    }
+
+    /** The provider's day off that includes $date, if any. */
+    public function dayOff(ProviderProfile $provider, string $date): ?ProviderDayOff
+    {
+        return $provider->daysOff()->covering($date)->first();
     }
 
     /** The barangays the provider works in (their own barangay if they never listed any). */

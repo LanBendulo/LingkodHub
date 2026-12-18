@@ -436,6 +436,14 @@ const ProviderProfile = () => {
                     ))}
                   </div>
                 )}
+                {(provider.daysOff ?? []).length > 0 && (
+                  <div className="pp-days-off">
+                    <div className="pp-days-off-title"><i className="bi bi-calendar-x"></i> Days off</div>
+                    {provider.daysOff.map((dayOff) => (
+                      <div key={dayOff.id} className="pp-days-off-item">Not available {dayOff.label}</div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="sidebar-card">

@@ -35,9 +35,14 @@ const TimeSlotPicker = ({
   if (result.key !== key) return <p className="ts-hint">Loading times…</p>;
   if (result.error) return <p className="ts-error">{result.error}</p>;
 
-  const { slots, dayOff, minutes, gapMinutes } = result.data;
+  const { slots, dayOff, closed, minutes, gapMinutes } = result.data;
   if (dayOff || slots.length === 0) {
-    return <p className="ts-hint ts-closed"><i className="bi bi-calendar-x"></i> The provider doesn&apos;t work on this day. Please choose another date.</p>;
+    return (
+      <p className="ts-hint ts-closed">
+        <i className="bi bi-calendar-x"></i>{' '}
+        {closed === 'day-off' ? 'The provider is taking this day off.' : 'The provider doesn\'t work on this day.'} Please choose another date.
+      </p>
+    );
   }
   const open = slots.filter((slot) => slot.available).length;
   // Nothing is free and the job's length is part of why: it doesn't fit the provider's free time that day.

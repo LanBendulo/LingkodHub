@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import ProviderLayout from '../../../layouts/ProviderLayout';
 import api, { getErrorMessage } from '../../../api/client';
 import { formatBookingTime } from '../../../utils/bookings';
+import DaysOffCard from './DaysOffCard';
 import '../ProviderPages.css';
 import './WorkingHours.css';
 
@@ -29,7 +30,7 @@ const toForm = (data) => ({
   areas: data.serviceAreas,
 });
 
-/** The provider's weekly working hours and the barangays they serve. Residents can only book inside these. */
+/** The provider's weekly working hours, days off and the barangays they serve. Residents can only book inside these. */
 const WorkingHours = () => {
   const [loaded, setLoaded] = useState(null); // { data, barangays }
   const [form, setForm] = useState(null);
@@ -133,7 +134,7 @@ const WorkingHours = () => {
             <span>Working Hours &amp; Areas</span>
           </div>
           <h1 className="page-title">Working Hours &amp; Areas</h1>
-          <p className="page-subtitle">Residents can only book you on these days and times, in these barangays</p>
+          <p className="page-subtitle">Residents can only book you on these days and times, in these barangays, outside your days off</p>
         </div>
       </div>
 
@@ -142,45 +143,52 @@ const WorkingHours = () => {
 
       {form && (
         <div className="wh-layout">
-          <section className="wh-card">
-            <div className="wh-card-head">
-              <h2><i className="bi bi-clock"></i> Weekly hours</h2>
-              <button type="button" className="wh-link" onClick={copyMondayToWeekdays} disabled={saving}>Copy Monday to Tue–Fri</button>
-            </div>
-            <p className="wh-hint">
-              Bookings start on the hour within your hours (e.g. 8:00–17:00 offers 8:00 AM to 4:00 PM).
-              Jobs already booked are not changed.
-            </p>
-            {DAYS.map(({ day, name }) => {
-              const value = form.days[day];
-              return (
-                <div key={day} className={`wh-day ${value.open ? '' : 'wh-day-off'}`}>
-                  <label className="wh-day-name">
-                    <input type="checkbox" checked={value.open} onChange={(e) => setDay(day, { open: e.target.checked })} disabled={saving} />
-                    {name}
-                  </label>
-                  {value.open ? (
-                    <div className="wh-times">
-                      <select aria-label={`${name} opening time`} value={value.start} onChange={(e) => setDay(day, { start: e.target.value })} disabled={saving}>
-                        {startTimes.map((t) => <option key={t} value={t}>{formatBookingTime(t)}</option>)}
-                      </select>
-                      <span>to</span>
-                      <select aria-label={`${name} closing time`} value={value.end} onChange={(e) => setDay(day, { end: e.target.value })} disabled={saving}>
-                        {endTimes.map((t) => <option key={t} value={t}>{formatBookingTime(t)}</option>)}
-                      </select>
-                    </div>
-                  ) : (
-                    <span className="wh-closed">Day off</span>
-                  )}
-                </div>
-              );
-            })}
-            {openDays === 0 && (
-              <p className="wh-warning">
-                <i className="bi bi-info-circle"></i> With no working days set, residents can book you any day from 6:00 AM to 8:00 PM.
+          <div className="wh-col">
+            <section className="wh-card">
+              <div className="wh-card-head">
+                <h2><i className="bi bi-clock"></i> Weekly hours</h2>
+                <button type="button" className="wh-link" onClick={copyMondayToWeekdays} disabled={saving}>Copy Monday to Tue–Fri</button>
+              </div>
+              <p className="wh-hint">
+                Bookings start on the hour within your hours (e.g. 8:00–17:00 offers 8:00 AM to 4:00 PM).
+                Jobs already booked are not changed.
               </p>
-            )}
-          </section>
+              {DAYS.map(({ day, name }) => {
+                const value = form.days[day];
+                return (
+                  <div key={day} className={`wh-day ${value.open ? '' : 'wh-day-off'}`}>
+                    <label className="wh-day-name">
+                      <input type="checkbox" checked={value.open} onChange={(e) => setDay(day, { open: e.target.checked })} disabled={saving} />
+                      {name}
+                    </label>
+                    {value.open ? (
+                      <div className="wh-times">
+                        <select aria-label={`${name} opening time`} value={value.start} onChange={(e) => setDay(day, { start: e.target.value })} disabled={saving}>
+                          {startTimes.map((t) => <option key={t} value={t}>{formatBookingTime(t)}</option>)}
+                        </select>
+                        <span>to</span>
+                        <select aria-label={`${name} closing time`} value={value.end} onChange={(e) => setDay(day, { end: e.target.value })} disabled={saving}>
+                          {endTimes.map((t) => <option key={t} value={t}>{formatBookingTime(t)}</option>)}
+                        </select>
+                      </div>
+                    ) : (
+                      <span className="wh-closed">Not working</span>
+                    )}
+                  </div>
+                );
+              })}
+              {openDays === 0 && (
+                <p className="wh-warning">
+                  <i className="bi bi-info-circle"></i> With no working days set, residents can book you any day from 6:00 AM to 8:00 PM.
+                </p>
+              )}
+            </section>
+
+            <DaysOffCard
+              daysOff={loaded.data.daysOff ?? []}
+              onSaved={(data) => setLoaded((prev) => ({ ...prev, data: { ...prev.data, daysOff: data.daysOff } }))}
+            />
+          </div>
 
           <section className="wh-card">
             <div className="wh-card-head">

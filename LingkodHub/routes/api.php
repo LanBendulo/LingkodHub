@@ -129,6 +129,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/bookings/{booking}/reschedule/withdraw', [ProviderBookingController::class, 'withdrawReschedule']);
         Route::get('/schedule', [ProviderScheduleController::class, 'show']);
         Route::put('/schedule', [ProviderScheduleController::class, 'update']);
+        Route::post('/days-off', [ProviderScheduleController::class, 'storeDayOff'])->middleware('throttle:30,1');
+        Route::delete('/days-off/{dayOff}', [ProviderScheduleController::class, 'destroyDayOff'])->whereNumber('dayOff');
 
         Route::get('/reviews', [ReceivedReviewController::class, 'index']);
         Route::get('/earnings', EarningsController::class);
