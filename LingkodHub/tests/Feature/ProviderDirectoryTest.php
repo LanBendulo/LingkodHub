@@ -22,7 +22,8 @@ class ProviderDirectoryTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        // Seeds "Santos Home Services" (approved): Leak Repair 370, Faucet Repair 320, Outlet Repair 300, in Buhangin Proper.
+        // Seeds "Santos Home Services" (approved) in Buhangin Proper: Window Cleaning 370, Faucet Repair 320,
+        // Outlet Repair 300, and Leak Repair with a 250 inspection fee (quoted after the inspection).
         $this->seed(DatabaseSeeder::class);
     }
 
@@ -132,15 +133,21 @@ class ProviderDirectoryTest extends TestCase
     {
         $this->provider('Sparkle Cleaners', ['Deep Cleaning' => 1500], ['barangay' => 'Talomo Proper', 'rating' => 4.2, 'reviews' => 3]);
 
-        $this->assertSame(['Sparkle Cleaners'], $this->names('?category=house-cleaning'));
+        $this->assertSame(['Sparkle Cleaners', 'Santos Home Services'], $this->names('?category=house-cleaning'));
         $this->assertSame(['Santos Home Services'], $this->names('?category=plumbing'));
         $this->assertSame(['Santos Home Services'], $this->names('?service='.Service::firstWhere('name', 'Faucet Repair')->id));
 
         // The "starting at" price follows the filter: cheapest plumbing job is Faucet Repair at 320.
+        // Leak Repair's 250 is an inspection fee, not the price of a job, so it doesn't count.
         $this->resident()->getJson('/api/providers?category=plumbing')->assertJsonPath('data.0.startingPrice', 320);
-        $this->resident()->getJson('/api/providers?category=plumbing&min_price=350')->assertJsonPath('data.0.startingPrice', 370);
-        $this->assertSame([], $this->names('?category=plumbing&min_price=400'));
+        $this->resident()->getJson('/api/providers?category=house-cleaning&min_price=350')->assertJsonPath('data.1.startingPrice', 370);
+        $this->assertSame([], $this->names('?category=plumbing&min_price=330'));
         $this->assertSame(['Santos Home Services'], $this->names('?max_price=500'));
+
+        // Only inspection-then-quote services: no "starting at" price, and price filters don't match it.
+        $leak = Service::firstWhere('name', 'Leak Repair')->id;
+        $this->resident()->getJson("/api/providers?service={$leak}")->assertJsonPath('data.0.startingPrice', null);
+        $this->assertSame([], $this->names("?service={$leak}&max_price=1000"));
 
         $this->assertSame(['Sparkle Cleaners'], $this->names('?barangay='.Barangay::firstWhere('name', 'Talomo Proper')->id));
         $this->assertSame(['Sparkle Cleaners'], $this->names('?min_rating=4'));
@@ -148,8 +155,8 @@ class ProviderDirectoryTest extends TestCase
 
     public function test_sorting_pagination_and_summary(): void
     {
-        $this->provider('Budget Fix', ['Leak Repair' => 310], ['rating' => 3.5, 'reviews' => 10]);
-        $this->provider('Premium Fix', ['Leak Repair' => 600], ['rating' => 4.9, 'reviews' => 2]);
+        $this->provider('Budget Fix', ['Window Cleaning' => 310], ['rating' => 3.5, 'reviews' => 10]);
+        $this->provider('Premium Fix', ['Window Cleaning' => 600], ['rating' => 4.9, 'reviews' => 2]);
 
         $this->assertSame(['Premium Fix', 'Budget Fix', 'Santos Home Services'], $this->names());
         $this->assertSame(['Budget Fix', 'Premium Fix', 'Santos Home Services'], $this->names('?sort=reviews'));
@@ -171,7 +178,7 @@ class ProviderDirectoryTest extends TestCase
     public function test_profile_shows_services_market_prices_jobs_reviews_and_hours(): void
     {
         $santos = ProviderProfile::firstWhere('business_name', 'Santos Home Services');
-        $this->provider('Other Plumber', ['Leak Repair' => 430]);
+        $this->provider('Other Plumber', ['Leak Repair' => 350]);
         $this->provider('Pending Plumber', ['Leak Repair' => 9000], ['status' => 'pending']); // must not affect the average
 
         $resident = ResidentProfile::first();
@@ -203,7 +210,8 @@ class ProviderDirectoryTest extends TestCase
             ->assertJsonPath('data.availability', [['dayOfWeek' => 1, 'startTime' => '08:00', 'endTime' => '17:00']]);
 
         $leakJson = collect($response->json('data.services'))->firstWhere('name', 'Leak Repair');
-        $this->assertSame(400, (int) $leakJson['averagePrice']); // (370 + 430) / 2
+        $this->assertSame(300, (int) $leakJson['averagePrice']); // inspection fees: (250 + 350) / 2
+        $this->assertSame('quote', $leakJson['pricing']);
         $this->assertSame('plumbing', $leakJson['categorySlug']);
         $this->assertSame($leak->id, $leakJson['id']);
     }

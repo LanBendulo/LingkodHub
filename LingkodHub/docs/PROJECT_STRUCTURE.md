@@ -36,6 +36,7 @@ There are three kinds of users, and both parts are organized around them:
 | Database tables | `database/migrations/` (diagram in `docs/erd/`) |
 | How a service is priced (per job, or per unit such as per aircon, and the most per booking) | `price_unit` and `max_quantity` in `database/seeders/data/service_catalog.json` (no unit = per job); the booking keeps `quantity`, `unit_price` and `price_unit` |
 | The "prices cover the work only" texts | `PRICE_NOTE` and `PROVIDER_PRICE_NOTE` in `lingkodhub-frontend/src/utils/providers.js` |
+| Which services are booked as an inspection, then quoted on site (and the inspection fee range) | `inspection_min_price` / `inspection_max_price` in `service_catalog.json` (null = a normal price); `Service::isQuoteBased()`, `bookings.quote_based`; quotes are `price_adjustments` with `kind` = `quote` (see `PriceChanges`); frontend helpers `isQuote`, `priceRange`, `QUOTE_NOTE` in `utils/providers.js` |
 | Demo accounts, barangays, service catalogue | `database/seeders/` |
 | Tests | `tests/Feature/` (one file per feature, e.g. `PaymentTest.php`) |
 
@@ -64,7 +65,7 @@ app/
     BookingSweeper          the scheduled job (expire, no-show, remind, auto-confirm)
     PaymentService          every payment change (paid, refunded, price changes)
     PlatformStats           figures for the admin dashboard, Demand Analytics and Reports
-    PriceChanges            provider proposes a new price, resident approves
+    PriceChanges            provider proposes a new price (or quotes an inspected repair), resident approves
     ProviderBalance         what LingkodHub owes a provider, or the provider owes in fees
     Rescheduling            asking for and answering a new date/time
   Notifications/            in-app notifications (booking, payment, review, message, ...)
@@ -105,7 +106,7 @@ layouts/             page frames: PublicLayout (header, mobile menu, footer, and
                      provider frame (sidebar that collapses on desktop and is a drawer on phones, top bar with
                      search). AdminLayout and ProviderLayout only pass it their menu, search targets and shortcuts.
 components/          pieces used by more than one page, grouped by topic:
-  bookings/          time slot picker, reschedule, price change, work photos, job confirmation, to-do list
+  bookings/          time slot picker, reschedule, price change and repair quote, work photos, job confirmation, to-do list
   payments/          payment card and status badge
   messages/          booking chat and conversation list
   notifications/     bell, list, item

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import ProviderLayout from '../../../layouts/ProviderLayout';
 import api, { getErrorMessage } from '../../../api/client';
 import { formatDateTime } from '../../../utils/bookings';
-import { formatRating, initials, perUnit, peso } from '../../../utils/providers';
+import { formatRating, initials, isQuote, peso, priceSuffix } from '../../../utils/providers';
 import '../ProviderPages.css';
 import '../../../styles/cards-and-charts.css';
 
@@ -226,7 +226,7 @@ const BusinessProfile = () => {
                   <li key={s.id} className="pv-job" style={{ padding: '0.5rem 0.75rem' }}>
                     <div className="pv-job-main"><div className="pv-job-title" style={{ fontSize: '0.875rem' }}>{s.name}</div></div>
                     <strong style={{ whiteSpace: 'nowrap' }}>
-                      {peso(s.price)}{s.priceUnit && <span className="pv-service-unit">{perUnit(s)}</span>}
+                      {peso(s.price)}{(s.priceUnit || isQuote(s)) && <span className="pv-service-unit">{priceSuffix(s)}</span>}
                     </strong>
                     {!s.isAvailable && <span className="pv-badge" style={{ color: '#475569', background: '#f1f5f9' }}>Hidden</span>}
                   </li>

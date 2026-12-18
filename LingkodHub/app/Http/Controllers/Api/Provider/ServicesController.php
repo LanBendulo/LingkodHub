@@ -82,12 +82,10 @@ class ServicesController extends Controller
 
     private function ensurePriceInRange(Service $service, float $price): void
     {
-        $min = (float) $service->min_price;
-        $max = (float) $service->max_price;
+        [$min, $max] = $service->providerPriceRange();
         if ($price < $min || $price > $max) {
-            throw ValidationException::withMessages([
-                'price' => sprintf('The price for %s must be between ₱%s and ₱%s.', $service->name, number_format($min), number_format($max)),
-            ]);
+            throw ValidationException::withMessages(['price' => sprintf('The %s for %s must be between ₱%s and ₱%s.',
+                $service->isQuoteBased() ? 'inspection fee' : 'price', $service->name, number_format($min), number_format($max))]);
         }
     }
 

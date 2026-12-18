@@ -67,8 +67,17 @@ const ProviderCard = ({ provider }) => {
 
           <div className="provider-price">
             <div className="price-block">
-              <span className="price-label">Starting at</span>
-              <span className="price-value">{peso(provider.startingPrice)}</span>
+              {provider.startingPrice === null ? (
+                <>
+                  <span className="price-label">Price</span>
+                  <span className="price-value price-value-quote">Quoted after inspection</span>
+                </>
+              ) : (
+                <>
+                  <span className="price-label">Starting at</span>
+                  <span className="price-value">{peso(provider.startingPrice)}</span>
+                </>
+              )}
             </div>
             <div className="price-meta">
               <span className="price-meta-item">

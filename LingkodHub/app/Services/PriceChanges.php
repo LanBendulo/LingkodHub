@@ -14,6 +14,10 @@ use Illuminate\Validation\ValidationException;
  * Extra work agreed on site: while a job is in progress the provider proposes a new service price
  * (with a reason), and the resident approves or declines it. Only one proposal waits at a time.
  * On approval the booking total and its payment change (see PaymentService::applyPriceChange).
+ *
+ * On a quote-based booking (an inspection), the first proposals are quotes: the price for the whole repair,
+ * with the inspection fee already part of it. Declined, the resident owes the inspection fee only and the
+ * provider can send a new quote. Once a quote is accepted, later proposals are ordinary price changes.
  */
 class PriceChanges
 {
@@ -28,6 +32,15 @@ class PriceChanges
             abort_if($this->pending($locked), 409, 'You already proposed a price change. Wait for the resident, or withdraw it first.');
 
             $current = $locked->servicePrice();
+            $locked->load('priceAdjustments');
+            $kind = $locked->quote_based && $locked->quoteStatus() !== 'approved'
+                ? PriceAdjustment::KIND_QUOTE : PriceAdjustment::KIND_CHANGE;
+
+            if ($kind === PriceAdjustment::KIND_QUOTE && $newPrice <= $current + 0.005) {
+                throw ValidationException::withMessages(['price' => 'Your quote is the price for the whole repair, with the '
+                    .PaymentNotification::peso($current).' inspection fee already part of it, so it must be more than '
+                    .PaymentNotification::peso($current).'. If no repair is needed, finish the visit as inspection only.']);
+            }
             if (abs($newPrice - $current) < 0.005) {
                 throw ValidationException::withMessages(['price' => 'That is already the price. Enter the new total for your service.']);
             }
@@ -36,12 +49,12 @@ class PriceChanges
             }
 
             return $locked->priceAdjustments()->create([
-                'proposed_by' => $provider->id, 'previous_price' => $current, 'proposed_price' => $newPrice,
+                'kind' => $kind, 'proposed_by' => $provider->id, 'previous_price' => $current, 'proposed_price' => $newPrice,
                 'reason' => $reason, 'status' => PriceAdjustment::PENDING,
             ]);
         });
 
-        BookingNotification::send($booking->refresh(), BookingNotification::PRICE_PROPOSED, $this->summary($adjustment));
+        BookingNotification::send($booking->refresh(), $this->event($adjustment, 'proposed'), $this->summary($adjustment));
 
         return $adjustment;
     }
@@ -57,7 +70,7 @@ class PriceChanges
             return $pending;
         });
 
-        BookingNotification::send($booking->refresh(), BookingNotification::PRICE_WITHDRAWN, $this->summary($adjustment));
+        BookingNotification::send($booking->refresh(), $this->event($adjustment, 'withdrawn'), $this->summary($adjustment));
 
         return $adjustment;
     }
@@ -87,7 +100,7 @@ class PriceChanges
             return $pending;
         });
 
-        BookingNotification::send($booking->refresh(), $approve ? BookingNotification::PRICE_APPROVED : BookingNotification::PRICE_DECLINED,
+        BookingNotification::send($booking->refresh(), $this->event($adjustment, $approve ? 'approved' : 'declined'),
             $this->summary($adjustment).($note ? " Note: {$note}" : ''));
 
         return $adjustment;
@@ -106,10 +119,30 @@ class PriceChanges
         return $booking->priceAdjustments()->where('status', PriceAdjustment::PENDING)->lockForUpdate()->first();
     }
 
-    /** "₱370.00 → ₱520.00 (Replaced the faucet cartridge)". */
+    /**
+     * "₱370.00 → ₱520.00 (Replaced the faucet cartridge)" for a price change;
+     * "₱1,200.00 for the repair (Cracked pipe under the sink)" for a quote.
+     */
     private function summary(PriceAdjustment $adjustment): string
     {
+        if ($adjustment->kind === PriceAdjustment::KIND_QUOTE) {
+            return PaymentNotification::peso($adjustment->proposed_price)." for the repair ({$adjustment->reason})";
+        }
+
         return PaymentNotification::peso($adjustment->previous_price).' → '.PaymentNotification::peso($adjustment->proposed_price)
             ." ({$adjustment->reason})";
+    }
+
+    /** The notification for a step ('proposed', 'withdrawn', 'approved', 'declined') of a quote or a price change. */
+    private function event(PriceAdjustment $adjustment, string $step): string
+    {
+        $quote = $adjustment->kind === PriceAdjustment::KIND_QUOTE;
+
+        return match ($step) {
+            'proposed' => $quote ? BookingNotification::QUOTE_SENT : BookingNotification::PRICE_PROPOSED,
+            'withdrawn' => $quote ? BookingNotification::QUOTE_WITHDRAWN : BookingNotification::PRICE_WITHDRAWN,
+            'approved' => $quote ? BookingNotification::QUOTE_APPROVED : BookingNotification::PRICE_APPROVED,
+            'declined' => $quote ? BookingNotification::QUOTE_DECLINED : BookingNotification::PRICE_DECLINED,
+        };
     }
 }

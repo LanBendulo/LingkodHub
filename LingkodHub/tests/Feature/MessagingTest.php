@@ -30,7 +30,7 @@ class MessagingTest extends TestCase
         $this->travelTo(CarbonImmutable::parse('2026-12-14 08:00', Booking::TIMEZONE));
 
         $this->leakRepair = ProviderService::query()
-            ->whereHas('service', fn ($q) => $q->where('name', 'Leak Repair'))
+            ->whereHas('service', fn ($q) => $q->where('name', 'Window Cleaning'))
             ->whereHas('provider', fn ($q) => $q->where('business_name', 'Santos Home Services'))
             ->firstOrFail();
     }

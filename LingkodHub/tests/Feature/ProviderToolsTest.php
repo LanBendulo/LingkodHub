@@ -29,7 +29,7 @@ class ProviderToolsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(DatabaseSeeder::class); // Santos Home Services: Leak Repair 370, Faucet Repair 320, Outlet Repair 300
+        $this->seed(DatabaseSeeder::class); // Santos Home Services: Window Cleaning 370, Faucet Repair 320, Outlet Repair 300, Leak Repair 250 (inspection)
         $this->travelTo(CarbonImmutable::parse('2026-12-14 08:00', Booking::TIMEZONE));
         $this->santos = ProviderProfile::firstWhere('business_name', 'Santos Home Services');
     }
@@ -75,11 +75,15 @@ class ProviderToolsTest extends TestCase
     public function test_provider_manages_services_and_prices(): void
     {
         $this->as('provider@demo.com')->getJson('/api/provider/services')->assertOk()
-            ->assertJsonCount(3, 'data.services')
-            ->assertJsonPath('data.services.1.name', 'Leak Repair')
-            ->assertJsonPath('data.services.1.minPrice', 300)
-            ->assertJsonPath('data.services.1.maxPrice', 650)
-            ->assertJsonCount(Service::where('is_active', true)->count() - 3, 'data.catalog');
+            ->assertJsonCount(4, 'data.services') // sorted by name: Faucet, Leak, Outlet, Window
+            ->assertJsonPath('data.services.3.name', 'Window Cleaning')
+            ->assertJsonPath('data.services.3.minPrice', 300)
+            ->assertJsonPath('data.services.3.maxPrice', 750)
+            ->assertJsonPath('data.services.3.pricing', 'job')
+            ->assertJsonPath('data.services.1.pricing', 'quote') // Leak Repair: its price is the inspection fee
+            ->assertJsonPath('data.services.1.inspectionMinPrice', 150)
+            ->assertJsonPath('data.services.1.inspectionMaxPrice', 350)
+            ->assertJsonCount(Service::where('is_active', true)->count() - 4, 'data.catalog');
 
         $toilet = Service::firstWhere('name', 'Toilet Repair'); // ₱350–₱750
         $this->as('provider@demo.com')->postJson('/api/provider/services', ['service_id' => $toilet->id, 'price' => 900])
@@ -87,26 +91,32 @@ class ProviderToolsTest extends TestCase
         $this->as('provider@demo.com')->postJson('/api/provider/services', ['service_id' => $toilet->id, 'price' => 480, 'experience' => '  Ten years fixing toilets.  '])
             ->assertCreated()
             ->assertJsonPath('message', 'Toilet Repair added. Residents can book it now.')
-            ->assertJsonCount(4, 'data.services');
+            ->assertJsonCount(5, 'data.services');
         $this->assertSame('Ten years fixing toilets.', $this->offering('Toilet Repair')->experience);
         $this->as('provider@demo.com')->postJson('/api/provider/services', ['service_id' => $toilet->id, 'price' => 500])->assertStatus(409);
 
         // Price change: new bookings only.
-        $booked = $this->booking('Leak Repair', '2026-12-16', Booking::STATUS_CONFIRMED);
-        $leak = $this->offering('Leak Repair');
-        $this->as('provider@demo.com')->patchJson("/api/provider/services/{$leak->id}", ['price' => 200])->assertUnprocessable();
-        $this->as('provider@demo.com')->patchJson("/api/provider/services/{$leak->id}", ['price' => 420])->assertOk()
-            ->assertJsonPath('message', 'Leak Repair updated. New prices apply to new bookings only.');
+        $booked = $this->booking('Window Cleaning', '2026-12-16', Booking::STATUS_CONFIRMED);
+        $window = $this->offering('Window Cleaning');
+        $this->as('provider@demo.com')->patchJson("/api/provider/services/{$window->id}", ['price' => 200])->assertUnprocessable();
+        $this->as('provider@demo.com')->patchJson("/api/provider/services/{$window->id}", ['price' => 420])->assertOk()
+            ->assertJsonPath('message', 'Window Cleaning updated. New prices apply to new bookings only.');
         $this->assertSame('400.00', $booked->refresh()->total_amount);
         $this->as('provider@demo.com')->getJson('/api/provider/services')
-            ->assertJsonPath('data.services.1.price', 420)
-            ->assertJsonPath('data.services.1.openBookings', 1);
+            ->assertJsonPath('data.services.4.price', 420)
+            ->assertJsonPath('data.services.4.openBookings', 1);
+
+        // A quote-based service: the price is the inspection fee, with its own range.
+        $inspection = $this->offering('Leak Repair');
+        $this->as('provider@demo.com')->patchJson("/api/provider/services/{$inspection->id}", ['price' => 420])
+            ->assertUnprocessable()->assertJsonPath('errors.price.0', 'The inspection fee for Leak Repair must be between ₱150 and ₱350.');
+        $this->as('provider@demo.com')->patchJson("/api/provider/services/{$inspection->id}", ['price' => 300])->assertOk();
 
         // Switching a service off hides it from residents.
-        $this->as('provider@demo.com')->patchJson("/api/provider/services/{$leak->id}", ['is_available' => false])->assertOk()
-            ->assertJsonPath('message', "Leak Repair is hidden. Residents can't book it until you turn it back on.");
+        $this->as('provider@demo.com')->patchJson("/api/provider/services/{$window->id}", ['is_available' => false])->assertOk()
+            ->assertJsonPath('message', "Window Cleaning is hidden. Residents can't book it until you turn it back on.");
         $names = collect($this->as('resident@demo.com')->getJson("/api/providers/{$this->santos->id}")->json('data.services'))->pluck('name');
-        $this->assertNotContains('Leak Repair', $names);
+        $this->assertNotContains('Window Cleaning', $names);
         $this->assertContains('Toilet Repair', $names);
 
         // Only their own.
@@ -157,16 +167,16 @@ class ProviderToolsTest extends TestCase
 
     public function test_dashboard_and_analytics_use_real_bookings(): void
     {
-        $today = $this->booking('Leak Repair', '2026-12-14', Booking::STATUS_CONFIRMED);
+        $today = $this->booking('Window Cleaning', '2026-12-14', Booking::STATUS_CONFIRMED);
         $this->booking('Faucet Repair', '2026-12-14', Booking::STATUS_IN_PROGRESS);
-        $this->booking('Leak Repair', '2026-12-15', Booking::STATUS_PENDING);
+        $this->booking('Window Cleaning', '2026-12-15', Booking::STATUS_PENDING);
         $this->booking('Outlet Repair', '2026-12-18', Booking::STATUS_CONFIRMED);
         $this->booking('Outlet Repair', '2026-12-17', Booking::STATUS_DECLINED);
         $this->booking('Outlet Repair', '2026-12-17', Booking::STATUS_CANCELLED, ['cancelled_by' => 'provider', 'late_cancellation' => true]);
-        // Completed: two this month (Leak 370, Faucet 320), one in October (Leak 370).
-        $done1 = $this->booking('Leak Repair', '2026-12-10', Booking::STATUS_COMPLETED);
+        // Completed: two this month (Window 370, Faucet 320), one in October (Window 370).
+        $done1 = $this->booking('Window Cleaning', '2026-12-10', Booking::STATUS_COMPLETED);
         $this->booking('Faucet Repair', '2026-12-12', Booking::STATUS_COMPLETED);
-        $old = $this->booking('Leak Repair', '2026-10-05', Booking::STATUS_COMPLETED);
+        $old = $this->booking('Window Cleaning', '2026-10-05', Booking::STATUS_COMPLETED);
         Booking::whereKey($old->id)->toBase()->update(['created_at' => '2026-10-01 00:00:00']);
         Review::create(['booking_id' => $done1->id, 'resident_id' => $done1->resident_id, 'rating' => 4, 'review' => 'Good work.']);
         $this->santos->refreshRating();
@@ -197,7 +207,7 @@ class ProviderToolsTest extends TestCase
         $this->assertEquals(67, $data['totals']['completionRate']);  // 2 completed of 3 accepted jobs that are over
         $this->assertSame(1, $data['totals']['customers']);
         $this->assertSame(1, $data['totals']['repeatCustomers']);
-        $this->assertSame(['Leak Repair', 'Faucet Repair'], array_column($data['services'], 'name'));
+        $this->assertSame(['Window Cleaning', 'Faucet Repair'], array_column($data['services'], 'name'));
         $this->assertEquals(4, $data['services'][0]['averageRating']);
         $this->assertCount(6, $data['monthly']);
         $this->assertSame(['2026-07', '2026-12'], [$data['monthly'][0]['month'], $data['monthly'][5]['month']]);

@@ -30,12 +30,12 @@ class PriceAndPhotosTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(DatabaseSeeder::class); // resident Juan Dela Cruz, provider Santos Home Services (Leak Repair 370)
+        $this->seed(DatabaseSeeder::class); // resident Juan Dela Cruz, provider Santos Home Services (Window Cleaning 370)
         $this->travelTo(CarbonImmutable::parse('2026-12-14 08:00', Booking::TIMEZONE));
 
         $this->santos = ProviderProfile::firstWhere('business_name', 'Santos Home Services');
         $this->leakRepair = $this->santos->providerServices()
-            ->whereHas('service', fn ($q) => $q->where('name', 'Leak Repair'))->firstOrFail();
+            ->whereHas('service', fn ($q) => $q->where('name', 'Window Cleaning'))->firstOrFail();
 
         $this->as('admin@demo.com')->putJson('/api/admin/settings/payments', [
             'platform_fee' => 30, 'gcash_account_name' => 'LingkodHub Davao', 'gcash_number' => '09171234567',
@@ -56,7 +56,7 @@ class PriceAndPhotosTest extends TestCase
         return $this->withToken(User::firstWhere('email', $email)->createToken('t')->plainTextToken);
     }
 
-    /** A Leak Repair booking (₱370 + ₱30 fee) taken up to "in progress". */
+    /** A Window Cleaning booking (₱370 + ₱30 fee) taken up to "in progress". */
     private function jobInProgress(string $method = 'cash', bool $paid = false): Booking
     {
         $id = $this->as('resident@demo.com')->postJson('/api/bookings', [

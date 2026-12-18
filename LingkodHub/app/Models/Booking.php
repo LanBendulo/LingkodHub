@@ -74,7 +74,7 @@ class Booking extends Model
 
     protected $fillable = [
         'resident_id', 'provider_service_id', 'barangay_id', 'booking_date', 'booking_time', 'address',
-        'latitude', 'longitude', 'platform_fee', 'quantity', 'unit_price', 'price_unit', 'total_amount', 'notes', 'status', 'cancel_reason',
+        'latitude', 'longitude', 'platform_fee', 'quantity', 'unit_price', 'price_unit', 'quote_based', 'total_amount', 'notes', 'status', 'cancel_reason',
         'cancelled_by', 'late_cancellation',
     ];
 
@@ -92,6 +92,7 @@ class Booking extends Model
             'marked_done_at' => 'datetime',
             'auto_confirm_at' => 'datetime',
             'late_cancellation' => 'boolean',
+            'quote_based' => 'boolean',
         ];
     }
 
@@ -135,6 +136,33 @@ class Booking extends Model
     public function priceAdjustments(): HasMany
     {
         return $this->hasMany(PriceAdjustment::class)->orderBy('id');
+    }
+
+    /**
+     * Where the quote of a quote-based booking stands (null for other bookings):
+     * 'waiting' (no quote sent yet), 'pending' (sent, waiting for the resident), 'approved' or 'declined'.
+     * Uses the loaded priceAdjustments.
+     */
+    public function quoteStatus(): ?string
+    {
+        if (! $this->quote_based) {
+            return null;
+        }
+        $quotes = $this->priceAdjustments->where('kind', PriceAdjustment::KIND_QUOTE);
+        if ($quotes->contains('status', PriceAdjustment::APPROVED)) {
+            return 'approved';
+        }
+        if ($quotes->contains('status', PriceAdjustment::PENDING)) {
+            return 'pending';
+        }
+
+        return $quotes->contains('status', PriceAdjustment::DECLINED) ? 'declined' : 'waiting';
+    }
+
+    /** A quote-based visit that ends without an accepted quote: the resident pays the inspection fee only. */
+    public function isInspectionOnly(): bool
+    {
+        return $this->quote_based && $this->quoteStatus() !== 'approved';
     }
 
     public function servicePrice(): float

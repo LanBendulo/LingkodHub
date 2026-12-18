@@ -29,12 +29,12 @@ class PaymentTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(DatabaseSeeder::class); // resident Juan Dela Cruz, provider Santos Home Services (Leak Repair 370)
+        $this->seed(DatabaseSeeder::class); // resident Juan Dela Cruz, provider Santos Home Services (Window Cleaning 370)
         $this->travelTo(CarbonImmutable::parse('2026-12-14 08:00', Booking::TIMEZONE));
 
         $this->santos = ProviderProfile::firstWhere('business_name', 'Santos Home Services');
         $this->leakRepair = $this->santos->providerServices()
-            ->whereHas('service', fn ($q) => $q->where('name', 'Leak Repair'))
+            ->whereHas('service', fn ($q) => $q->where('name', 'Window Cleaning'))
             ->firstOrFail();
     }
 

@@ -201,11 +201,11 @@ const ProviderDirectory = () => {
                     </div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontWeight: '700', color: '#2563eb', fontSize: '0.9375rem' }}>
-                      {peso(provider.startingPrice)}
+                    <div style={{ fontWeight: '700', color: '#2563eb', fontSize: provider.startingPrice === null ? '0.8125rem' : '0.9375rem' }}>
+                      {provider.startingPrice === null ? 'Quoted on site' : peso(provider.startingPrice)}
                     </div>
                     <div style={{ fontSize: '0.6875rem', color: '#64748b', marginTop: '0.125rem' }}>
-                      Starting rate
+                      {provider.startingPrice === null ? 'After inspection' : 'Starting rate'}
                     </div>
                   </div>
                 </div>

@@ -12,7 +12,7 @@ import Reschedule from '../../../components/bookings/Reschedule';
 import PaymentStageBadge from '../../../components/payments/PaymentStageBadge';
 import api, { getErrorMessage } from '../../../api/client';
 import { useBooking } from '../../../hooks/useBooking';
-import { formatRating, perUnit, peso } from '../../../utils/providers';
+import { QUOTE_NOTE, formatRating, perUnit, peso } from '../../../utils/providers';
 import {
   buildTimeline, formatBookingDate, formatBookingTime, formatDateTime, isClosedStatus, paymentLabel, statusMeta,
 } from '../../../utils/bookings';
@@ -344,11 +344,15 @@ const BookingDetails = () => {
                 <div className="pricing-display">
                   <div className="pricing-comparison-row">
                     <div className="pricing-item">
-                      <span className="pricing-item-label">Service Price</span>
+                      <span className="pricing-item-label">
+                        {!booking.quote ? 'Service Price' : booking.quote.status === 'approved' ? 'Repair (accepted quote)' : 'Inspection Fee'}
+                      </span>
                       <span className="pricing-item-value provider-price">{peso(servicePrice)}</span>
                     </div>
                     <div className="pricing-item">
-                      <span className="pricing-item-label">Typical Range{booking.priceUnit && ` (per ${booking.priceUnit})`}</span>
+                      <span className="pricing-item-label">
+                        {booking.quote ? 'Typical Repair' : 'Typical Range'}{booking.priceUnit && ` (per ${booking.priceUnit})`}
+                      </span>
                       <span className="pricing-item-value average-price">{peso(booking.service.minPrice)}–{peso(booking.service.maxPrice)}</span>
                     </div>
                   </div>
@@ -358,6 +362,12 @@ const BookingDetails = () => {
                       <span className="pricing-info-value">
                         {booking.quantityLabel} × {peso(booking.unitPrice)}{perUnit(booking)}
                       </span>
+                    </div>
+                  )}
+                  {booking.quote?.status === 'approved' && (
+                    <div className="pricing-info-row">
+                      <span className="pricing-info-label">Inspection Fee</span>
+                      <span className="pricing-info-value">{peso(booking.quote.inspectionFee)} (part of the quote)</span>
                     </div>
                   )}
                   {booking.platformFee > 0 && (
@@ -373,8 +383,13 @@ const BookingDetails = () => {
                   <div className="pricing-disclaimer">
                     <i className="bi bi-info-circle"></i>
                     <span>
-                      The price was set when you booked and covers the work only. If parts, materials or extra work are
-                      needed, the provider must ask you to approve a new price here first.
+                      {!booking.quote
+                        ? 'The price was set when you booked and covers the work only. If parts, materials or extra work are needed, the provider must ask you to approve a new price here first.'
+                        : booking.quote.status === 'approved'
+                          ? 'You accepted the provider\'s quote, and the inspection fee is part of it. If more work is needed, the provider must ask you to approve a new price here first.'
+                          : ['for-confirmation', 'completed', 'disputed'].includes(booking.status)
+                            ? 'The visit ended as inspection only: no repair was done, so you pay the inspection fee only.'
+                            : QUOTE_NOTE}
                     </span>
                   </div>
                 </div>

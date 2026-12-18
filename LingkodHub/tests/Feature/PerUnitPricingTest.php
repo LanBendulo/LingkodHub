@@ -18,7 +18,7 @@ class PerUnitPricingTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(DatabaseSeeder::class); // Santos Home Services: Leak Repair 370 (per job), Faucet Repair 320 (per faucet)
+        $this->seed(DatabaseSeeder::class); // Santos Home Services: Window Cleaning 370 (per job), Faucet Repair 320 (per faucet)
         $this->travelTo(CarbonImmutable::parse('2026-12-14 08:00', Booking::TIMEZONE));
         Setting::put('platform_fee', 25);
     }
@@ -56,8 +56,8 @@ class PerUnitPricingTest extends TestCase
         $this->assertSame('aircons', $services['Split-Type Cleaning']['priceUnitPlural']);
         $this->assertSame(10, $services['Split-Type Cleaning']['maxQuantity']);
         $this->assertSame('switches', $services['Switch Replacement']['priceUnitPlural']);
-        $this->assertNull($services['Leak Repair']['priceUnit']);
-        $this->assertSame(1, $services['Leak Repair']['maxQuantity']);
+        $this->assertNull($services['Window Cleaning']['priceUnit']);
+        $this->assertSame(1, $services['Window Cleaning']['maxQuantity']);
     }
 
     public function test_provider_profile_lists_the_unit_with_each_price(): void
@@ -67,7 +67,7 @@ class PerUnitPricingTest extends TestCase
         $services = collect($this->withToken($token)->getJson("/api/providers/{$provider}")->assertOk()->json('data.services'))->keyBy('name');
 
         $this->assertSame('faucet', $services['Faucet Repair']['priceUnit']);
-        $this->assertNull($services['Leak Repair']['priceUnit']);
+        $this->assertNull($services['Window Cleaning']['priceUnit']);
     }
 
     public function test_booking_several_units_multiplies_the_price(): void
@@ -109,7 +109,7 @@ class PerUnitPricingTest extends TestCase
 
     public function test_quantity_is_ignored_for_a_job_priced_as_a_whole(): void
     {
-        $this->book('Leak Repair', ['quantity' => 4])->assertCreated()
+        $this->book('Window Cleaning', ['quantity' => 4])->assertCreated()
             ->assertJsonPath('data.quantity', 1)
             ->assertJsonPath('data.priceUnit', null)
             ->assertJsonPath('data.quantityLabel', null)

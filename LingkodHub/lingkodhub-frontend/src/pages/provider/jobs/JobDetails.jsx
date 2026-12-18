@@ -33,11 +33,20 @@ const ACTIONS = {
     title: 'Mark Job as Done', button: 'Mark as Done', icon: 'bi-check-circle', style: 'btn-modal-primary',
     note: (booking) => `The resident will be asked to confirm the job is done (or report a problem). If they don't answer within ${booking.rules?.confirmWithinHours ?? 48} hours, it is confirmed automatically.`,
   },
+  // "complete" for an inspection with no accepted quote: the resident pays the inspection fee only.
+  inspectionOnly: {
+    title: 'Finish as Inspection Only', button: 'Finish Visit', icon: 'bi-clipboard-check', style: 'btn-modal-primary',
+    note: (booking) => `No repair is done, so the resident pays the ${peso(booking.servicePrice)} inspection fee only. They will be asked to confirm (or report a problem); if they don't answer within ${booking.rules?.confirmWithinHours ?? 48} hours, it is confirmed automatically.`,
+  },
   cancel: {
     title: 'Cancel Confirmed Booking', button: 'Cancel Booking', icon: 'bi-x-circle', style: 'btn-modal-danger',
     reason: 'Please tell the resident why you need to cancel.', warning: true,
   },
 };
+
+/** The modal for an action; finishing an inspection without an accepted quote has its own wording. */
+const actionConfig = (action, booking) =>
+  (action === 'complete' && booking?.quote?.inspectionOnly ? ACTIONS.inspectionOnly : ACTIONS[action]);
 
 const Row = ({ label, children }) => (
   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginBottom: '0.75rem' }}>
@@ -62,7 +71,7 @@ const JobDetails = () => {
   const closeAction = () => { if (!submitting) setAction(null); };
 
   const runAction = async () => {
-    const config = ACTIONS[action];
+    const config = actionConfig(action, booking);
     if (config.reason && !reason.trim()) {
       setActionError(config.reason);
       return;
@@ -103,12 +112,18 @@ const JobDetails = () => {
   const can = booking.can ?? {};
   const timeline = buildTimeline(booking);
   const today = booking.status === 'confirmed' && !can.start;
-  // The server refuses "done" without an after photo or while a price change is unanswered; say why up front.
-  const completeBlocker = !(booking.images ?? []).some((image) => image.stage === 'after')
-    ? 'Add a photo of the finished work (below) before marking the job as done.'
-    : (booking.priceAdjustments ?? []).some((a) => a.status === 'pending')
-      ? 'Wait for the resident to answer your price change first.'
-      : null;
+  // An inspection with no accepted quote ends as "inspection only": the resident pays the fee only.
+  const inspectionOnly = !!booking.quote?.inspectionOnly;
+  const images = booking.images ?? [];
+  // The server refuses "done" without a photo or while a proposal is unanswered; say why up front.
+  const completeBlocker = inspectionOnly && !images.some((image) => image.stage === 'during' || image.stage === 'after')
+    ? 'Add a photo of what you found (below) before finishing the visit.'
+    : !inspectionOnly && !images.some((image) => image.stage === 'after')
+      ? 'Add a photo of the finished work (below) before marking the job as done.'
+      : (booking.priceAdjustments ?? []).some((a) => a.status === 'pending')
+        ? `Wait for the resident to answer your ${booking.quote ? 'quote' : 'price change'} first.`
+        : null;
+  const modal = action ? actionConfig(action, booking) : null;
   const mapsQuery = booking.address ? `${booking.address}, ${booking.barangay}, Davao City` : null;
 
   return (
@@ -304,19 +319,28 @@ const JobDetails = () => {
 
             <div style={{ padding: '1.25rem', background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.05) 0%, rgba(59, 130, 246, 0.02) 100%)', borderRadius: '0.625rem', border: '1px solid rgba(37, 99, 235, 0.1)', marginBottom: '1.5rem' }}>
               <div style={{ marginBottom: '0.75rem' }}>
-                <div style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: '0.375rem' }}>Typical Range</div>
+                <div style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: '0.375rem' }}>{booking.quote ? 'Typical Repair' : 'Typical Range'}</div>
                 <div style={{ fontSize: '1rem', fontWeight: '700', color: '#64748b' }}>
                   {peso(booking.service.minPrice)}–{peso(booking.service.maxPrice)}{perUnit(booking)}
                 </div>
               </div>
               <div>
-                <div style={{ fontSize: '0.75rem', color: '#2563eb', marginBottom: '0.375rem' }}>Your Price</div>
+                <div style={{ fontSize: '0.75rem', color: '#2563eb', marginBottom: '0.375rem' }}>
+                  {!booking.quote ? 'Your Price' : inspectionOnly ? 'Inspection Fee' : 'Accepted Quote'}
+                </div>
                 <div style={{ fontSize: '1.75rem', fontWeight: '800', color: '#2563eb', letterSpacing: '-0.03em' }}>
                   {peso(booking.servicePrice)}
                 </div>
                 {booking.priceUnit && (
                   <div style={{ fontSize: '0.8125rem', color: '#475569', marginTop: '0.25rem' }}>
                     {booking.quantityLabel} × {peso(booking.unitPrice)}
+                  </div>
+                )}
+                {booking.quote && (
+                  <div style={{ fontSize: '0.8125rem', color: '#475569', marginTop: '0.25rem' }}>
+                    {inspectionOnly
+                      ? 'Quote the repair after checking (Repair Quote, on the left).'
+                      : `Includes your ${peso(booking.quote.inspectionFee)} inspection fee.`}
                   </div>
                 )}
               </div>
@@ -357,8 +381,8 @@ const JobDetails = () => {
                   onClick={() => openAction('complete')}
                   disabled={Boolean(completeBlocker)}
                 >
-                  <i className="bi bi-check-circle me-2"></i>
-                  Mark Job as Done
+                  <i className={`bi ${inspectionOnly ? 'bi-clipboard-check' : 'bi-check-circle'} me-2`}></i>
+                  {inspectionOnly ? 'Finish as Inspection Only' : 'Mark Job as Done'}
                 </button>
               )}
               {can.complete && completeBlocker && (
@@ -410,38 +434,38 @@ const JobDetails = () => {
         </div>
       </div>
 
-      {action && (
+      {modal && (
         <div className="modal-overlay-provider" onClick={closeAction}>
           <div className="modal-content-provider" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
             <div className="modal-header-provider">
-              <h3 className="modal-title-provider">{ACTIONS[action].title}</h3>
+              <h3 className="modal-title-provider">{modal.title}</h3>
               <button type="button" className="modal-close-btn" onClick={closeAction} disabled={submitting}>
                 <i className="bi bi-x"></i>
               </button>
             </div>
             <div className="modal-body-provider">
-              <p style={{ marginBottom: ACTIONS[action].reason ? '0.5rem' : 0 }}>
+              <p style={{ marginBottom: modal.reason ? '0.5rem' : 0 }}>
                 <strong>Resident:</strong> {booking.resident.name}<br />
                 <strong>Service:</strong> {booking.service.name}{booking.quantityLabel && ` (${booking.quantityLabel})`}<br />
                 <strong>Date:</strong> {formatBookingDate(booking.date)} at {formatBookingTime(booking.time)}<br />
-                <strong>Price:</strong> {peso(booking.servicePrice)}
+                <strong>{inspectionOnly ? 'Inspection fee' : 'Price'}:</strong> {peso(booking.servicePrice)}
               </p>
-              {ACTIONS[action].reason && (
+              {modal.reason && (
                 <textarea
                   className="form-input-enhanced"
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  placeholder={ACTIONS[action].reason}
+                  placeholder={modal.reason}
                   rows="4"
                   maxLength={500}
                   aria-label="Reason"
                   style={{ width: '100%', marginTop: '0.5rem' }}
                 />
               )}
-              <div className={ACTIONS[action].warning ? 'modal-warning' : 'modal-success'}>
-                <i className={`bi ${ACTIONS[action].warning ? 'bi-exclamation-triangle' : 'bi-info-circle'}`}></i>
+              <div className={modal.warning ? 'modal-warning' : 'modal-success'}>
+                <i className={`bi ${modal.warning ? 'bi-exclamation-triangle' : 'bi-info-circle'}`}></i>
                 <span>
-                  {typeof ACTIONS[action].note === 'function' ? ACTIONS[action].note(booking) : (ACTIONS[action].note ?? 'The resident will see your reason on their booking.')}
+                  {typeof modal.note === 'function' ? modal.note(booking) : (modal.note ?? 'The resident will see your reason on their booking.')}
                 </span>
               </div>
               {action === 'cancel' && booking.isLateToCancel && (
@@ -459,9 +483,9 @@ const JobDetails = () => {
               <button type="button" className="btn-modal-secondary" onClick={closeAction} disabled={submitting}>
                 Back
               </button>
-              <button type="button" className={ACTIONS[action].style} onClick={runAction} disabled={submitting}>
-                <i className={`bi ${ACTIONS[action].icon}`}></i>
-                {submitting ? 'Saving…' : ACTIONS[action].button}
+              <button type="button" className={modal.style} onClick={runAction} disabled={submitting}>
+                <i className={`bi ${modal.icon}`}></i>
+                {submitting ? 'Saving…' : modal.button}
               </button>
             </div>
           </div>

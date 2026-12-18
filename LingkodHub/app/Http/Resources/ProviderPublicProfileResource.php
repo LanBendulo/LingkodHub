@@ -19,7 +19,9 @@ class ProviderPublicProfileResource extends ProviderListingResource
         $breakdown = $this->rating_breakdown;
 
         return array_merge($listing, [
-            'startingPrice' => $this->bookableServices->min(fn ($ps) => (float) $ps->price),
+            // Services quoted after an inspection don't count: their price is the inspection fee. Null if all are.
+            'startingPrice' => $this->bookableServices->reject(fn ($ps) => $ps->service->isQuoteBased())
+                ->min(fn ($ps) => (float) $ps->price),
             'bio' => $this->bio,
             'introduction' => $this->introduction,
             'memberSince' => $this->created_at?->toIso8601String(),

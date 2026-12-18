@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Service;
 use App\Models\Setting;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -76,6 +77,29 @@ class RegisterProviderRequest extends FormRequest
             'introduction' => ['required', 'string', 'max:1000'],
             'terms_accepted' => ['accepted'],
         ];
+    }
+
+    /** Each price must be inside the service's range (the inspection fee range for quote-based services). */
+    public function after(): array
+    {
+        return [function ($validator) {
+            if ($validator->errors()->hasAny(['services', 'services.*'])) {
+                return;
+            }
+            $services = Service::whereIn('id', collect($this->input('services'))->pluck('service_id'))->get()->keyBy('id');
+            foreach ($this->input('services', []) as $i => $item) {
+                $service = $services->get($item['service_id'] ?? null);
+                if (! $service) {
+                    continue;
+                }
+                [$min, $max] = $service->providerPriceRange();
+                $price = (float) $item['price'];
+                if ($price < $min || $price > $max) {
+                    $validator->errors()->add("services.{$i}.price", sprintf('The %s for %s must be between ₱%s and ₱%s.',
+                        $service->isQuoteBased() ? 'inspection fee' : 'price', $service->name, number_format($min), number_format($max)));
+                }
+            }
+        }];
     }
 
     public function messages(): array

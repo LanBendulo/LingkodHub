@@ -21,11 +21,11 @@ class NotificationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(DatabaseSeeder::class); // resident Juan Dela Cruz, provider Santos Home Services (Leak Repair 370)
+        $this->seed(DatabaseSeeder::class); // resident Juan Dela Cruz, provider Santos Home Services (Window Cleaning 370)
         $this->travelTo(CarbonImmutable::parse('2026-12-14 08:00', Booking::TIMEZONE));
 
         $this->leakRepair = ProviderService::query()
-            ->whereHas('service', fn ($q) => $q->where('name', 'Leak Repair'))
+            ->whereHas('service', fn ($q) => $q->where('name', 'Window Cleaning'))
             ->whereHas('provider', fn ($q) => $q->where('business_name', 'Santos Home Services'))
             ->firstOrFail();
     }
@@ -63,7 +63,7 @@ class NotificationTest extends TestCase
             ->assertJsonPath('meta.unreadCount', 1)
             ->assertJsonPath('data.0.kind', 'booking.requested')
             ->assertJsonPath('data.0.title', 'New booking request')
-            ->assertJsonPath('data.0.message', 'Juan D. requested Leak Repair on Dec 14 at 10:00 AM.')
+            ->assertJsonPath('data.0.message', 'Juan D. requested Window Cleaning on Dec 14 at 10:00 AM.')
             ->assertJsonPath('data.0.link', "/provider/booking/{$id}")
             ->assertJsonPath('data.0.read', false);
         $this->as('resident@demo.com')->getJson('/api/notifications')->assertJsonCount(0, 'data');
@@ -76,7 +76,7 @@ class NotificationTest extends TestCase
         $this->as('resident@demo.com')->getJson('/api/notifications')
             ->assertJsonPath('meta.unreadCount', 3)
             ->assertJsonPath('data.*.kind', ['booking.completed', 'booking.started', 'booking.accepted'])
-            ->assertJsonPath('data.2.message', 'Santos Home Services accepted your Leak Repair booking on Dec 14 at 10:00 AM.')
+            ->assertJsonPath('data.2.message', 'Santos Home Services accepted your Window Cleaning booking on Dec 14 at 10:00 AM.')
             ->assertJsonPath('data.0.link', "/resident/bookings/{$id}");
         $this->as('resident@demo.com')->postJson("/api/bookings/{$id}/confirm")->assertOk();
 
@@ -84,9 +84,9 @@ class NotificationTest extends TestCase
         $this->as('provider@demo.com')->getJson('/api/notifications')
             ->assertJsonPath('meta.unreadCount', 3)
             ->assertJsonPath('data.1.kind', 'booking.confirmed')
-            ->assertJsonPath('data.1.message', 'Juan D. confirmed that Leak Repair on Dec 14 at 10:00 AM is done.')
+            ->assertJsonPath('data.1.message', 'Juan D. confirmed that Window Cleaning on Dec 14 at 10:00 AM is done.')
             ->assertJsonPath('data.0.title', 'New 4-star review')
-            ->assertJsonPath('data.0.message', 'Juan D. rated your Leak Repair 4/5: “Quick and tidy.”')
+            ->assertJsonPath('data.0.message', 'Juan D. rated your Window Cleaning 4/5: “Quick and tidy.”')
             ->assertJsonPath('data.0.link', '/provider/reviews');
     }
 
@@ -101,15 +101,15 @@ class NotificationTest extends TestCase
 
         $this->as('resident@demo.com')->getJson('/api/notifications')
             ->assertJsonPath('data.0.title', 'Booking cancelled by provider')
-            ->assertJsonPath('data.0.message', 'Santos Home Services cancelled your Leak Repair on Dec 14 at 1:00 PM. Reason: Family emergency.')
+            ->assertJsonPath('data.0.message', 'Santos Home Services cancelled your Window Cleaning on Dec 14 at 1:00 PM. Reason: Family emergency.')
             ->assertJsonPath('data.2.title', 'Booking declined')
-            ->assertJsonPath('data.2.message', 'Santos Home Services declined your Leak Repair request. Reason: Fully booked that day.');
+            ->assertJsonPath('data.2.message', 'Santos Home Services declined your Window Cleaning request. Reason: Fully booked that day.');
 
         $cancelledByResident = $this->book('15:00');
         $this->as('resident@demo.com')->postJson("/api/bookings/{$cancelledByResident}/cancel", ['reason' => 'Fixed it myself.'])->assertOk();
         $this->as('provider@demo.com')->getJson('/api/notifications')
             ->assertJsonPath('data.0.kind', 'booking.cancelled-by-resident')
-            ->assertJsonPath('data.0.message', 'Juan D. cancelled Leak Repair on Dec 14 at 3:00 PM. Reason: Fixed it myself.');
+            ->assertJsonPath('data.0.message', 'Juan D. cancelled Window Cleaning on Dec 14 at 3:00 PM. Reason: Fixed it myself.');
     }
 
     public function test_marking_notifications_as_read(): void

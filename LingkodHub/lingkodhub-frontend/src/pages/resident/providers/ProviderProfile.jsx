@@ -3,7 +3,9 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import MarketplaceLayout from '../../../layouts/MarketplaceLayout';
 import ProviderAvatar from '../../../components/marketplace/ProviderAvatar';
 import api, { getErrorMessage } from '../../../api/client';
-import { DAY_NAMES, PRICE_NOTE, formatRating, formatTime, perUnit, peso, toBookingState } from '../../../utils/providers';
+import {
+  DAY_NAMES, PRICE_NOTE, formatRating, formatTime, isQuote, perUnit, peso, priceRange, toBookingState,
+} from '../../../utils/providers';
 import './ProviderProfile.css';
 
 const renderStars = (rating) => {
@@ -30,6 +32,9 @@ const timeAgo = (iso) => {
 };
 
 const pricingNote = (service) => {
+  if (isQuote(service)) {
+    return 'The repair is quoted after the inspection. Nothing more is charged unless you accept it, and the fee counts toward it.';
+  }
   const average = service.averagePrice ?? service.basePrice;
   if (service.price > service.maxPrice) return 'Above the usual range';
   if (service.price < average) return 'Below the platform average';
@@ -214,15 +219,16 @@ const ProviderProfile = () => {
 
                         <div className="service-pricing-grid">
                           <div className="pricing-item">
-                            <span className="pricing-label">Provider Price</span>
+                            <span className="pricing-label">{isQuote(service) ? 'Inspection Fee' : 'Provider Price'}</span>
                             <span className="pricing-value provider">
                               {peso(service.price)}<small className="pp-unit">{perUnit(service)}</small>
                             </span>
                           </div>
                           <div className="pricing-item">
-                            <span className="pricing-label">Platform Average</span>
+                            <span className="pricing-label">{isQuote(service) ? 'Average Fee' : 'Platform Average'}</span>
                             <span className="pricing-value average">
-                              {peso(service.averagePrice ?? service.basePrice)}<small className="pp-unit">{perUnit(service)}</small>
+                              {peso(service.averagePrice ?? (isQuote(service) ? priceRange(service)[0] : service.basePrice))}
+                              <small className="pp-unit">{perUnit(service)}</small>
                             </span>
                           </div>
                         </div>
@@ -235,7 +241,7 @@ const ProviderProfile = () => {
                           </div>
                           <div className="service-detail">
                             <i className="bi bi-graph-up-arrow"></i>
-                            <span className="detail-label">Typical Range</span>
+                            <span className="detail-label">{isQuote(service) ? 'Typical Repair' : 'Typical Range'}</span>
                             <span className="detail-value">{peso(service.minPrice)}–{peso(service.maxPrice)}{perUnit(service)}</span>
                           </div>
                         </div>
@@ -389,8 +395,10 @@ const ProviderProfile = () => {
                   <div className="summary-stat-compact">
                     <i className="bi bi-cash-coin"></i>
                     <div>
-                      <div className="stat-value-compact">{peso(provider.startingPrice)}</div>
-                      <div className="stat-label-compact">Starting Price</div>
+                      <div className="stat-value-compact">
+                        {provider.startingPrice === null ? 'Quoted on site' : peso(provider.startingPrice)}
+                      </div>
+                      <div className="stat-label-compact">{provider.startingPrice === null ? 'After inspection' : 'Starting Price'}</div>
                     </div>
                   </div>
                 </div>

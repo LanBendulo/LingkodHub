@@ -43,7 +43,7 @@ class AdminProviderReviewTest extends TestCase
             'business_name' => $business, 'business_description' => 'Plumbing.', 'business_phone' => '09175550001',
             'experience_years' => 5, 'house_no' => '7', 'street' => 'Mabini St',
             'barangay' => 'Buhangin Proper', 'postal_code' => '8000',
-            'services' => [['service_id' => Service::firstWhere('name', 'Leak Repair')->id, 'price' => 400]],
+            'services' => [['service_id' => Service::firstWhere('name', 'Leak Repair')->id, 'price' => 250]],
             'id_type' => 'national-id',
             'id_front' => UploadedFile::fake()->image('front.jpg'),
             'id_back' => UploadedFile::fake()->image('back.jpg'),

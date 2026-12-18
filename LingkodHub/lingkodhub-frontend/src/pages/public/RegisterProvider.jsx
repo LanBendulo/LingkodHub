@@ -10,7 +10,7 @@ import SelfieCapture from '../../components/provider/SelfieCapture';
 import { useServiceCategories } from '../../hooks/useServiceCategories';
 import { usePlatform } from '../../hooks/usePlatform';
 import api, { getErrorMessage } from '../../api/client';
-import { perUnit, peso } from '../../utils/providers';
+import { isQuote, peso, priceRange, priceSuffix } from '../../utils/providers';
 import './RegisterProvider.css';
 
 // Server field name -> [form error key, step it is on]. "services.*" errors go to "services".
@@ -65,9 +65,17 @@ const RegisterProvider = () => {
     services: category.services.map((service) => ({
       id: String(service.id),
       name: service.name,
-      defaultPrice: service.basePrice,
+      // Quoted repairs: the provider sets an inspection fee (suggested: the middle of its range, to the nearest ₱10).
+      defaultPrice: isQuote(service)
+        ? Math.round((service.inspectionMinPrice + service.inspectionMaxPrice) / 20) * 10
+        : service.basePrice,
       minimumPrice: service.minPrice,
       maximumPrice: service.maxPrice,
+      pricing: service.pricing,
+      minPrice: service.minPrice,
+      maxPrice: service.maxPrice,
+      inspectionMinPrice: service.inspectionMinPrice,
+      inspectionMaxPrice: service.inspectionMaxPrice,
       averagePrice: service.averagePrice,
       estimatedDuration: service.estimatedDuration,
       description: service.description,
@@ -289,10 +297,20 @@ const RegisterProvider = () => {
       return false;
     }
     
-    // Check if all selected services have prices
-    for (const data of Object.values(formData.selectedServices)) {
+    // Check if all selected services have prices, inside the allowed range
+    const allServices = serviceCategories.flatMap((c) => c.services);
+    for (const [serviceId, data] of Object.entries(formData.selectedServices)) {
       if (!data.price || data.price <= 0) {
         setErrors({ services: 'Please set a price for all selected services' });
+        return false;
+      }
+      const service = allServices.find((s) => s.id === serviceId);
+      if (!service) continue;
+      const [min, max] = priceRange(service);
+      if (Number(data.price) < min || Number(data.price) > max) {
+        setErrors({
+          services: `The ${isQuote(service) ? 'inspection fee' : 'price'} for ${service.name} must be between ${peso(min)} and ${peso(max)}.`,
+        });
         return false;
       }
     }
@@ -982,7 +1000,9 @@ const RegisterProvider = () => {
 
                                 {isSelected && (
                                   <div className="service-price-input">
-                                    <label className="price-label">Your price{service.priceUnit ? ` per ${service.priceUnit}` : ' for the job'}</label>
+                                    <label className="price-label">
+                                      {isQuote(service) ? 'Your inspection fee' : `Your price${service.priceUnit ? ` per ${service.priceUnit}` : ' for the job'}`}
+                                    </label>
                                     <div className="price-input-wrapper">
                                       <span className="currency">₱</span>
                                       <input
@@ -994,10 +1014,18 @@ const RegisterProvider = () => {
                                         min="0"
                                       />
                                     </div>
-                                    <small className="price-hint">
-                                      Typical {peso(service.minimumPrice)}–{peso(service.maximumPrice)}{perUnit(service)}.
-                                      For your work only: parts and materials are agreed with the resident during the job.
-                                    </small>
+                                    {isQuote(service) ? (
+                                      <small className="price-hint">
+                                        Allowed {peso(service.inspectionMinPrice)}–{peso(service.inspectionMaxPrice)}. The cause is only
+                                        known on site, so residents book an inspection and you quote the repair after checking
+                                        (usually {peso(service.minimumPrice)}–{peso(service.maximumPrice)}). The fee counts toward it.
+                                      </small>
+                                    ) : (
+                                      <small className="price-hint">
+                                        Allowed {peso(service.minimumPrice)}–{peso(service.maximumPrice)}{priceSuffix(service)}.
+                                        For your work only: parts and materials are agreed with the resident during the job.
+                                      </small>
+                                    )}
                                   </div>
                                 )}
                               </div>
@@ -1216,7 +1244,7 @@ const RegisterProvider = () => {
                       return (
                         <div key={serviceId} className="service-review-item">
                           <span className="service-name">{service?.name}</span>
-                          <span className="service-price">{peso(data.price)}{perUnit(service)}</span>
+                          <span className="service-price">{peso(data.price)}{priceSuffix(service)}</span>
                         </div>
                       );
                     })}

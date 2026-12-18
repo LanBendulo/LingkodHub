@@ -50,14 +50,16 @@ class DemoUserSeeder extends Seeder
             'barangay_id' => $barangay->id,
             'address' => '45 Demo Ave',
             'postal_code' => '8000',
-            'bio' => 'Plumbing and electrical repairs for homes in Davao City.',
+            'bio' => 'Plumbing and electrical repairs, and window cleaning, for homes in Davao City.',
             'introduction' => 'Licensed technician with 8 years of experience.',
             'experience_years' => 8,
             'is_verified' => true,
             'verification_status' => 'approved',
         ]);
 
-        foreach (['Leak Repair' => 370, 'Faucet Repair' => 320, 'Outlet Repair' => 300] as $name => $price) {
+        // Window Cleaning: a price for the job. Faucet and Outlet Repair: per unit.
+        // Leak Repair: inspection then quote (250 is the inspection fee).
+        foreach (['Window Cleaning' => 370, 'Faucet Repair' => 320, 'Outlet Repair' => 300, 'Leak Repair' => 250] as $name => $price) {
             $provider->providerServices()->updateOrCreate(
                 ['service_id' => Service::where('name', $name)->value('id')],
                 ['price' => $price, 'is_available' => true],

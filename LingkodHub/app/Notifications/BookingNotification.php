@@ -61,6 +61,15 @@ class BookingNotification extends AppNotification
 
     public const PRICE_DECLINED = 'price-declined';       // to the provider
 
+    // Quotes after an inspection ($reason holds "₱1,200.00 for the repair (why)")
+    public const QUOTE_SENT = 'quote-sent';               // to the resident
+
+    public const QUOTE_WITHDRAWN = 'quote-withdrawn';     // to the resident
+
+    public const QUOTE_APPROVED = 'quote-approved';       // to the provider
+
+    public const QUOTE_DECLINED = 'quote-declined';       // to the provider
+
     // New date/time ($reason holds "old → new"); sent with sendTo() to the side that needs to know
     public const RESCHEDULED = 'rescheduled';             // the resident moved a request not yet accepted (to the provider)
 
@@ -85,7 +94,7 @@ class BookingNotification extends AppNotification
         $notification = new self($booking, $event, $reason);
         $recipient = in_array($event, [
             self::REQUESTED, self::CANCELLED_BY_RESIDENT, self::RESPONSE_REMINDER, self::CONFIRMED, self::DISPUTED,
-            self::PRICE_APPROVED, self::PRICE_DECLINED,
+            self::PRICE_APPROVED, self::PRICE_DECLINED, self::QUOTE_APPROVED, self::QUOTE_DECLINED,
         ], true)
             ? $booking->providerService->provider->user
             : $booking->resident->user;
@@ -138,7 +147,12 @@ class BookingNotification extends AppNotification
                 "{$business} declined your {$service} request.{$reason}", $residentLink, 'bi-x-circle', 'danger'],
             self::STARTED => ['Service started',
                 "{$business} has started your {$service}.", $residentLink, 'bi-play-circle', 'primary'],
-            self::COMPLETED => ['Please confirm the job is done',
+            self::COMPLETED => $booking->quote_based && $booking->loadMissing('priceAdjustments')->isInspectionOnly()
+                ? ['Please confirm the inspection', "{$business} finished the inspection for your {$service} without a repair, "
+                    .'so you pay the inspection fee only. Confirm it, or report a problem if something is wrong. '
+                    .'It will be confirmed automatically on '.$booking->autoConfirmAt()?->tz(Booking::TIMEZONE)->format('M j \a\t g:i A').'.',
+                    $residentLink, 'bi-clipboard-check', 'primary']
+                : ['Please confirm the job is done',
                 "{$business} marked your {$service} as done. Confirm it, or report a problem if something is wrong. "
                     .'It will be confirmed automatically on '.$booking->autoConfirmAt()?->tz(Booking::TIMEZONE)->format('M j \a\t g:i A').'.',
                 $residentLink, 'bi-clipboard-check', 'primary'],
@@ -167,6 +181,18 @@ class BookingNotification extends AppNotification
                 "{$resident} approved the new price for {$service}: {$this->reason}.", $providerLink, 'bi-tag', 'success'],
             self::PRICE_DECLINED => ['Price change declined',
                 "{$resident} declined the new price for {$service}: {$this->reason}. The price stays the same.", $providerLink, 'bi-tag', 'danger'],
+            self::QUOTE_SENT => ['Quote to review',
+                "{$business} checked your {$service} and sent a quote: {$this->reason}. The inspection fee is already part of it. "
+                    .'Accept it to go ahead with the repair, or decline it and pay the inspection fee only.',
+                $residentLink, 'bi-clipboard2-check', 'warning'],
+            self::QUOTE_WITHDRAWN => ['Quote withdrawn',
+                "{$business} withdrew the quote for your {$service}: {$this->reason}.", $residentLink, 'bi-clipboard2-check', 'secondary'],
+            self::QUOTE_APPROVED => ['Quote accepted',
+                "{$resident} accepted your quote for {$service}: {$this->reason}. You can go ahead with the repair.",
+                $providerLink, 'bi-clipboard2-check', 'success'],
+            self::QUOTE_DECLINED => ['Quote declined',
+                "{$resident} declined your quote for {$service}: {$this->reason}. Send a new quote, or finish the visit as inspection only.",
+                $providerLink, 'bi-clipboard2-x', 'danger'],
             self::RESCHEDULED => ['Request moved',
                 "{$resident} moved their {$service} request: {$this->reason}. Please accept or decline it for the new time.",
                 $providerLink, 'bi-calendar-event', 'warning'],

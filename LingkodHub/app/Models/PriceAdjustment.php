@@ -5,9 +5,17 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A new service price the provider proposed while working, and the resident's answer. */
+/**
+ * A new service price the provider proposed while working, and the resident's answer.
+ * kind 'quote': the price for the whole repair after an inspection (quote-based bookings);
+ * kind 'change': extra work or parts on a job that already has its price.
+ */
 class PriceAdjustment extends Model
 {
+    public const KIND_CHANGE = 'change';
+
+    public const KIND_QUOTE = 'quote';
+
     public const PENDING = 'pending';
 
     public const APPROVED = 'approved';
@@ -20,7 +28,7 @@ class PriceAdjustment extends Model
     public const MAX_PRICE = 100000;
 
     protected $fillable = [
-        'booking_id', 'proposed_by', 'previous_price', 'proposed_price', 'reason', 'status', 'response_note', 'responded_at',
+        'booking_id', 'kind', 'proposed_by', 'previous_price', 'proposed_price', 'reason', 'status', 'response_note', 'responded_at',
     ];
 
     protected function casts(): array
@@ -41,6 +49,7 @@ class PriceAdjustment extends Model
     {
         return [
             'id' => $this->id,
+            'kind' => $this->kind ?? self::KIND_CHANGE,
             'previousPrice' => (float) $this->previous_price,
             'proposedPrice' => (float) $this->proposed_price,
             'difference' => round((float) $this->proposed_price - (float) $this->previous_price, 2),

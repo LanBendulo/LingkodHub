@@ -29,13 +29,13 @@ class BookingFlowTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(DatabaseSeeder::class); // resident Juan Dela Cruz, provider Santos Home Services (Leak Repair 370)
+        $this->seed(DatabaseSeeder::class); // resident Juan Dela Cruz, provider Santos Home Services (Window Cleaning 370)
         Storage::fake('public');
         // Monday 14 Dec 2026, 8:00 AM in Davao City.
         $this->travelTo(CarbonImmutable::parse('2026-12-14 08:00', Booking::TIMEZONE));
 
         $this->leakRepair = ProviderService::query()
-            ->whereHas('service', fn ($q) => $q->where('name', 'Leak Repair'))
+            ->whereHas('service', fn ($q) => $q->where('name', 'Window Cleaning'))
             ->whereHas('provider', fn ($q) => $q->where('business_name', 'Santos Home Services'))
             ->firstOrFail();
     }
@@ -131,7 +131,7 @@ class BookingFlowTest extends TestCase
             ->assertJsonPath('data.address', null)
             ->assertJsonPath('data.barangay', 'Buhangin Proper')
             ->assertJsonPath('data.notes', 'Kitchen sink is leaking under the basin.')
-            ->assertJsonPath('data.can', ['accept' => true, 'decline' => true, 'start' => false, 'complete' => false, 'proposePrice' => false, 'withdrawPrice' => false, 'addPhotos' => false, 'cancel' => false, 'reschedule' => false, 'respondToReschedule' => false, 'withdrawReschedule' => false, 'confirmCash' => false, 'receipt' => false]);
+            ->assertJsonPath('data.can', ['accept' => true, 'decline' => true, 'start' => false, 'complete' => false, 'sendQuote' => false, 'proposePrice' => false, 'withdrawPrice' => false, 'addPhotos' => false, 'cancel' => false, 'reschedule' => false, 'respondToReschedule' => false, 'withdrawReschedule' => false, 'confirmCash' => false, 'receipt' => false]);
         // The resident always sees their own address.
         $this->as('resident@demo.com')->getJson("/api/bookings/{$booking->id}")->assertJsonPath('data.address', '12 Rizal St');
 
@@ -315,7 +315,7 @@ class BookingFlowTest extends TestCase
         $this->as('resident@demo.com')->getJson('/api/bookings?status=cancelled,declined')->assertJsonPath('data.*.id', [$c->id]);
         $this->as('resident@demo.com')->getJson('/api/bookings?sort=date')->assertJsonPath('data.*.id', [$b->id, $c->id, $a->id]);
         $this->as('resident@demo.com')->getJson('/api/bookings?q='.$a->reference())->assertJsonPath('data.*.id', [$a->id]);
-        $this->as('resident@demo.com')->getJson('/api/bookings?q=leak')->assertJsonCount(3, 'data');
+        $this->as('resident@demo.com')->getJson('/api/bookings?q=window')->assertJsonCount(3, 'data');
 
         $this->as('provider@demo.com')->getJson('/api/provider/bookings?status=pending')->assertJsonPath('data.*.id', [$a->id]);
         $this->as('provider@demo.com')->getJson('/api/provider/bookings?q=juan')->assertJsonCount(3, 'data');

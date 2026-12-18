@@ -21,11 +21,11 @@ class BookingSweepTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(DatabaseSeeder::class); // resident Juan Dela Cruz, provider Santos Home Services (Leak Repair 370)
+        $this->seed(DatabaseSeeder::class); // resident Juan Dela Cruz, provider Santos Home Services (Window Cleaning 370)
         $this->at('2026-12-14 08:00'); // Monday
 
         $this->leakRepair = ProviderService::query()
-            ->whereHas('service', fn ($q) => $q->where('name', 'Leak Repair'))
+            ->whereHas('service', fn ($q) => $q->where('name', 'Window Cleaning'))
             ->whereHas('provider', fn ($q) => $q->where('business_name', 'Santos Home Services'))
             ->firstOrFail();
     }

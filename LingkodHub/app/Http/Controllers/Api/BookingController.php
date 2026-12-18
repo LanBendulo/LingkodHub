@@ -10,6 +10,7 @@ use App\Models\Barangay;
 use App\Models\Booking;
 use App\Models\BookingDispute;
 use App\Models\Payment;
+use App\Models\PriceAdjustment;
 use App\Models\ProviderService;
 use App\Models\ResidentProfile;
 use App\Models\Setting;
@@ -161,9 +162,11 @@ class BookingController extends Controller
                     'notes' => $data['notes'],
                     'platform_fee' => $fee,
                     // Price fixed at booking time: the provider's price (per unit or per job) times the quantity.
+                    // For a quote-based service it is the inspection fee; the repair is quoted on site.
                     'quantity' => $quantity,
                     'unit_price' => $providerService->price,
                     'price_unit' => $service->isPerUnit() ? $service->price_unit : null,
+                    'quote_based' => $service->isQuoteBased(),
                     'total_amount' => round((float) $providerService->price * $quantity + $fee, 2),
                     'status' => Booking::STATUS_PENDING,
                 ]);
@@ -194,7 +197,9 @@ class BookingController extends Controller
         BookingNotification::send($booking, BookingNotification::REQUESTED);
 
         return $this->bookingDetail($booking)
-            ->additional(['message' => 'Booking request sent. The provider will confirm it soon.'])
+            ->additional(['message' => $booking->quote_based
+                ? 'Inspection request sent. The provider will confirm it soon, then quote the repair after checking.'
+                : 'Booking request sent. The provider will confirm it soon.'])
             ->response()
             ->setStatusCode(201);
     }
@@ -269,11 +274,15 @@ class BookingController extends Controller
         ]);
         $approve = $data['decision'] === 'approve';
 
-        $prices->respond($booking, $request->user(), $approve, isset($data['note']) ? (trim($data['note']) ?: null) : null);
+        $adjustment = $prices->respond($booking, $request->user(), $approve, isset($data['note']) ? (trim($data['note']) ?: null) : null);
+        $quote = $adjustment->kind === PriceAdjustment::KIND_QUOTE;
 
-        return $this->bookingDetail($booking)->additional(['message' => $approve
-            ? 'New price approved.'
-            : 'Price change declined. The price stays the same.']);
+        return $this->bookingDetail($booking)->additional(['message' => match (true) {
+            $quote && $approve => 'Quote accepted. The provider can start the repair.',
+            $quote => 'Quote declined. You pay the inspection fee only, unless you accept a new quote.',
+            $approve => 'New price approved.',
+            default => 'Price change declined. The price stays the same.',
+        }]);
     }
 
     /**

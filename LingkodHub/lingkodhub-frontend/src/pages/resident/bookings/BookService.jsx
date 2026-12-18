@@ -6,7 +6,9 @@ import TimeSlotPicker from '../../../components/bookings/TimeSlotPicker';
 import api, { getErrorMessage } from '../../../api/client';
 import { useBarangays } from '../../../hooks/useBarangays';
 import { DAVAO_CITY } from '../../../data/davaoCity';
-import { PRICE_NOTE, formatRating, perUnit, peso, quantityText } from '../../../utils/providers';
+import {
+  PRICE_NOTE, QUOTE_NOTE, formatRating, isQuote, perUnit, peso, priceRange, priceSuffix, quantityText,
+} from '../../../utils/providers';
 import { PAYMENT_METHODS, formatBookingDate, formatBookingTime, paymentLabel, todayInDavao } from '../../../utils/bookings';
 import './BookService.css';
 
@@ -27,6 +29,7 @@ const SERVER_FIELDS = {
 };
 
 const pricingLabelFor = (service) => {
+  if (isQuote(service)) return 'Inspection First';
   const average = service.averagePrice ?? service.basePrice;
   if (service.price > service.maxPrice) return 'Above Market';
   if (service.price < average) return 'Budget Friendly';
@@ -39,6 +42,7 @@ const PRICING_BADGES = {
   'Premium Pricing': { color: '#8b5cf6', bg: 'rgba(139, 92, 246, 0.1)', icon: 'bi-star-fill' },
   'Budget Friendly': { color: '#10b981', bg: 'rgba(16, 185, 129, 0.1)', icon: 'bi-piggy-bank-fill' },
   'Above Market': { color: '#d97706', bg: 'rgba(217, 119, 6, 0.1)', icon: 'bi-exclamation-triangle-fill' },
+  'Inspection First': { color: '#0e7490', bg: 'rgba(8, 145, 178, 0.1)', icon: 'bi-search' },
 };
 
 const BookService = () => {
@@ -133,9 +137,12 @@ const BookService = () => {
     ...selected,
     icon: selected.categoryIcon || 'bi-tools',
     providerPrice: selected.price,
-    averagePrice: selected.averagePrice ?? selected.basePrice,
+    averagePrice: selected.averagePrice ?? (isQuote(selected) ? selected.inspectionMinPrice : selected.basePrice),
     pricingLabel: pricingLabelFor(selected),
   };
+  // Quoted repairs: the price is an inspection fee; the repair is quoted on site.
+  const quote = isQuote(service);
+  const aboveRange = !!service && service.providerPrice > priceRange(service)[1];
   const perUnitService = !!service?.priceUnit;
   const units = perUnitService ? quantity : 1;
   const subtotal = service ? Math.round(service.providerPrice * units * 100) / 100 : 0;
@@ -505,7 +512,7 @@ const BookService = () => {
                             </div>
                             <strong style={{ color: '#2563eb', whiteSpace: 'nowrap' }}>
                               {peso(option.price)}
-                              {option.priceUnit && <span className="bk-per-unit">{perUnit(option)}</span>}
+                              {(option.priceUnit || isQuote(option)) && <span className="bk-per-unit">{priceSuffix(option)}</span>}
                             </strong>
                           </div>
                         </label>
@@ -558,7 +565,7 @@ const BookService = () => {
                         {errors.quantity && <div className="invalid-feedback d-block">{errors.quantity}</div>}
 
                         <p className="bk-price-note">
-                          <i className="bi bi-info-circle"></i> {PRICE_NOTE}
+                          <i className="bi bi-info-circle"></i> {quote ? QUOTE_NOTE : PRICE_NOTE}
                         </p>
                       </div>
                     )}
@@ -874,7 +881,7 @@ const BookService = () => {
                       <h4 className="pricing-summary-title">Pricing Summary</h4>
                       <div className="pricing-comparison-grid">
                         <div className="pricing-row-large">
-                          <span>Provider Price{perUnitService ? ` (per ${service.priceUnit})` : ''}:</span>
+                          <span>{quote ? 'Inspection Fee' : 'Provider Price'}{perUnitService ? ` (per ${service.priceUnit})` : ''}:</span>
                           <span className="price-value-large">{peso(service.providerPrice)}</span>
                         </div>
                         {perUnitService && (
@@ -890,11 +897,11 @@ const BookService = () => {
                           </>
                         )}
                         <div className="pricing-row">
-                          <span>Platform Average{perUnitService ? ` (per ${service.priceUnit})` : ''}:</span>
+                          <span>{quote ? 'Average Inspection Fee' : 'Platform Average'}{perUnitService ? ` (per ${service.priceUnit})` : ''}:</span>
                           <span className="price-value">{peso(service.averagePrice)}</span>
                         </div>
                         <div className="pricing-row">
-                          <span>Typical Price Range{perUnitService ? ` (per ${service.priceUnit})` : ''}:</span>
+                          <span>{quote ? 'Typical Repair (quoted on site)' : 'Typical Price Range'}{perUnitService ? ` (per ${service.priceUnit})` : ''}:</span>
                           <span className="price-value-range">{peso(service.minPrice)}–{peso(service.maxPrice)}</span>
                         </div>
                         <div className="pricing-row">
@@ -906,12 +913,12 @@ const BookService = () => {
                           <span>{peso(platformFee)}</span>
                         </div>
                         <div className="pricing-row-large">
-                          <span>Total to Pay:</span>
+                          <span>{quote ? 'Total for the Inspection:' : 'Total to Pay:'}</span>
                           <span className="price-value-large">{peso(subtotal + platformFee)}</span>
                         </div>
                       </div>
 
-                      {service.providerPrice > service.maxPrice && (
+                      {aboveRange && (
                         <div className="pricing-warning">
                           <i className="bi bi-exclamation-triangle-fill"></i>
                           <div>
@@ -923,7 +930,7 @@ const BookService = () => {
 
                       <div className="pricing-notice-small">
                         <i className="bi bi-info-circle"></i>
-                        The price is locked in when you book. {PRICE_NOTE}
+                        {quote ? <>The inspection fee is locked in when you book. {QUOTE_NOTE}</> : <>The price is locked in when you book. {PRICE_NOTE}</>}
                       </div>
                     </div>
 
@@ -994,7 +1001,7 @@ const BookService = () => {
                       <div className="summary-label">Service</div>
                       <div className="summary-value">{service.name}</div>
                       <div className="summary-meta">
-                        {service.category}{perUnitService && ` · ${quantityText(units, service)}`}
+                        {service.category}{perUnitService && ` · ${quantityText(units, service)}`}{quote && ' · Inspection visit'}
                       </div>
                     </div>
                   </>
@@ -1035,7 +1042,7 @@ const BookService = () => {
                       </div>
                       <div className="summary-price-comparison">
                         <div className="summary-price-row-main">
-                          <span className="summary-label-bold">Provider Price</span>
+                          <span className="summary-label-bold">{quote ? 'Inspection Fee' : 'Provider Price'}</span>
                           <span className="summary-price-large">
                             {peso(service.providerPrice)}
                             {perUnitService && <span className="bk-per-unit">{perUnit(service)}</span>}
@@ -1048,11 +1055,11 @@ const BookService = () => {
                           </div>
                         )}
                         <div className="summary-price-row-secondary">
-                          <span className="summary-label-small">Platform Average</span>
+                          <span className="summary-label-small">{quote ? 'Average Fee' : 'Platform Average'}</span>
                           <span className="summary-price-small">{peso(service.averagePrice)}</span>
                         </div>
                         <div className="summary-price-row-secondary">
-                          <span className="summary-label-small">Typical Range</span>
+                          <span className="summary-label-small">{quote ? 'Typical Repair' : 'Typical Range'}</span>
                           <span className="summary-price-small">{peso(service.minPrice)}–{peso(service.maxPrice)}</span>
                         </div>
                         <div className="summary-price-row-secondary">
@@ -1060,7 +1067,7 @@ const BookService = () => {
                           <span className="summary-value-small">{service.estimatedDuration}</span>
                         </div>
                       </div>
-                      {service.providerPrice > service.maxPrice && (
+                      {aboveRange && (
                         <div className="summary-price-alert">
                           <i className="bi bi-exclamation-triangle-fill"></i>
                           <span>Price above market average</span>

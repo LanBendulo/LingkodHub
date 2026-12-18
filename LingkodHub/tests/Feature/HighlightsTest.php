@@ -23,11 +23,11 @@ class HighlightsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(DatabaseSeeder::class); // resident Juan Dela Cruz, provider Santos Home Services (Leak Repair)
+        $this->seed(DatabaseSeeder::class); // resident Juan Dela Cruz, provider Santos Home Services (Window Cleaning)
         $this->travelTo(CarbonImmutable::parse('2026-12-14 08:00', Booking::TIMEZONE));
 
         $this->leakRepair = ProviderProfile::firstWhere('business_name', 'Santos Home Services')->providerServices()
-            ->whereHas('service', fn ($q) => $q->where('name', 'Leak Repair'))
+            ->whereHas('service', fn ($q) => $q->where('name', 'Window Cleaning'))
             ->firstOrFail();
     }
 
@@ -95,7 +95,7 @@ class HighlightsTest extends TestCase
             ->assertJsonCount(1, 'data.reviews')
             ->assertJsonPath('data.reviews.0.review', 'Fixed the leak fast.')
             ->assertJsonPath('data.reviews.0.reviewer', 'Juan D.')
-            ->assertJsonPath('data.reviews.0.service', 'Leak Repair')
+            ->assertJsonPath('data.reviews.0.service', 'Window Cleaning')
             ->assertJsonPath('data.reviews.0.provider', 'Santos Home Services');
 
         $this->assertStringNotContainsString('@', $response->getContent());

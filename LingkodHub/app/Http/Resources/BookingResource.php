@@ -70,6 +70,9 @@ class BookingResource extends JsonResource
             'unitPrice' => $this->unit_price === null ? null : (float) $this->unit_price,
             ...collect(Service::unitFields($this->price_unit, (int) $this->quantity))->except('maxQuantity')->all(),
             'quantityLabel' => $this->quantityLabel(),
+            // 'quote': booked as an inspection (unitPrice is the inspection fee); the repair is quoted on site.
+            'pricing' => $this->quote_based ? 'quote' : ($this->price_unit ? 'unit' : 'job'),
+            'quote' => $this->quoteData(),
             'platformFee' => $fee,
             'totalAmount' => $total,
             'createdAt' => $this->created_at?->toIso8601String(),
@@ -150,6 +153,8 @@ class BookingResource extends JsonResource
         $awaiting = $stage === Payment::STAGE_AWAITING_PAYMENT
             || $this->extraPayments->contains(fn (Payment $p) => $p->stage($this->resource) === Payment::STAGE_AWAITING_PAYMENT);
         $pendingPrice = $this->priceAdjustments->contains('status', PriceAdjustment::PENDING);
+        // On an inspection, the provider quotes first; ordinary price changes come after a quote is accepted.
+        $quoting = $this->quote_based && $this->quoteStatus() !== 'approved';
         $inProgress = $status === Booking::STATUS_IN_PROGRESS;
         $upcoming = in_array($status, Booking::UPCOMING_STATUSES, true);
         $openRequest = $this->reschedules->firstWhere('status', BookingReschedule::PENDING);
@@ -174,7 +179,8 @@ class BookingResource extends JsonResource
                 'decline' => $status === Booking::STATUS_PENDING,
                 'start' => $status === Booking::STATUS_CONFIRMED && $this->booking_date->format('Y-m-d') <= $today,
                 'complete' => $inProgress,
-                'proposePrice' => $inProgress && ! $pendingPrice,
+                'sendQuote' => $inProgress && $quoting && ! $pendingPrice,
+                'proposePrice' => $inProgress && ! $quoting && ! $pendingPrice,
                 'withdrawPrice' => $inProgress && $pendingPrice,
                 'addPhotos' => $inProgress,
                 'cancel' => $upcoming,
@@ -190,6 +196,26 @@ class BookingResource extends JsonResource
             ],
             default => [],
         };
+    }
+
+    /** Where the quote of an inspection stands (null for other bookings). Needs priceAdjustments (loaded on demand). */
+    private function quoteData(): ?array
+    {
+        if (! $this->quote_based) {
+            return null;
+        }
+        $quotes = $this->priceAdjustments->where('kind', PriceAdjustment::KIND_QUOTE);
+        $current = $quotes->firstWhere('status', PriceAdjustment::APPROVED)
+            ?? $quotes->firstWhere('status', PriceAdjustment::PENDING)
+            ?? $quotes->sortByDesc('id')->first();
+
+        return [
+            'status' => $this->quoteStatus(),
+            'inspectionFee' => (float) $this->unit_price,
+            'amount' => $current ? (float) $current->proposed_price : null,
+            'reason' => $current?->reason,
+            'inspectionOnly' => $this->isInspectionOnly(),
+        ];
     }
 
     private function paymentData(Payment $payment, ?string $viewer): array

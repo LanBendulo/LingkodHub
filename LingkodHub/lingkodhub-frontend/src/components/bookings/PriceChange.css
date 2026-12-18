@@ -7,6 +7,12 @@
 .pa-down { color: #15803d; font-size: 0.875rem; }
 .pa-reason { font-style: italic; color: #334155; margin: 0 0 0.5rem; }
 .pa-hint { font-size: 0.8125rem; color: #64748b; margin: 0 0 0.75rem; }
+.pa-waiting {
+  background: #f0f9ff; border: 1px solid #bae6fd; color: #075985;
+  border-radius: 0.5rem; padding: 0.625rem 0.75rem; line-height: 1.5;
+}
+.pa-incl { font-size: 0.8125rem; color: #64748b; font-weight: 500; }
+.pa-item-head small { color: #64748b; font-weight: 400; }
 .pa-label { display: block; font-size: 0.8125rem; font-weight: 600; color: #334155; margin-bottom: 0.25rem; }
 .pa-input {
   width: 100%; padding: 0.5rem 0.625rem; border: 1px solid #cbd5e1; border-radius: 0.5rem;

@@ -12,7 +12,7 @@ class Service extends Model
 {
     protected $fillable = [
         'category_id', 'name', 'description', 'base_price', 'min_price', 'max_price',
-        'price_unit', 'max_quantity', 'estimated_duration', 'is_active',
+        'inspection_min_price', 'inspection_max_price', 'price_unit', 'max_quantity', 'estimated_duration', 'is_active',
     ];
 
     protected function casts(): array
@@ -21,6 +21,8 @@ class Service extends Model
             'base_price' => 'decimal:2',
             'min_price' => 'decimal:2',
             'max_price' => 'decimal:2',
+            'inspection_min_price' => 'decimal:2',
+            'inspection_max_price' => 'decimal:2',
             'max_quantity' => 'integer',
             'is_active' => 'boolean',
         ];
@@ -38,13 +40,42 @@ class Service extends Model
 
     public function isPerUnit(): bool
     {
-        return $this->price_unit !== null && $this->price_unit !== '';
+        // A quote-based service is never per unit: the inspection is one visit.
+        return ! $this->isQuoteBased() && $this->price_unit !== null && $this->price_unit !== '';
     }
 
-    /** How the price is counted, for API output: per job, or per unit with the most a resident can book at once. */
+    /** Booked as an inspection first; the provider sends a quote for the repair on site. */
+    public function isQuoteBased(): bool
+    {
+        return $this->inspection_min_price !== null;
+    }
+
+    /**
+     * The range a provider's own price must be in: the inspection fee for quote-based services,
+     * otherwise the usual price of the job (per unit for per-unit services).
+     *
+     * @return array{0: float, 1: float}
+     */
+    public function providerPriceRange(): array
+    {
+        return $this->isQuoteBased()
+            ? [(float) $this->inspection_min_price, (float) $this->inspection_max_price]
+            : [(float) $this->min_price, (float) $this->max_price];
+    }
+
+    /**
+     * How the price is counted, for API output: 'job' (one price), 'unit' (per item, with the most a resident
+     * can book at once) or 'quote' (the provider's price is an inspection fee; the repair is quoted on site,
+     * usually within minPrice-maxPrice).
+     */
     public function pricingData(): array
     {
-        return self::unitFields($this->price_unit, $this->max_quantity);
+        return [
+            'pricing' => $this->isQuoteBased() ? 'quote' : ($this->isPerUnit() ? 'unit' : 'job'),
+            ...self::unitFields($this->isPerUnit() ? $this->price_unit : null, $this->max_quantity),
+            'inspectionMinPrice' => $this->isQuoteBased() ? (float) $this->inspection_min_price : null,
+            'inspectionMaxPrice' => $this->isQuoteBased() ? (float) $this->inspection_max_price : null,
+        ];
     }
 
     public static function unitFields(?string $unit, ?int $maxQuantity = null): array

@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import ProviderLayout from '../../../layouts/ProviderLayout';
 import api, { getErrorMessage } from '../../../api/client';
-import { PROVIDER_PRICE_NOTE, perUnit, peso } from '../../../utils/providers';
+import {
+  PROVIDER_PRICE_NOTE, PROVIDER_QUOTE_NOTE, isQuote, perUnit, peso, priceRange,
+} from '../../../utils/providers';
 import '../ProviderPages.css';
 import '../../../styles/cards-and-charts.css';
 
@@ -26,8 +28,9 @@ const ServiceDialog = ({ catalog, editing, onClose, onSaved }) => {
       return;
     }
     const value = Number(price);
-    if (!price || Number.isNaN(value) || value < service.minPrice || value > service.maxPrice) {
-      setError(`Enter a price between ${peso(service.minPrice)} and ${peso(service.maxPrice)}.`);
+    const [min, max] = priceRange(service);
+    if (!price || Number.isNaN(value) || value < min || value > max) {
+      setError(`Enter ${isQuote(service) ? 'an inspection fee' : 'a price'} between ${peso(min)} and ${peso(max)}.`);
       return;
     }
     setSaving(true);
@@ -70,10 +73,21 @@ const ServiceDialog = ({ catalog, editing, onClose, onSaved }) => {
             </p>
           )}
           <div className="pv-field">
-            <label htmlFor="pv-price">Your price (₱){service?.priceUnit && ` per ${service.priceUnit}`}</label>
-            <input id="pv-price" className="pv-input" type="number" step="1" min={service?.minPrice} max={service?.maxPrice}
+            <label htmlFor="pv-price">
+              {isQuote(service) ? 'Your inspection fee (₱)' : 'Your price (₱)'}{service?.priceUnit && ` per ${service.priceUnit}`}
+            </label>
+            <input id="pv-price" className="pv-input" type="number" step="1" min={service && priceRange(service)[0]} max={service && priceRange(service)[1]}
               value={price} onChange={(e) => { setPrice(e.target.value); setError(''); }} disabled={saving || !service} />
-            {service && (
+            {service && isQuote(service) && (
+              <div className="pv-hint">
+                Allowed: {peso(service.inspectionMinPrice)} – {peso(service.inspectionMaxPrice)} for the inspection.
+                The cause of this problem is only known on site, so residents book an inspection: they pay your fee
+                plus LingkodHub&apos;s platform fee, and you send a quote for the repair after checking (it usually
+                costs {peso(service.minPrice)} – {peso(service.maxPrice)}). The fee counts toward the quote, and if the
+                resident declines it they pay the fee only. Changes apply to new bookings only.
+              </div>
+            )}
+            {service && !isQuote(service) && (
               <div className="pv-hint">
                 Allowed: {peso(service.minPrice)} – {peso(service.maxPrice)}{perUnit(service)} (typical {peso(service.basePrice)}).
                 {service.priceUnit
@@ -188,6 +202,7 @@ const ServicesManagement = () => {
 
           <p className="pv-hint" style={{ marginTop: 0, marginBottom: '1rem' }}>
             <i className="bi bi-info-circle me-1" style={{ color: '#2563eb' }}></i>{PROVIDER_PRICE_NOTE}
+            {services.some(isQuote) && ` ${PROVIDER_QUOTE_NOTE}`}
           </p>
 
           <div className="pv-services">
@@ -207,10 +222,12 @@ const ServicesManagement = () => {
                   <div className="pv-service-price">
                     {peso(service.price)}
                     {service.priceUnit && <span className="pv-service-unit">{perUnit(service)}</span>}
+                    {isQuote(service) && <span className="pv-service-unit"> inspection</span>}
                   </div>
                   <div className="pv-service-range">
-                    Allowed {peso(service.minPrice)} – {peso(service.maxPrice)}
-                    {(service.price < service.minPrice || service.price > service.maxPrice) && (
+                    Allowed {peso(priceRange(service)[0])} – {peso(priceRange(service)[1])}
+                    {isQuote(service) && ' · repair quoted on site'}
+                    {(service.price < priceRange(service)[0] || service.price > priceRange(service)[1]) && (
                       <span style={{ color: '#b45309' }}> · outside the range: update it when you next edit</span>
                     )}
                   </div>
@@ -223,7 +240,7 @@ const ServicesManagement = () => {
                 {!service.isActive && <div className="pv-hint" style={{ color: '#b45309' }}>LingkodHub has paused this service, so residents can&apos;t book it.</div>}
                 <div className="pv-service-actions">
                   <button type="button" className="pv-button pv-outline" onClick={() => { setDialog({ editing: service }); setNotice(''); }}>
-                    <i className="bi bi-pencil"></i> Edit price
+                    <i className="bi bi-pencil"></i> {isQuote(service) ? 'Edit fee' : 'Edit price'}
                   </button>
                   <label className="pv-toggle">
                     <input type="checkbox" checked={service.isAvailable} onChange={() => toggle(service)} disabled={busyId === service.id} />

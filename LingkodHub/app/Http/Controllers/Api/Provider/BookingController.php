@@ -85,16 +85,29 @@ class BookingController extends Controller
         // The resident confirms (or reports a problem); it is confirmed automatically if they don't answer.
         $hours = Setting::confirmWithinHours();
 
+        // An inspection with no accepted quote ends as "inspection only": the resident pays the inspection fee.
+        $booking->load('priceAdjustments');
+        $inspectionOnly = $booking->isInspectionOnly();
+
         return $this->transition($request, $booking, [Booking::STATUS_IN_PROGRESS], Booking::STATUS_FOR_CONFIRMATION,
-            "Marked as done. The resident has {$hours} hours to confirm it.", null,
+            $inspectionOnly
+                ? "Visit finished as inspection only. The resident has {$hours} hours to confirm it."
+                : "Marked as done. The resident has {$hours} hours to confirm it.",
+            null,
             function (Booking $locked) use ($hours) {
                 abort_if($locked->priceAdjustments()->where('status', PriceAdjustment::PENDING)->exists(), 409,
-                    'The resident has not answered your price change yet. Wait for them, or withdraw it.');
-                abort_unless($locked->images()->where('stage', 'after')->exists(), 422,
-                    'Add at least one "after" photo of the finished work before marking the job as done.');
+                    'The resident has not answered your '.($locked->quote_based ? 'quote or ' : '').'price change yet. Wait for them, or withdraw it.');
+                $locked->load('priceAdjustments');
+                if ($locked->isInspectionOnly()) {
+                    abort_unless($locked->images()->whereIn('stage', ['during', 'after'])->exists(), 422,
+                        'Add at least one photo of what you found before finishing the visit.');
+                } else {
+                    abort_unless($locked->images()->where('stage', 'after')->exists(), 422,
+                        'Add at least one "after" photo of the finished work before marking the job as done.');
+                }
                 $locked->marked_done_at = now();
                 $locked->auto_confirm_at = now()->addHours($hours);
-            });
+            }, $inspectionOnly ? 'Inspection only: no repair was done, so only the inspection fee is charged.' : null);
     }
 
     /** Extra work agreed on site: propose a new service price for the resident to approve. */
@@ -111,9 +124,11 @@ class BookingController extends Controller
             'reason.min' => 'Explain what changed in a few more words.',
         ]);
 
-        $prices->propose($booking, $request->user(), round((float) $data['price'], 2), trim($data['reason']));
+        $adjustment = $prices->propose($booking, $request->user(), round((float) $data['price'], 2), trim($data['reason']));
 
-        return $this->bookingDetail($booking)->additional(['message' => 'Price change sent. The resident will be asked to approve it.']);
+        return $this->bookingDetail($booking)->additional(['message' => $adjustment->kind === PriceAdjustment::KIND_QUOTE
+            ? 'Quote sent. The resident will accept or decline it.'
+            : 'Price change sent. The resident will be asked to approve it.']);
     }
 
     public function withdrawPrice(Request $request, Booking $booking, PriceChanges $prices): BookingResource
@@ -243,11 +258,11 @@ class BookingController extends Controller
      */
     private function transition(
         Request $request, Booking $booking, array $from, string $to, string $message,
-        ?string $reason = null, ?Closure $check = null,
+        ?string $reason = null, ?Closure $check = null, ?string $remarks = null,
     ): BookingResource {
         $this->ensureOwn($request, $booking);
 
-        $refundDue = DB::transaction(function () use ($request, $booking, $from, $to, $reason, $check) {
+        $refundDue = DB::transaction(function () use ($request, $booking, $from, $to, $reason, $check, $remarks) {
             $locked = Booking::query()->lockForUpdate()->findOrFail($booking->id);
             abort_unless(in_array($locked->status, $from, true), 409,
                 "This booking can't be changed any more (it is {$locked->status}).");
@@ -258,8 +273,7 @@ class BookingController extends Controller
             if ($reason !== null) {
                 $locked->cancel_reason = $reason;
             }
-            $locked->changeStatus($to, $request->user(), $reason);
-
+            $locked->changeStatus($to, $request->user(), $remarks ?? $reason);
 
             return in_array($to, Booking::CLOSED_STATUSES, true) ? $this->payments->bookingClosed($locked) : null;
         });

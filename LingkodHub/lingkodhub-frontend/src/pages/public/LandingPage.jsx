@@ -63,7 +63,7 @@ const HeroIllustration = () => (
       <div className="lp-mock-service">
         <span className="lp-mock-icon"><i className="bi bi-droplet-fill"></i></span>
         <div>
-          <strong>Leak Repair</strong>
+          <strong>Faucet Repair</strong>
           <span>Tomorrow · 10:00 AM</span>
         </div>
         <span className="lp-mock-price">₱350</span>

@@ -29,7 +29,9 @@ class ProviderListingResource extends JsonResource
             'totalReviews' => $this->total_reviews,
             'completedJobs' => (int) ($this->completed_jobs ?? 0),
             'experienceYears' => $this->experience_years,
-            'startingPrice' => $this->when(isset($this->starting_price), fn () => (float) $this->starting_price),
+            // Cheapest service with a set price (inspection fees don't count); null if every match is quote-based.
+            'startingPrice' => $this->when(array_key_exists('starting_price', $this->getAttributes()),
+                fn () => $this->starting_price === null ? null : (float) $this->starting_price),
             'services' => $this->bookableServices->map(fn ($ps) => [
                 'id' => $ps->id,
                 'serviceId' => $ps->service_id,

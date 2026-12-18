@@ -41,13 +41,20 @@ class ProviderDirectoryController extends Controller
             'per_page' => ['nullable', 'integer', 'between:1,50'],
         ]);
 
+        // Only services with a set price have a price to compare: for an inspection-then-quote service the
+        // provider's price is the inspection fee, not the price of the job.
+        $priced = fn ($query) => $query->whereHas('service', fn ($q) => $q->whereNull('inspection_min_price'));
+
         // Which of a provider's services count for this search (also used for the "starting at" price).
-        $matchingServices = function ($query) use ($filters) {
+        $matchingServices = function ($query) use ($filters, $priced) {
             if (! empty($filters['category'])) {
                 $query->whereHas('service.category', fn ($q) => $q->where('slug', $filters['category']));
             }
             if (! empty($filters['service'])) {
                 $query->where('provider_services.service_id', $filters['service']);
+            }
+            if (isset($filters['min_price']) || isset($filters['max_price'])) {
+                $priced($query);
             }
             if (isset($filters['min_price'])) {
                 $query->where('provider_services.price', '>=', $filters['min_price']);
@@ -61,7 +68,8 @@ class ProviderDirectoryController extends Controller
             ->listed()
             ->whereHas('bookableServices', $matchingServices)
             ->with(['user', 'barangay', 'bookableServices.service.category'])
-            ->withMin(['bookableServices as starting_price' => $matchingServices], 'price')
+            // Null when every matching service is quoted after an inspection.
+            ->withMin(['bookableServices as starting_price' => fn ($q) => $priced(tap($q, $matchingServices))], 'price')
             ->withCount(['bookings as completed_jobs' => fn ($q) => $q->where('bookings.status', 'completed')]);
 
         if (! empty($filters['q'])) {

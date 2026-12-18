@@ -35,7 +35,7 @@ class ScheduleAndRescheduleTest extends TestCase
 
         $this->santos = ProviderProfile::firstWhere('business_name', 'Santos Home Services');
         $this->leakRepair = $this->santos->providerServices()
-            ->whereHas('service', fn ($q) => $q->where('name', 'Leak Repair'))->firstOrFail();
+            ->whereHas('service', fn ($q) => $q->where('name', 'Window Cleaning'))->firstOrFail();
     }
 
     private function as(string $email): static

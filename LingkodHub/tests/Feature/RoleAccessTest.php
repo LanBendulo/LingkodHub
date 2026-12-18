@@ -44,6 +44,6 @@ class RoleAccessTest extends TestCase
             ->assertJsonPath('data.businessName', 'Santos Home Services')
             ->assertJsonPath('data.verificationStatus', 'approved')
             ->assertJsonPath('data.application.status', 'approved')
-            ->assertJsonCount(3, 'data.services');
+            ->assertJsonCount(4, 'data.services');
     }
 }

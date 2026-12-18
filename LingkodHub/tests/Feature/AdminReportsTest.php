@@ -42,7 +42,8 @@ class AdminReportsTest extends TestCase
 
     private function booking(string $date, string $status, string $time = '10:00', string $barangay = 'Buhangin Proper'): Booking
     {
-        $ps = $this->provider->providerProfile->providerServices()->first();
+        $ps = $this->provider->providerProfile->providerServices()
+            ->whereHas('service', fn ($q) => $q->where('name', 'Window Cleaning'))->firstOrFail(); // ₱370 for the job
         $booking = Booking::create([
             'resident_id' => $this->resident->residentProfile->id, 'provider_service_id' => $ps->id,
             'barangay_id' => Barangay::firstWhere('name', $barangay)->id,

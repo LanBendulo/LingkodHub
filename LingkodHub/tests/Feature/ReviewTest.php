@@ -28,12 +28,12 @@ class ReviewTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(DatabaseSeeder::class); // resident Juan Dela Cruz, provider Santos Home Services (Leak Repair 370)
+        $this->seed(DatabaseSeeder::class); // resident Juan Dela Cruz, provider Santos Home Services (Window Cleaning 370)
         $this->travelTo(CarbonImmutable::parse('2026-12-14 08:00', Booking::TIMEZONE));
 
         $this->santos = ProviderProfile::firstWhere('business_name', 'Santos Home Services');
         $this->leakRepair = $this->santos->providerServices()
-            ->whereHas('service', fn ($q) => $q->where('name', 'Leak Repair'))
+            ->whereHas('service', fn ($q) => $q->where('name', 'Window Cleaning'))
             ->firstOrFail();
     }
 
@@ -44,7 +44,7 @@ class ReviewTest extends TestCase
         return $this->withToken(User::firstWhere('email', $email)->createToken('t')->plainTextToken);
     }
 
-    /** Books Leak Repair and takes it through accept, start, complete and the resident's confirmation. */
+    /** Books Window Cleaning and takes it through accept, start, complete and the resident's confirmation. */
     private function completedBooking(string $resident = 'resident@demo.com', string $time = '10:00'): Booking
     {
         $id = $this->as($resident)->postJson('/api/bookings', [
@@ -87,7 +87,7 @@ class ReviewTest extends TestCase
             ->assertJsonPath('data.rating', 4)
             ->assertJsonPath('data.review', 'Fixed the leak fast.')
             ->assertJsonPath('data.reviewer', 'Juan D.')
-            ->assertJsonPath('data.booking.service', 'Leak Repair')
+            ->assertJsonPath('data.booking.service', 'Window Cleaning')
             ->assertJsonPath('data.provider.businessName', 'Santos Home Services');
 
         $review = Review::firstOrFail();
@@ -180,7 +180,7 @@ class ReviewTest extends TestCase
             ->assertJsonPath('meta.summary.averageRating', 5)
             ->assertJsonPath('meta.awaitingReviewCount', 1)
             ->assertJsonPath('meta.awaitingReview.0.id', $waiting->id)
-            ->assertJsonPath('meta.awaitingReview.0.service', 'Leak Repair');
+            ->assertJsonPath('meta.awaitingReview.0.service', 'Window Cleaning');
 
         // Another resident sees none of it.
         $this->createResident('ana@example.com');

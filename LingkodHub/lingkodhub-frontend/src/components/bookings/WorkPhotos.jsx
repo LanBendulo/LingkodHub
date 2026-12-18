@@ -16,7 +16,9 @@ const STAGES = [
 const WorkPhotos = ({ booking, viewer, onUpdated, cardClassName = 'section-card', titleClassName = 'section-title' }) => {
   const images = booking.images ?? [];
   const canAdd = viewer === 'provider' && booking.can?.addPhotos;
-  const [stage, setStage] = useState('after');
+  // An inspection with no accepted quote ends without a repair: a photo of what was found is enough.
+  const inspectionOnly = !!booking.quote?.inspectionOnly;
+  const [stage, setStage] = useState(inspectionOnly ? 'during' : 'after');
   const [files, setFiles] = useState([]);
   const [caption, setCaption] = useState('');
   const [saving, setSaving] = useState(false);
@@ -65,6 +67,7 @@ const WorkPhotos = ({ booking, viewer, onUpdated, cardClassName = 'section-card'
   };
 
   const hasAfter = images.some((image) => image.stage === 'after');
+  const hasAny = images.some((image) => image.stage === 'during' || image.stage === 'after');
 
   return (
     <div className={cardClassName}>
@@ -101,7 +104,13 @@ const WorkPhotos = ({ booking, viewer, onUpdated, cardClassName = 'section-card'
       {canAdd && (
         <form className="wp-upload" onSubmit={upload}>
           <div className="wp-upload-title">Add proof of work</div>
-          {!hasAfter && (
+          {inspectionOnly && !hasAny && (
+            <p className="wp-note">
+              <i className="bi bi-info-circle"></i> Add a photo of what you found. It backs up your quote, and is needed to
+              finish the visit as inspection only.
+            </p>
+          )}
+          {!inspectionOnly && !hasAfter && (
             <p className="wp-note">
               <i className="bi bi-info-circle"></i> Add at least one photo of the finished work before marking the job as done.
             </p>
