@@ -615,7 +615,7 @@ const RegisterProvider = () => {
           {/* Progress Steps */}
           <div className="progress-steps-provider">
             {steps.map((step, index) => (
-              <div key={step.number}>
+              <div key={step.number} className="progress-step-wrap">
                 <div
                   className={`progress-step ${currentStep >= step.number ? 'active' : ''} ${
                     currentStep > step.number ? 'completed' : ''

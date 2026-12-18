@@ -32,6 +32,18 @@ const MarketplaceLayout = ({ children, showSearch = true, searchPlaceholder = "S
     { path: '/resident/bookings', label: 'My Bookings', icon: 'bi-calendar-check', badge: todo, badgeLabel: `${todo} need${todo === 1 ? 's' : ''} your action` },
   ];
 
+  // Phones hide the header links, so a bottom tab bar takes their place.
+  const tabItems = [
+    { path: '/resident/dashboard', label: 'Home', icon: 'bi-house-door' },
+    { path: '/resident/find-services', label: 'Explore', icon: 'bi-search', noFill: true, also: ['/resident/providers', '/resident/provider/', '/resident/book-service'] },
+    { path: '/resident/bookings', label: 'Bookings', icon: 'bi-calendar-check', badge: todo, badgeLabel: navItems[2].badgeLabel },
+    { path: '/resident/messages', label: 'Messages', icon: 'bi-chat-dots' },
+    { path: '/resident/profile', label: 'Profile', icon: 'bi-person' },
+  ];
+  const isTabActive = (item) => location.pathname === item.path
+    || (item.path !== '/resident/dashboard' && location.pathname.startsWith(`${item.path}/`))
+    || (item.also ?? []).some((p) => location.pathname.startsWith(p));
+
   return (
     <div className="marketplace-layout">
       {/* Top Navigation */}
@@ -148,31 +160,52 @@ const MarketplaceLayout = ({ children, showSearch = true, searchPlaceholder = "S
                 <i className="bi bi-house-heart-fill"></i>
                 <span>LingkodHub</span>
               </div>
-              <p>Connecting communities with trusted service providers</p>
+              <p>Home services in Davao City from providers whose ID has been checked and approved by our admins.</p>
             </div>
             <div className="footer-links">
               <div className="footer-column">
-                <h4>Services</h4>
+                <h4>Find help</h4>
                 <Link to="/resident/find-services">Find Services</Link>
                 <Link to="/resident/providers">Browse Providers</Link>
               </div>
               <div className="footer-column">
-                <h4>Support</h4>
-                <Link to="/help">Help Center</Link>
-                <Link to="/contact">Contact Us</Link>
+                <h4>Your bookings</h4>
+                <Link to="/resident/bookings">My Bookings</Link>
+                <Link to="/resident/messages">Messages</Link>
+                <Link to="/resident/reviews">My Reviews</Link>
               </div>
               <div className="footer-column">
-                <h4>About</h4>
-                <Link to="/about">About Us</Link>
-                <Link to="/terms">Terms of Service</Link>
+                <h4>Account</h4>
+                <Link to="/resident/profile">My Profile</Link>
+                <Link to="/resident/notifications">Notifications</Link>
               </div>
             </div>
           </div>
           <div className="footer-bottom">
-            <p>&copy; 2024 LingkodHub. All rights reserved.</p>
+            <p>&copy; {new Date().getFullYear()} LingkodHub · Home services in Davao City</p>
           </div>
         </div>
       </footer>
+
+      <nav className="mp-tabbar" aria-label="Main">
+        {tabItems.map((item) => {
+          const active = isTabActive(item);
+          return (
+            <Link
+              key={item.path}
+              to={item.path}
+              className={`mp-tab ${active ? 'active' : ''}`}
+              aria-current={active ? 'page' : undefined}
+            >
+              <span className="mp-tab-icon">
+                <i className={`bi ${item.icon}${active && !item.noFill ? '-fill' : ''}`}></i>
+                {item.badge > 0 && <span className="mp-tab-badge" aria-label={item.badgeLabel}>{item.badge}</span>}
+              </span>
+              <span className="mp-tab-label">{item.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
     </div>
   );
 };

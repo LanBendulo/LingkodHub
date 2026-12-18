@@ -1239,3 +1239,102 @@
   margin-top: 0.1rem;
 }
 
+/* ========================================
+   SCOPED FIXES
+   BookService.css, MyBookings.css and page-base.css reuse class names such as
+   .provider-header-info, .provider-meta-row, .meta-item and .section-title.
+   All CSS is global, so these keep this page's own look.
+   ======================================== */
+.provider-profile-page .provider-header-info {
+  display: block;
+  flex: 1;
+  min-width: 0;
+}
+
+.provider-profile-page .provider-name-row {
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.provider-profile-page .provider-meta-row {
+  gap: 0.5rem 0.875rem;
+  margin-bottom: 1.25rem;
+}
+
+.provider-profile-page .meta-item {
+  gap: 0.375rem;
+  font-size: 0.9375rem;
+  color: #475569;
+}
+
+.provider-profile-page .meta-item i {
+  font-size: 1rem;
+  color: #2563eb;
+}
+
+.provider-profile-page .rating-value {
+  font-size: 1.125rem;
+}
+
+.provider-profile-page .btn-book-hero,
+.provider-profile-page .btn-message-hero {
+  padding: 0.75rem 1.5rem;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+
+.provider-profile-page .btn-message-hero:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.provider-profile-page .section-title {
+  margin: 0 0 1.25rem;
+}
+
+.provider-profile-page .section-title + .pp-price-note {
+  margin: -0.625rem 0 1.25rem;
+}
+
+.provider-profile-page .pricing-value {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.125rem;
+}
+
+.pp-unit {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: #64748b;
+}
+
+@media (max-width: 768px) {
+  .provider-profile-page .provider-meta-row {
+    align-items: center;
+  }
+
+  .provider-profile-page .provider-name-row {
+    justify-content: center;
+  }
+}
+
+/* Duration / typical range rows: label on the left, value on the right,
+   value kept on one line (it wrapped into three lines on phones). */
+.provider-profile-page .service-detail {
+  align-items: center;
+  flex-wrap: wrap;
+  row-gap: 0.25rem;
+}
+
+.provider-profile-page .service-detail .detail-label {
+  flex: 1 1 auto;
+  margin: 0;
+}
+
+.provider-profile-page .service-detail .detail-value {
+  margin-left: auto;
+  white-space: nowrap;
+}

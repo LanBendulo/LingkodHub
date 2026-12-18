@@ -168,7 +168,13 @@ pages/               one file per screen, by role, then by topic (table below)
 
 - **All CSS is global.** Every stylesheet ends up in one bundle, so a class defined anywhere applies everywhere.
   Newer styles use a short prefix to avoid clashes: `pv-` (cards and charts), `ra-` (resident account),
-  `rr-` (resident lists), `pc-` (payments), `wp-` (work photos), `ts-` (time slots), `rs-` (reschedule), `pa-` (price change), `bk-` (quantity picker on the booking page).
+  `rr-` (resident lists), `pc-` (payments), `wp-` (work photos), `ts-` (time slots), `rs-` (reschedule), `pa-` (price change), `bk-` (quantity picker on the booking page),
+  `mp-` (the resident phone tab bar).
+- Older stylesheets share plain names such as `.user-name`, `.provider-name`, `.provider-rating`, `.price-value`
+  and `.section-title`, and those rules leak between pages. A component that uses such names scopes its rules
+  under its own root class (see `ProviderCard.css`, the "Scoped fixes" at the end of `ProviderProfile.css`,
+  and `.sidebar-footer .user-name` in `AdminLayout.css`). If a page looks wrong, check whether another
+  stylesheet uses the same class name.
 - A stylesheet next to a page (e.g. `bookings/MyBookings.css`) belongs to that page.
 - A stylesheet at the root of a role folder is shared by that role's pages: `pages/provider/ProviderPages.css`,
   `pages/resident/ResidentLists.css`.

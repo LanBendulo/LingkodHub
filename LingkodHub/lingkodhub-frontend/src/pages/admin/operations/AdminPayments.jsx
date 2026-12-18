@@ -323,7 +323,7 @@ const AdminPayments = () => {
         <div>
           <div className="breadcrumb-nav">
             <i className="bi bi-house-door"></i>
-            <span>Dashboard</span>
+            <span>Operations</span>
             <i className="bi bi-chevron-right" style={{ fontSize: '0.7rem', margin: '0 0.25rem' }}></i>
             <span>Payments</span>
           </div>

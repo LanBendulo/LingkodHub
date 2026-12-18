@@ -29,14 +29,18 @@ const ProviderCard = ({ provider }) => {
         </Link>
 
         <div className="provider-card-content">
-          <Link to={profileUrl} className="provider-name-link">
-            <h3 className="provider-name">{provider.businessName}</h3>
-          </Link>
+          <div className="provider-heading">
+            <Link to={profileUrl} className="provider-name-link" title={provider.businessName}>
+              <h3 className="provider-name">{provider.businessName}</h3>
+            </Link>
 
-          <div className="provider-rating">
-            <i className="bi bi-star-fill"></i>
-            <span className="rating-value">{formatRating(provider.averageRating)}</span>
-            <span className="rating-count">({provider.totalReviews})</span>
+            <div className="provider-rating">
+              <i className="bi bi-star-fill" aria-hidden="true"></i>
+              <span className="rating-value">{formatRating(provider.averageRating)}</span>
+              <span className="rating-count">
+                ({provider.totalReviews} {provider.totalReviews === 1 ? 'review' : 'reviews'})
+              </span>
+            </div>
           </div>
 
           <div className="provider-stats-compact">
@@ -62,8 +66,10 @@ const ProviderCard = ({ provider }) => {
           </div>
 
           <div className="provider-price">
-            <span className="price-label">STARTING AT</span>
-            <span className="price-value">{peso(provider.startingPrice)}</span>
+            <div className="price-block">
+              <span className="price-label">Starting at</span>
+              <span className="price-value">{peso(provider.startingPrice)}</span>
+            </div>
             <div className="price-meta">
               <span className="price-meta-item">
                 <i className="bi bi-person"></i> {provider.ownerName}

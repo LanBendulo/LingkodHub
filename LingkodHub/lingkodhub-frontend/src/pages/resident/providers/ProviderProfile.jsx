@@ -214,13 +214,15 @@ const ProviderProfile = () => {
 
                         <div className="service-pricing-grid">
                           <div className="pricing-item">
-                            <span className="pricing-label">Provider Price{service.priceUnit && ` (per ${service.priceUnit})`}</span>
-                            <span className="pricing-value provider">{peso(service.price)}</span>
+                            <span className="pricing-label">Provider Price</span>
+                            <span className="pricing-value provider">
+                              {peso(service.price)}<small className="pp-unit">{perUnit(service)}</small>
+                            </span>
                           </div>
                           <div className="pricing-item">
                             <span className="pricing-label">Platform Average</span>
                             <span className="pricing-value average">
-                              {peso(service.averagePrice ?? service.basePrice)}{perUnit(service)}
+                              {peso(service.averagePrice ?? service.basePrice)}<small className="pp-unit">{perUnit(service)}</small>
                             </span>
                           </div>
                         </div>

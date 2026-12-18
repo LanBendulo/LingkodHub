@@ -8,7 +8,7 @@ const AdminNotifications = () => (
       <div>
         <div className="breadcrumb-nav">
           <i className="bi bi-house-door"></i>
-          <span>Dashboard</span>
+          <span>System</span>
           <i className="bi bi-chevron-right" style={{ fontSize: '0.7rem', margin: '0 0.25rem' }}></i>
           <span>Notifications</span>
         </div>

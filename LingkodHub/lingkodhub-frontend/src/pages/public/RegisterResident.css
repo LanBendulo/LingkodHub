@@ -839,3 +839,15 @@
     padding: 2rem 1rem;
   }
 }
+
+/* Bootstrap's .btn:disabled made the disabled Continue button look like plain
+   text. Keep it a visible (muted) button until the step is filled in. */
+.btn.btn-next:disabled,
+.btn.btn-submit:disabled {
+  background: #e2e8f0;
+  border: none;
+  color: #64748b;
+  opacity: 1;
+  box-shadow: none;
+  transform: none;
+}

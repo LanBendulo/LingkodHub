@@ -142,25 +142,30 @@
   padding: 1rem;
 }
 
-.user-profile {
+/* Scoped to the sidebar: data-tables.css has its own .user-name/.user-info
+   (dark text for user tables), which used to hide the name here. */
+.sidebar-footer .user-profile {
   display: flex;
   align-items: center;
   gap: 0.625rem;
+  margin-bottom: 0.75rem;
 }
 
-.user-avatar {
+.sidebar-footer .user-avatar {
   width: 36px;
   height: 36px;
   border-radius: 8px;
   border: 2px solid rgba(37, 99, 235, 0.25);
+  flex-shrink: 0;
 }
 
-.user-info {
+.sidebar-footer .user-info {
+  display: block;
   flex: 1;
   min-width: 0;
 }
 
-.user-name {
+.sidebar-footer .user-name {
   font-size: 0.8125rem;
   font-weight: 600;
   color: white;
@@ -170,7 +175,7 @@
   letter-spacing: -0.01em;
 }
 
-.user-role {
+.sidebar-footer .user-role {
   font-size: 0.6875rem;
   color: #64748b;
   letter-spacing: 0.01em;
@@ -180,6 +185,7 @@
 /* Main Content Area */
 .admin-main {
   flex: 1;
+  min-width: 0; /* let wide tables scroll inside their card instead of widening the page */
   margin-left: 240px;
   display: flex;
   flex-direction: column;
@@ -385,6 +391,7 @@
 /* Content */
 .admin-content {
   flex: 1;
+  min-width: 0;
   padding: 1.5rem;
 }
 

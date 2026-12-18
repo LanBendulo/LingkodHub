@@ -3,6 +3,7 @@ import AdminLayout from '../../../layouts/AdminLayout';
 import api, { getErrorMessage } from '../../../api/client';
 import ProviderReviewModal from '../../../components/admin/ProviderReviewModal';
 import { STATUS_LABELS } from '../../../components/admin/providerStatus';
+import { formatRating } from '../../../utils/providers';
 import '../../../styles/data-tables.css';
 
 const STATUS_FILTERS = [
@@ -85,7 +86,7 @@ const ProviderManagement = () => {
         <div>
           <div className="breadcrumb-nav">
             <i className="bi bi-house-door"></i>
-            <span>Dashboard</span>
+            <span>Operations</span>
             <i className="bi bi-chevron-right" style={{ fontSize: '0.7rem', margin: '0 0.25rem' }}></i>
             <span>Provider Management</span>
           </div>
@@ -184,7 +185,9 @@ const ProviderManagement = () => {
                   ) : (
                     <>
                       <i className="bi bi-star-fill" style={{ color: '#fbbf24', marginRight: '0.25rem' }}></i>
-                      {provider.averageRating.toFixed(1)} ({provider.totalReviews} reviews)
+                      {provider.totalReviews > 0
+                        ? `${formatRating(provider.averageRating)} (${provider.totalReviews} ${provider.totalReviews === 1 ? 'review' : 'reviews'})`
+                        : 'No reviews yet'}
                     </>
                   )}
                 </div>
