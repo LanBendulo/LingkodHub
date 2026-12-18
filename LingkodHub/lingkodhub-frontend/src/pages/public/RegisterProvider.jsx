@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import PublicLayout from '../../layouts/PublicLayout';
+import RegisterShell from '../../components/register/RegisterShell';
+import RegisterResult from '../../components/register/RegisterResult';
+import { focusFirstError } from '../../utils/forms';
 import { useBarangays } from '../../hooks/useBarangays';
 import { DAVAO_CITY, DAVAO_PROVINCE, DEFAULT_POSTAL_CODE, isPostalCode } from '../../data/davaoCity';
 import { idTypes } from '../../data/servicesData';
@@ -36,6 +38,16 @@ const SERVER_FIELDS = {
   introduction: ['shortIntroduction', 6],
   terms_accepted: ['termsAccepted', 6],
 };
+
+// The steps listed in the side panel.
+const PROVIDER_STEPS = [
+  { label: 'Account', hint: 'Your name and login' },
+  { label: 'Business', hint: 'Business details and address' },
+  { label: 'Services and prices', hint: 'What you offer and charge' },
+  { label: 'Government ID', hint: 'Front and back photos' },
+  { label: 'Selfie with ID', hint: 'So an admin can match you' },
+  { label: 'Review and submit', hint: 'Check, then send for review' },
+];
 
 const RegisterProvider = () => {
   const navigate = useNavigate();
@@ -244,7 +256,9 @@ const RegisterProvider = () => {
       newErrors.password = 'Password must be at least 8 characters';
     }
     
-    if (formData.password !== formData.confirmPassword) {
+    if (!formData.confirmPassword) {
+      newErrors.confirmPassword = 'Please confirm your password';
+    } else if (formData.password !== formData.confirmPassword) {
       newErrors.confirmPassword = 'Passwords do not match';
     }
     
@@ -319,7 +333,7 @@ const RegisterProvider = () => {
     }
     
     if (!formData.termsAccepted) {
-      newErrors.termsAccepted = 'You must accept the terms and conditions';
+      newErrors.termsAccepted = 'Please confirm that these details are true and yours';
     }
     
     setErrors(newErrors);
@@ -371,6 +385,8 @@ const RegisterProvider = () => {
     if (isValid) {
       setCurrentStep(prev => prev + 1);
       window.scrollTo(0, 0);
+    } else {
+      focusFirstError();
     }
   };
 
@@ -419,7 +435,10 @@ const RegisterProvider = () => {
     e.preventDefault();
     // Only the last step submits (e.g. Enter on an earlier step does not).
     if (currentStep !== 6) return;
-    if (!validateStep6()) return;
+    if (!validateStep6()) {
+      focusFirstError();
+      return;
+    }
 
     setLoading(true);
     setErrors({});
@@ -443,7 +462,7 @@ const RegisterProvider = () => {
         // Go back to the first step with a problem so its error is visible.
         setErrors(fieldErrors);
         setCurrentStep(firstStep);
-        window.scrollTo(0, 0);
+        focusFirstError();
       } else {
         setErrors({ submit: getErrorMessage(err, 'Registration failed. Please try again.') });
       }
@@ -452,210 +471,117 @@ const RegisterProvider = () => {
     }
   };
 
-  const getStepValidation = (step) => {
-    switch (step) {
-      case 1:
-        return formData.firstName && formData.lastName && formData.email && 
-               formData.mobileNumber && formData.password && formData.confirmPassword;
-      case 2:
-        return formData.businessName && formData.businessDescription && 
-               formData.businessContactNumber && formData.yearsOfExperience &&
-               formData.houseNo && formData.street && formData.barangay;
-      case 3:
-        return Object.keys(formData.selectedServices).length > 0;
-      case 4:
-        return formData.idType && formData.idFrontImage && formData.idBackImage;
-      case 5:
-        return Boolean(formData.selfieImage);
-      case 6:
-        return formData.termsAccepted;
-      default:
-        return true;
-    }
-  };
-
   if (showSuccess) {
+    const serviceCount = Object.keys(formData.selectedServices).length;
     return (
-      <PublicLayout>
-        <div className="registration-container">
-          <div className="registration-success-provider">
-            <div className="success-icon">
-              <i className="bi bi-check-circle-fill"></i>
+      <RegisterResult
+        icon="bi-check-lg"
+        title="Application submitted"
+        lead="Thank you for applying. A LingkodHub admin will check your details and compare your selfie with your ID. You can log in now to follow your application."
+      >
+        <span className="rg-done-badge"><i className="bi bi-clock-history"></i> Waiting for admin review</span>
+
+        <ol className="rg-timeline">
+          <li className="is-done">
+            <span className="rg-timeline-icon"><i className="bi bi-check-lg"></i></span>
+            <div>
+              <strong>Account created</strong>
+              <p>You can log in with {formData.email}</p>
             </div>
-            <h1 className="success-title">Application submitted</h1>
-            <p className="success-subtitle">Thank you for applying as a LingkodHub service provider.</p>
-            <p className="success-message">
-              A LingkodHub admin will check your details and compare your selfie with your ID, then approve
-              or decline your application. You can log in now to see its status. Residents can find and
-              book you once you are approved.
-            </p>
-
-            <div className="status-badge-provider">
-              <i className="bi bi-clock-history"></i> Waiting for admin review
+          </li>
+          <li className="is-done">
+            <span className="rg-timeline-icon"><i className="bi bi-check-lg"></i></span>
+            <div>
+              <strong>Business details sent</strong>
+              <p>{serviceCount} {serviceCount === 1 ? 'service' : 'services'} with your prices</p>
             </div>
-
-            <div className="verification-timeline">
-              <div className="timeline-item completed">
-                <div className="timeline-icon">
-                  <i className="bi bi-check"></i>
-                </div>
-                <div className="timeline-content">
-                  <h4>Account created</h4>
-                  <p>You can log in with {formData.email}</p>
-                </div>
-              </div>
-
-              <div className="timeline-item completed">
-                <div className="timeline-icon">
-                  <i className="bi bi-check"></i>
-                </div>
-                <div className="timeline-content">
-                  <h4>Business details sent</h4>
-                  <p>{Object.keys(formData.selectedServices).length} {Object.keys(formData.selectedServices).length === 1 ? 'service' : 'services'} with your prices</p>
-                </div>
-              </div>
-
-              <div className="timeline-item completed">
-                <div className="timeline-icon">
-                  <i className="bi bi-check"></i>
-                </div>
-                <div className="timeline-content">
-                  <h4>ID and selfie uploaded</h4>
-                  <p>Kept private: only LingkodHub admins can see them</p>
-                </div>
-              </div>
-
-              <div className="timeline-item pending">
-                <div className="timeline-icon">
-                  <i className="bi bi-clock"></i>
-                </div>
-                <div className="timeline-content">
-                  <h4>Admin review</h4>
-                  <p>An admin checks your ID and selfie. If something is wrong, you will see the reason when you log in.</p>
-                </div>
-              </div>
-
-              <div className="timeline-item pending">
-                <div className="timeline-icon">
-                  <i className="bi bi-shop"></i>
-                </div>
-                <div className="timeline-content">
-                  <h4>Listed for residents</h4>
-                  <p>Once approved, residents can find and book you</p>
-                </div>
-              </div>
+          </li>
+          <li className="is-done">
+            <span className="rg-timeline-icon"><i className="bi bi-check-lg"></i></span>
+            <div>
+              <strong>ID and selfie uploaded</strong>
+              <p>Kept private: only LingkodHub admins can see them</p>
             </div>
-
-            <div className="success-actions">
-              <button 
-                className="btn btn-primary btn-lg"
-                onClick={() => navigate('/')}
-              >
-                Go to Home
-              </button>
-              <button 
-                className="btn btn-secondary btn-lg"
-                onClick={() => navigate('/login')}
-              >
-                Back to Login
-              </button>
+          </li>
+          <li>
+            <span className="rg-timeline-icon"><i className="bi bi-person-check"></i></span>
+            <div>
+              <strong>Admin review</strong>
+              <p>If something needs fixing, you will see the reason when you log in.</p>
             </div>
-          </div>
+          </li>
+          <li>
+            <span className="rg-timeline-icon"><i className="bi bi-shop"></i></span>
+            <div>
+              <strong>Listed for residents</strong>
+              <p>Once approved, residents in your barangays can find and book you.</p>
+            </div>
+          </li>
+        </ol>
+
+        <div className="rg-done-actions">
+          <button type="button" className="pl-btn pl-btn-primary pl-btn-lg" onClick={() => navigate('/login', { state: { email: formData.email } })}>
+            Log in <i className="bi bi-arrow-right"></i>
+          </button>
+          <button type="button" className="pl-btn pl-btn-ghost pl-btn-lg" onClick={() => navigate('/')}>
+            Back to home
+          </button>
         </div>
-      </PublicLayout>
+      </RegisterResult>
     );
   }
 
   // Admins can close provider sign-ups (the server refuses them too).
   if (platform && !platform.providerSignupsOpen) {
     return (
-      <PublicLayout>
-        <div className="registration-container">
-          <div className="registration-success-provider">
-            <div className="success-icon" style={{ color: '#64748b' }}>
-              <i className="bi bi-door-closed"></i>
-            </div>
-            <h1 className="success-title">Provider sign-ups are closed for now</h1>
-            <p className="success-message">
-              We are not taking new service providers at the moment. Please check back later.
-              Already registered? You can still log in.
-            </p>
-            <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-              <button className="btn btn-primary btn-lg" onClick={() => navigate('/')}>Go to Home</button>
-              <button className="btn btn-secondary btn-lg" onClick={() => navigate('/login')}>Log In</button>
-            </div>
-          </div>
+      <RegisterResult
+        icon="bi-door-closed"
+        tone="muted"
+        title="Provider sign-ups are closed for now"
+        lead="We are not taking new service providers at the moment. Please check back later. Already registered? You can still log in."
+      >
+        <div className="rg-done-actions">
+          <button type="button" className="pl-btn pl-btn-primary pl-btn-lg" onClick={() => navigate('/login')}>Log in</button>
+          <button type="button" className="pl-btn pl-btn-ghost pl-btn-lg" onClick={() => navigate('/')}>Back to home</button>
         </div>
-      </PublicLayout>
+      </RegisterResult>
     );
   }
 
-  const steps = [
-    { number: 1, label: 'Account', icon: 'bi-person' },
-    { number: 2, label: 'Business', icon: 'bi-briefcase' },
-    { number: 3, label: 'Services', icon: 'bi-tools' },
-    { number: 4, label: 'ID', icon: 'bi-card-checklist' },
-    { number: 5, label: 'Selfie', icon: 'bi-camera' },
-    { number: 6, label: 'Review', icon: 'bi-check-circle' },
-  ];
-
   return (
-    <PublicLayout>
-      <div className="registration-container">
-        <div className="registration-card-provider">
-          {/* Header */}
-          <div className="registration-header">
-            <i className="bi bi-briefcase-fill registration-icon"></i>
-            <h2 className="registration-title">Become a Service Provider</h2>
-            <p className="registration-subtitle">
-              Join LingkodHub and grow your business in Davao City
-            </p>
-          </div>
-
-          {/* Progress Steps */}
-          <div className="progress-steps-provider">
-            {steps.map((step, index) => (
-              <div key={step.number} className="progress-step-wrap">
-                <div
-                  className={`progress-step ${currentStep >= step.number ? 'active' : ''} ${
-                    currentStep > step.number ? 'completed' : ''
-                  }`}
-                >
-                  <div className="step-number">
-                    {currentStep > step.number ? (
-                      <i className="bi bi-check"></i>
-                    ) : (
-                      <i className={step.icon}></i>
-                    )}
-                  </div>
-                  <div className="step-label">{step.label}</div>
-                </div>
-                {index < steps.length - 1 && (
-                  <div className={`progress-line ${currentStep > step.number ? 'completed' : ''}`}></div>
-                )}
-              </div>
-            ))}
-          </div>
-
-          <form onSubmit={handleSubmit}>
+    <RegisterShell
+      kicker="Provider application"
+      title="Get booked by residents near you."
+      intro="About ten minutes. Have a valid government ID and your phone camera ready."
+      steps={PROVIDER_STEPS}
+      current={currentStep}
+      note={(
+        <>
+          <strong><i className="bi bi-lock"></i> Your ID stays private</strong>
+          Only LingkodHub admins see your ID and selfie. An admin reviews every application before residents can book you.
+        </>
+      )}
+    >
+          <form onSubmit={handleSubmit} noValidate>
             {/* Step 1: Account Information */}
             {currentStep === 1 && (
               <div className="registration-step">
-                <h3 className="step-title">Account Information</h3>
-                <p className="step-description">Create your service provider account</p>
+                <h1 className="step-title">Create your account</h1>
+                <p className="step-description">You'll log in with this email and password to manage your jobs.</p>
 
                 <div className="row">
                   <div className="col-md-6 mb-3">
                     <label className="form-label-enhanced">
-                      First Name <span className="text-danger">*</span>
+                      First name <span className="text-danger">*</span>
                     </label>
                     <input
                       type="text"
                       className={`form-input-enhanced ${errors.firstName ? 'is-invalid' : ''}`}
                       name="firstName"
+                      autoComplete="given-name"
                       value={formData.firstName}
                       onChange={handleChange}
-                      placeholder="Enter your first name"
+                      placeholder="Juan"
                     />
                     {errors.firstName && (
                       <div className="invalid-feedback">{errors.firstName}</div>
@@ -663,15 +589,16 @@ const RegisterProvider = () => {
                   </div>
                   <div className="col-md-6 mb-3">
                     <label className="form-label-enhanced">
-                      Last Name <span className="text-danger">*</span>
+                      Last name <span className="text-danger">*</span>
                     </label>
                     <input
                       type="text"
                       className={`form-input-enhanced ${errors.lastName ? 'is-invalid' : ''}`}
                       name="lastName"
+                      autoComplete="family-name"
                       value={formData.lastName}
                       onChange={handleChange}
-                      placeholder="Enter your last name"
+                      placeholder="Dela Cruz"
                     />
                     {errors.lastName && (
                       <div className="invalid-feedback">{errors.lastName}</div>
@@ -681,15 +608,16 @@ const RegisterProvider = () => {
 
                 <div className="mb-3">
                   <label className="form-label-enhanced">
-                    Email Address <span className="text-danger">*</span>
+                    Email address <span className="text-danger">*</span>
                   </label>
                   <input
                     type="email"
                     className={`form-input-enhanced ${errors.email ? 'is-invalid' : ''}`}
                     name="email"
+                    autoComplete="email"
                     value={formData.email}
                     onChange={handleChange}
-                    placeholder="your.email@example.com"
+                    placeholder="you@example.com"
                   />
                   {errors.email && (
                     <div className="invalid-feedback">{errors.email}</div>
@@ -698,15 +626,16 @@ const RegisterProvider = () => {
 
                 <div className="mb-3">
                   <label className="form-label-enhanced">
-                    Mobile Number <span className="text-danger">*</span>
+                    Mobile number <span className="text-danger">*</span>
                   </label>
                   <input
                     type="tel"
                     className={`form-input-enhanced ${errors.mobileNumber ? 'is-invalid' : ''}`}
                     name="mobileNumber"
+                    autoComplete="tel"
                     value={formData.mobileNumber}
                     onChange={handleChange}
-                    placeholder="+63 XXX XXX XXXX"
+                    placeholder="09XX XXX XXXX"
                   />
                   {errors.mobileNumber && (
                     <div className="invalid-feedback">{errors.mobileNumber}</div>
@@ -722,14 +651,17 @@ const RegisterProvider = () => {
                       type={showPassword ? 'text' : 'password'}
                       className={`form-input-enhanced ${errors.password ? 'is-invalid' : ''}`}
                       name="password"
+                      autoComplete="new-password"
                       value={formData.password}
                       onChange={handleChange}
-                      placeholder="Create a strong password"
+                      placeholder="At least 8 characters"
                     />
                     <button
                       type="button"
                       className="password-toggle"
                       onClick={() => setShowPassword(!showPassword)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      aria-pressed={showPassword}
                     >
                       <i className={`bi bi-eye${showPassword ? '-slash' : ''}`}></i>
                     </button>
@@ -760,21 +692,24 @@ const RegisterProvider = () => {
 
                 <div className="mb-4">
                   <label className="form-label-enhanced">
-                    Confirm Password <span className="text-danger">*</span>
+                    Confirm password <span className="text-danger">*</span>
                   </label>
                   <div className="password-input-wrapper">
                     <input
                       type={showConfirmPassword ? 'text' : 'password'}
                       className={`form-input-enhanced ${errors.confirmPassword ? 'is-invalid' : ''}`}
                       name="confirmPassword"
+                      autoComplete="new-password"
                       value={formData.confirmPassword}
                       onChange={handleChange}
-                      placeholder="Re-enter your password"
+                      placeholder="Type it again"
                     />
                     <button
                       type="button"
                       className="password-toggle"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+                      aria-pressed={showConfirmPassword}
                     >
                       <i className={`bi bi-eye${showConfirmPassword ? '-slash' : ''}`}></i>
                     </button>
@@ -789,12 +724,12 @@ const RegisterProvider = () => {
             {/* Step 2: Business Information */}
             {currentStep === 2 && (
               <div className="registration-step">
-                <h3 className="step-title">Business Information</h3>
-                <p className="step-description">Tell us about your business in Davao City</p>
+                <h1 className="step-title">About your business</h1>
+                <p className="step-description">Residents see your business name, description and experience on your profile.</p>
 
                 <div className="mb-3">
                   <label className="form-label-enhanced">
-                    Business Name <span className="text-danger">*</span>
+                    Business name <span className="text-danger">*</span>
                   </label>
                   <input
                     type="text"
@@ -811,7 +746,7 @@ const RegisterProvider = () => {
 
                 <div className="mb-3">
                   <label className="form-label-enhanced">
-                    Business Description <span className="text-danger">*</span>
+                    Business description <span className="text-danger">*</span>
                   </label>
                   <textarea
                     className={`form-input-enhanced ${errors.businessDescription ? 'is-invalid' : ''}`}
@@ -829,7 +764,7 @@ const RegisterProvider = () => {
                 <div className="row">
                   <div className="col-md-6 mb-3">
                     <label className="form-label-enhanced">
-                      Business Contact Number <span className="text-danger">*</span>
+                      Business contact number <span className="text-danger">*</span>
                     </label>
                     <input
                       type="tel"
@@ -837,7 +772,7 @@ const RegisterProvider = () => {
                       name="businessContactNumber"
                       value={formData.businessContactNumber}
                       onChange={handleChange}
-                      placeholder="+63 XXX XXX XXXX"
+                      placeholder="09XX XXX XXXX"
                     />
                     {errors.businessContactNumber && (
                       <div className="invalid-feedback">{errors.businessContactNumber}</div>
@@ -845,7 +780,7 @@ const RegisterProvider = () => {
                   </div>
                   <div className="col-md-6 mb-3">
                     <label className="form-label-enhanced">
-                      Years of Experience <span className="text-danger">*</span>
+                      Years of experience <span className="text-danger">*</span>
                     </label>
                     <input
                       type="number"
@@ -862,12 +797,12 @@ const RegisterProvider = () => {
                   </div>
                 </div>
 
-                <h4 className="section-subtitle">Business Address</h4>
+                <h2 className="section-subtitle">Business address</h2>
 
                 <div className="row">
                   <div className="col-md-6 mb-3">
                     <label className="form-label-enhanced">
-                      House No. <span className="text-danger">*</span>
+                      House no. <span className="text-danger">*</span>
                     </label>
                     <input
                       type="text"
@@ -953,7 +888,7 @@ const RegisterProvider = () => {
 
                 <div className="mb-3">
                   <label className="form-label-enhanced" htmlFor="postalCode">
-                    Postal Code <span className="text-danger">*</span>
+                    Postal code <span className="text-danger">*</span>
                   </label>
                   <input
                     id="postalCode"
@@ -978,8 +913,8 @@ const RegisterProvider = () => {
             {/* Step 3: Services Offered */}
             {currentStep === 3 && (
               <div className="registration-step">
-                <h3 className="step-title">Services Offered</h3>
-                <p className="step-description">Select the services you provide and set your starting prices</p>
+                <h1 className="step-title">Services and prices</h1>
+                <p className="step-description">Pick the services you offer and set your price for each. Prices are for your work only.</p>
 
                 {errors.services && (
                   <div className="alert alert-danger mb-3">
@@ -1079,7 +1014,7 @@ const RegisterProvider = () => {
             {/* Step 4: Government ID */}
             {currentStep === 4 && (
               <div className="registration-step">
-                <h3 className="step-title">Government ID</h3>
+                <h1 className="step-title">Government ID</h1>
                 <p className="step-description">Upload clear photos of both sides of a valid government-issued ID</p>
 
                 <div className="verification-notice">
@@ -1095,7 +1030,7 @@ const RegisterProvider = () => {
 
                 <div className="mb-4">
                   <label className="form-label-enhanced">
-                    ID Type <span className="text-danger">*</span>
+                    ID type <span className="text-danger">*</span>
                   </label>
                   <select
                     className={`form-input-enhanced ${errors.idType ? 'is-invalid' : ''}`}
@@ -1188,7 +1123,7 @@ const RegisterProvider = () => {
             {/* Step 5: Selfie holding the ID */}
             {currentStep === 5 && (
               <div className="registration-step">
-                <h3 className="step-title">Selfie with your ID</h3>
+                <h1 className="step-title">Selfie with your ID</h1>
                 <p className="step-description">Take a photo of yourself holding the ID you just uploaded</p>
 
                 <div className="verification-notice">
@@ -1214,24 +1149,24 @@ const RegisterProvider = () => {
             {/* Step 6: Review & Submit */}
             {currentStep === 6 && (
               <div className="registration-step">
-                <h3 className="step-title">Review & Submit</h3>
-                <p className="step-description">Review your information before submitting</p>
+                <h1 className="step-title">Review and submit</h1>
+                <p className="step-description">Check your details. You can go back to change anything before you submit.</p>
 
                 <div className="review-section">
                   <h4 className="review-section-title">
-                    <i className="bi bi-person-circle"></i> Account Information
+                    <i className="bi bi-person-circle"></i> Account
                   </h4>
                   <div className="review-grid">
                     <div className="review-item">
-                      <span className="review-label">Name:</span>
+                      <span className="review-label">Name</span>
                       <span className="review-value">{formData.firstName} {formData.lastName}</span>
                     </div>
                     <div className="review-item">
-                      <span className="review-label">Email:</span>
+                      <span className="review-label">Email</span>
                       <span className="review-value">{formData.email}</span>
                     </div>
                     <div className="review-item">
-                      <span className="review-label">Mobile:</span>
+                      <span className="review-label">Mobile</span>
                       <span className="review-value">{formData.mobileNumber}</span>
                     </div>
                   </div>
@@ -1239,27 +1174,27 @@ const RegisterProvider = () => {
 
                 <div className="review-section">
                   <h4 className="review-section-title">
-                    <i className="bi bi-briefcase"></i> Business Information
+                    <i className="bi bi-briefcase"></i> Business
                   </h4>
                   <div className="review-grid">
                     <div className="review-item">
-                      <span className="review-label">Business Name:</span>
+                      <span className="review-label">Business Name</span>
                       <span className="review-value">{formData.businessName}</span>
                     </div>
                     <div className="review-item">
-                      <span className="review-label">Contact Number:</span>
+                      <span className="review-label">Contact Number</span>
                       <span className="review-value">{formData.businessContactNumber}</span>
                     </div>
                     <div className="review-item">
-                      <span className="review-label">Experience:</span>
+                      <span className="review-label">Experience</span>
                       <span className="review-value">{formData.yearsOfExperience} years</span>
                     </div>
                     <div className="review-item full-width">
-                      <span className="review-label">Description:</span>
+                      <span className="review-label">Description</span>
                       <span className="review-value">{formData.businessDescription}</span>
                     </div>
                     <div className="review-item full-width">
-                      <span className="review-label">Address:</span>
+                      <span className="review-label">Address</span>
                       <span className="review-value">
                         {formData.houseNo} {formData.street}, {formData.barangay}<br />
                         {formData.district}<br />
@@ -1271,7 +1206,7 @@ const RegisterProvider = () => {
 
                 <div className="review-section">
                   <h4 className="review-section-title">
-                    <i className="bi bi-tools"></i> Services Offered ({Object.keys(formData.selectedServices).length})
+                    <i className="bi bi-tools"></i> Services and prices ({Object.keys(formData.selectedServices).length})
                   </h4>
                   <div className="services-review">
                     {Object.entries(formData.selectedServices).map(([serviceId, data]) => {
@@ -1310,7 +1245,7 @@ const RegisterProvider = () => {
 
                 <div className="mb-3">
                   <label className="form-label-enhanced">
-                    Short Introduction <span className="text-danger">*</span>
+                    Short introduction <span className="text-danger">*</span>
                   </label>
                   <textarea
                     className={`form-input-enhanced ${errors.shortIntroduction ? 'is-invalid' : ''}`}
@@ -1338,8 +1273,8 @@ const RegisterProvider = () => {
                     className="terms-input"
                   />
                   <label htmlFor="termsAccepted" className="terms-label">
-                    I agree to the <Link to="/terms" target="_blank">Terms of Service</Link> and{' '}
-                    <Link to="/privacy" target="_blank">Privacy Policy</Link>
+                    I confirm that these details are true and that the ID and selfie are mine. I understand that a
+                    LingkodHub admin reviews them before residents can book me.
                   </label>
                 </div>
                 {errors.termsAccepted && (
@@ -1375,7 +1310,6 @@ const RegisterProvider = () => {
                   type="button"
                   className="btn btn-next"
                   onClick={handleNext}
-                  disabled={!getStepValidation(currentStep)}
                 >
                   Continue <i className="bi bi-arrow-right"></i>
                 </button>
@@ -1384,17 +1318,16 @@ const RegisterProvider = () => {
                   key="submit"
                   type="submit"
                   className="btn btn-submit"
-                  disabled={loading || !getStepValidation(6)}
+                  disabled={loading}
                 >
                   {loading ? (
                     <>
-                      <span className="spinner-border spinner-border-sm me-2"></span>
+                      <span className="spinner-border spinner-border-sm"></span>
                       Submitting...
                     </>
                   ) : (
                     <>
-                      <i className="bi bi-check-circle me-2"></i>
-                      Submit Registration
+                      Submit application <i className="bi bi-arrow-right"></i>
                     </>
                   )}
                 </button>
@@ -1405,21 +1338,13 @@ const RegisterProvider = () => {
           {/* Footer Links */}
           <div className="registration-footer">
             <p className="footer-text">
-              Already have an account?{' '}
-              <Link to="/login" className="footer-link">
-                Sign In
-              </Link>
+              Already have an account? <Link to="/login" className="footer-link">Log in</Link>
             </p>
             <p className="footer-text">
-              Looking for services?{' '}
-              <Link to="/register/resident" className="footer-link">
-                Register as Resident
-              </Link>
+              Looking for help at home? <Link to="/register/resident" className="footer-link">Create a resident account</Link>
             </p>
           </div>
-        </div>
-      </div>
-    </PublicLayout>
+    </RegisterShell>
   );
 };
 

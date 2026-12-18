@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { getErrorMessage } from '../../api/client';
-import PublicLayout from '../../layouts/PublicLayout';
+import RegisterShell from '../../components/register/RegisterShell';
+import RegisterResult from '../../components/register/RegisterResult';
+import { focusFirstError } from '../../utils/forms';
 import { useBarangays } from '../../hooks/useBarangays';
 import { DAVAO_CITY, DAVAO_PROVINCE, DEFAULT_POSTAL_CODE, isPostalCode } from '../../data/davaoCity';
 import './RegisterResident.css';
@@ -20,6 +22,13 @@ const SERVER_FIELDS = {
   postal_code: ['postalCode', 2],
   profile_photo: ['profilePhoto', 3],
 };
+
+// The steps listed in the side panel.
+const RESIDENT_STEPS = [
+  { label: 'Account', hint: 'Name, email and password' },
+  { label: 'Address', hint: 'Where providers do the work' },
+  { label: 'Photo and confirm', hint: 'Optional photo, then check your details' },
+];
 
 const RegisterResident = () => {
   const { registerResident } = useAuth();
@@ -200,16 +209,20 @@ const RegisterResident = () => {
     return { strength: 100, label: 'Strong', color: '#2563eb' };
   };
 
+  // Continue is always clickable: a click on an unfinished step shows what is missing.
   const handleNext = () => {
-    if (currentStep === 1 && validateStep1()) {
-      setCurrentStep(2);
-    } else if (currentStep === 2 && validateStep2()) {
-      setCurrentStep(3);
+    const valid = currentStep === 1 ? validateStep1() : validateStep2();
+    if (!valid) {
+      focusFirstError();
+      return;
     }
+    setCurrentStep((step) => step + 1);
+    window.scrollTo(0, 0);
   };
 
   const handleBack = () => {
     setCurrentStep(prev => prev - 1);
+    window.scrollTo(0, 0);
   };
 
   const handleSubmit = async (e) => {
@@ -249,6 +262,7 @@ const RegisterResident = () => {
         // Go back to the step with the problem so the field error is visible.
         setErrors(fieldErrors);
         setCurrentStep(firstStep);
+        focusFirstError();
       } else {
         setErrors({ submit: getErrorMessage(err, 'Registration failed. Please try again.') });
       }
@@ -257,512 +271,387 @@ const RegisterResident = () => {
     }
   };
 
-  const isStep1Valid = () => {
-    return formData.firstName && formData.lastName && formData.email && 
-           formData.phone && formData.password && formData.confirmPassword &&
-           formData.password === formData.confirmPassword;
-  };
-
-  const isStep2Valid = () => {
-    return formData.houseNo && formData.street && formData.barangay;
-  };
-
   if (showSuccess) {
     return (
-      <PublicLayout>
-        <div className="registration-container">
-          <div className="registration-success">
-            <div className="success-icon">
-              <i className="bi bi-check-circle-fill"></i>
-            </div>
-            <h1 className="success-title">Registration Successful</h1>
-            <p className="success-subtitle">Welcome to LingkodHub!</p>
-            <p className="success-message">
-              Your account has been created successfully. You can now start exploring 
-              trusted service providers in your barangay.
-            </p>
-            <div className="success-actions">
-              <button 
-                className="btn btn-primary btn-lg"
-                onClick={() => navigate('/resident/dashboard')}
-              >
-                Go to Dashboard
-              </button>
-              <button 
-                className="btn btn-secondary btn-lg"
-                onClick={() => navigate('/resident/find-services')}
-              >
-                Browse Services
-              </button>
-            </div>
-          </div>
+      <RegisterResult
+        icon="bi-check-lg"
+        title={`Welcome to LingkodHub, ${formData.firstName.trim()}!`}
+        lead="Your account is ready. Find a provider near you and book your first service."
+      >
+        <div className="rg-done-actions">
+          <button type="button" className="pl-btn pl-btn-primary pl-btn-lg" onClick={() => navigate('/resident/find-services')}>
+            <i className="bi bi-search"></i> Find a service
+          </button>
+          <button type="button" className="pl-btn pl-btn-ghost pl-btn-lg" onClick={() => navigate('/resident/dashboard')}>
+            Go to my home page
+          </button>
         </div>
-      </PublicLayout>
+      </RegisterResult>
     );
   }
 
   return (
-    <PublicLayout>
-      <div className="registration-container">
-        <div className="registration-card">
-          {/* Header */}
-          <div className="registration-header">
-            <i className="bi bi-person-plus-fill registration-icon"></i>
-            <h2 className="registration-title">Create Resident Account</h2>
-            <p className="registration-subtitle">
-              Join LingkodHub and find trusted service providers in your community
-            </p>
-          </div>
+    <RegisterShell
+      kicker="Resident account"
+      title="Book trusted help for your home."
+      intro="It takes about two minutes. You can book a provider as soon as you finish."
+      steps={RESIDENT_STEPS}
+      current={currentStep}
+      note={(
+        <>
+          <strong><i className="bi bi-shield-check"></i> Checked providers only</strong>
+          You can only book providers whose government ID and selfie were checked by a LingkodHub admin.
+        </>
+      )}
+    >
+      <form onSubmit={handleSubmit} noValidate>
+        {/* Step 1: Account */}
+        {currentStep === 1 && (
+          <div className="registration-step">
+            <h1 className="step-title">Create your account</h1>
+            <p className="step-description">You&apos;ll log in with your email and password.</p>
 
-          {/* Progress Steps */}
-          <div className="progress-steps">
-            <div className={`progress-step ${currentStep >= 1 ? 'active' : ''} ${currentStep > 1 ? 'completed' : ''}`}>
-              <div className="step-number">
-                {currentStep > 1 ? <i className="bi bi-check"></i> : '1'}
+            <div className="row">
+              <div className="col-md-6 mb-3">
+                <label className="form-label-enhanced" htmlFor="rr-first">
+                  First name <span className="text-danger">*</span>
+                </label>
+                <input
+                  id="rr-first"
+                  type="text"
+                  autoComplete="given-name"
+                  className={`form-input-enhanced ${errors.firstName ? 'is-invalid' : ''}`}
+                  name="firstName"
+                  value={formData.firstName}
+                  onChange={handleChange}
+                  placeholder="Juan"
+                />
+                {errors.firstName && <div className="invalid-feedback">{errors.firstName}</div>}
               </div>
-              <div className="step-label">Account</div>
-            </div>
-            <div className={`progress-line ${currentStep > 1 ? 'completed' : ''}`}></div>
-            <div className={`progress-step ${currentStep >= 2 ? 'active' : ''} ${currentStep > 2 ? 'completed' : ''}`}>
-              <div className="step-number">
-                {currentStep > 2 ? <i className="bi bi-check"></i> : '2'}
+              <div className="col-md-6 mb-3">
+                <label className="form-label-enhanced" htmlFor="rr-last">
+                  Last name <span className="text-danger">*</span>
+                </label>
+                <input
+                  id="rr-last"
+                  type="text"
+                  autoComplete="family-name"
+                  className={`form-input-enhanced ${errors.lastName ? 'is-invalid' : ''}`}
+                  name="lastName"
+                  value={formData.lastName}
+                  onChange={handleChange}
+                  placeholder="Dela Cruz"
+                />
+                {errors.lastName && <div className="invalid-feedback">{errors.lastName}</div>}
               </div>
-              <div className="step-label">Address</div>
             </div>
-            <div className={`progress-line ${currentStep > 2 ? 'completed' : ''}`}></div>
-            <div className={`progress-step ${currentStep >= 3 ? 'active' : ''}`}>
-              <div className="step-number">3</div>
-              <div className="step-label">Profile</div>
+
+            <div className="mb-3">
+              <label className="form-label-enhanced" htmlFor="rr-email">
+                Email address <span className="text-danger">*</span>
+              </label>
+              <input
+                id="rr-email"
+                type="email"
+                autoComplete="email"
+                className={`form-input-enhanced ${errors.email ? 'is-invalid' : ''}`}
+                name="email"
+                value={formData.email}
+                onChange={handleChange}
+                placeholder="you@example.com"
+              />
+              {errors.email && <div className="invalid-feedback">{errors.email}</div>}
             </div>
-          </div>
 
-          <form onSubmit={handleSubmit}>
-            {/* Step 1: Account Information */}
-            {currentStep === 1 && (
-              <div className="registration-step">
-                <h3 className="step-title">Account Information</h3>
-                <p className="step-description">Create your login credentials</p>
+            <div className="mb-3">
+              <label className="form-label-enhanced" htmlFor="rr-phone">
+                Mobile number <span className="text-danger">*</span>
+              </label>
+              <input
+                id="rr-phone"
+                type="tel"
+                autoComplete="tel"
+                inputMode="tel"
+                className={`form-input-enhanced ${errors.phone ? 'is-invalid' : ''}`}
+                name="phone"
+                value={formData.phone}
+                onChange={handleChange}
+                placeholder="09XX XXX XXXX"
+              />
+              {errors.phone ? (
+                <div className="invalid-feedback">{errors.phone}</div>
+              ) : (
+                <div className="form-hint">Providers see it only on bookings they accept.</div>
+              )}
+            </div>
 
-                <div className="row">
-                  <div className="col-md-6 mb-3">
-                    <label className="form-label-enhanced">
-                      First Name <span className="text-danger">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      className={`form-input-enhanced ${errors.firstName ? 'is-invalid' : ''}`}
-                      name="firstName"
-                      value={formData.firstName}
-                      onChange={handleChange}
-                      placeholder="Enter your first name"
-                    />
-                    {errors.firstName && (
-                      <div className="invalid-feedback">{errors.firstName}</div>
-                    )}
-                  </div>
-                  <div className="col-md-6 mb-3">
-                    <label className="form-label-enhanced">
-                      Last Name <span className="text-danger">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      className={`form-input-enhanced ${errors.lastName ? 'is-invalid' : ''}`}
-                      name="lastName"
-                      value={formData.lastName}
-                      onChange={handleChange}
-                      placeholder="Enter your last name"
-                    />
-                    {errors.lastName && (
-                      <div className="invalid-feedback">{errors.lastName}</div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="mb-3">
-                  <label className="form-label-enhanced">
-                    Email Address <span className="text-danger">*</span>
-                  </label>
+            <div className="row">
+              <div className="col-md-6 mb-3">
+                <label className="form-label-enhanced" htmlFor="rr-password">
+                  Password <span className="text-danger">*</span>
+                </label>
+                <div className="password-input-wrapper">
                   <input
-                    type="email"
-                    className={`form-input-enhanced ${errors.email ? 'is-invalid' : ''}`}
-                    name="email"
-                    value={formData.email}
+                    id="rr-password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    className={`form-input-enhanced ${errors.password ? 'is-invalid' : ''}`}
+                    name="password"
+                    value={formData.password}
                     onChange={handleChange}
-                    placeholder="your.email@example.com"
+                    placeholder="At least 8 characters"
                   />
-                  {errors.email && (
-                    <div className="invalid-feedback">{errors.email}</div>
-                  )}
-                </div>
-
-                <div className="mb-3">
-                  <label className="form-label-enhanced">
-                    Phone Number <span className="text-danger">*</span>
-                  </label>
-                  <input
-                    type="tel"
-                    className={`form-input-enhanced ${errors.phone ? 'is-invalid' : ''}`}
-                    name="phone"
-                    value={formData.phone}
-                    onChange={handleChange}
-                    placeholder="+63 XXX XXX XXXX"
-                  />
-                  {errors.phone && (
-                    <div className="invalid-feedback">{errors.phone}</div>
-                  )}
-                </div>
-
-                <div className="mb-3">
-                  <label className="form-label-enhanced">
-                    Password <span className="text-danger">*</span>
-                  </label>
-                  <div className="password-input-wrapper">
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      className={`form-input-enhanced ${errors.password ? 'is-invalid' : ''}`}
-                      name="password"
-                      value={formData.password}
-                      onChange={handleChange}
-                      placeholder="Create a strong password"
-                    />
-                    <button
-                      type="button"
-                      className="password-toggle"
-                      onClick={() => setShowPassword(!showPassword)}
-                    >
-                      <i className={`bi bi-eye${showPassword ? '-slash' : ''}`}></i>
-                    </button>
-                  </div>
-                  {errors.password && (
-                    <div className="invalid-feedback">{errors.password}</div>
-                  )}
-                  {formData.password && (
-                    <div className="password-strength">
-                      <div className="strength-bar">
-                        <div 
-                          className="strength-fill" 
-                          style={{ 
-                            width: `${getPasswordStrength().strength}%`,
-                            backgroundColor: getPasswordStrength().color 
-                          }}
-                        ></div>
-                      </div>
-                      <span 
-                        className="strength-label" 
-                        style={{ color: getPasswordStrength().color }}
-                      >
-                        {getPasswordStrength().label}
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                <div className="mb-4">
-                  <label className="form-label-enhanced">
-                    Confirm Password <span className="text-danger">*</span>
-                  </label>
-                  <div className="password-input-wrapper">
-                    <input
-                      type={showConfirmPassword ? 'text' : 'password'}
-                      className={`form-input-enhanced ${errors.confirmPassword ? 'is-invalid' : ''}`}
-                      name="confirmPassword"
-                      value={formData.confirmPassword}
-                      onChange={handleChange}
-                      placeholder="Re-enter your password"
-                    />
-                    <button
-                      type="button"
-                      className="password-toggle"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    >
-                      <i className={`bi bi-eye${showConfirmPassword ? '-slash' : ''}`}></i>
-                    </button>
-                  </div>
-                  {errors.confirmPassword && (
-                    <div className="invalid-feedback">{errors.confirmPassword}</div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Step 2: Address Information */}
-            {currentStep === 2 && (
-              <div className="registration-step">
-                <h3 className="step-title">Address Information</h3>
-                <p className="step-description">Help us locate service providers near you in Davao City</p>
-
-                <div className="row">
-                  <div className="col-md-6 mb-3">
-                    <label className="form-label-enhanced">
-                      House No. <span className="text-danger">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      className={`form-input-enhanced ${errors.houseNo ? 'is-invalid' : ''}`}
-                      name="houseNo"
-                      value={formData.houseNo}
-                      onChange={handleChange}
-                      placeholder="e.g., 123"
-                    />
-                    {errors.houseNo && (
-                      <div className="invalid-feedback">{errors.houseNo}</div>
-                    )}
-                  </div>
-                  <div className="col-md-6 mb-3">
-                    <label className="form-label-enhanced">
-                      Street <span className="text-danger">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      className={`form-input-enhanced ${errors.street ? 'is-invalid' : ''}`}
-                      name="street"
-                      value={formData.street}
-                      onChange={handleChange}
-                      placeholder="e.g., JP Laurel Avenue"
-                    />
-                    {errors.street && (
-                      <div className="invalid-feedback">{errors.street}</div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="mb-3">
-                  <label className="form-label-enhanced">
-                    Barangay <span className="text-danger">*</span>
-                  </label>
-                  <select
-                    className={`form-input-enhanced barangay-select ${errors.barangay ? 'is-invalid' : ''}`}
-                    name="barangay"
-                    value={formData.barangay}
-                    onChange={handleChange}
+                  <button
+                    type="button"
+                    className="password-toggle"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-pressed={showPassword}
                   >
-                    <option value="">{barangays.length ? 'Select your barangay' : 'Loading barangays...'}</option>
-                    {barangays.map((barangay) => (
-                      <option key={barangay.id} value={barangay.name}>
-                        {barangay.name}
-                      </option>
-                    ))}
-                  </select>
-                  {errors.barangay && (
-                    <div className="invalid-feedback">{errors.barangay}</div>
-                  )}
-                  <div className="form-hint">
-                    <i className="bi bi-info-circle"></i> All 182 barangays of Davao City available
-                  </div>
+                    <i className={`bi bi-eye${showPassword ? '-slash' : ''}`}></i>
+                  </button>
                 </div>
-
-                {formData.barangay && (
-                  <div className="mb-3">
-                    <label className="form-label-enhanced">District</label>
-                    <div className="form-input-readonly">
-                      <i className="bi bi-building"></i>
-                      {formData.district}
+                {errors.password && <div className="invalid-feedback">{errors.password}</div>}
+                {formData.password && (
+                  <div className="password-strength">
+                    <div className="strength-bar">
+                      <div
+                        className="strength-fill"
+                        style={{ width: `${getPasswordStrength().strength}%`, backgroundColor: getPasswordStrength().color }}
+                      ></div>
                     </div>
+                    <span className="strength-label" style={{ color: getPasswordStrength().color }}>
+                      {getPasswordStrength().label}
+                    </span>
                   </div>
                 )}
-
-                <div className="row">
-                  <div className="col-md-6 mb-3">
-                    <label className="form-label-enhanced">City</label>
-                    <div className="form-input-readonly">
-                      <i className="bi bi-geo-alt-fill"></i>
-                      {DAVAO_CITY}
-                    </div>
-                  </div>
-                  <div className="col-md-6 mb-3">
-                    <label className="form-label-enhanced">Province</label>
-                    <div className="form-input-readonly">
-                      <i className="bi bi-map"></i>
-                      {DAVAO_PROVINCE}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mb-3">
-                  <label className="form-label-enhanced" htmlFor="postalCode">
-                    Postal Code <span className="text-danger">*</span>
-                  </label>
+              </div>
+              <div className="col-md-6 mb-3">
+                <label className="form-label-enhanced" htmlFor="rr-confirm">
+                  Confirm password <span className="text-danger">*</span>
+                </label>
+                <div className="password-input-wrapper">
                   <input
-                    id="postalCode"
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={4}
-                    className={`form-input-enhanced ${errors.postalCode ? 'is-invalid' : ''}`}
-                    name="postalCode"
-                    value={formData.postalCode}
+                    id="rr-confirm"
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    className={`form-input-enhanced ${errors.confirmPassword ? 'is-invalid' : ''}`}
+                    name="confirmPassword"
+                    value={formData.confirmPassword}
                     onChange={handleChange}
+                    placeholder="Type it again"
                   />
-                  {errors.postalCode && (
-                    <div className="invalid-feedback">{errors.postalCode}</div>
-                  )}
-                  <div className="form-hint">
-                    <i className="bi bi-info-circle"></i> Most of Davao City uses 8000; change it if your area has its own code.
-                  </div>
+                  <button
+                    type="button"
+                    className="password-toggle"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+                    aria-pressed={showConfirmPassword}
+                  >
+                    <i className={`bi bi-eye${showConfirmPassword ? '-slash' : ''}`}></i>
+                  </button>
                 </div>
-
-                {/* Map Placeholder */}
-                <div className="map-placeholder">
-                  <i className="bi bi-geo-alt"></i>
-                  <p>Interactive map selection will be available in the production version.</p>
-                  <small>You'll be able to pinpoint your exact location on a map</small>
-                </div>
+                {errors.confirmPassword && <div className="invalid-feedback">{errors.confirmPassword}</div>}
               </div>
-            )}
+            </div>
+          </div>
+        )}
 
-            {/* Step 3: Profile */}
-            {currentStep === 3 && (
-              <div className="registration-step">
-                <h3 className="step-title">Profile Photo</h3>
-                <p className="step-description">Add a photo to personalize your account</p>
+        {/* Step 2: Address */}
+        {currentStep === 2 && (
+          <div className="registration-step">
+            <h1 className="step-title">Your home address</h1>
+            <p className="step-description">
+              New bookings start with this address, so providers know where to go. You can change it on each booking.
+            </p>
 
-                <div className="photo-upload-section">
-                  {!formData.profilePhotoPreview ? (
-                    <label className="photo-upload-area">
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handlePhotoUpload}
-                        style={{ display: 'none' }}
-                      />
-                      <div className="upload-icon">
-                        <i className="bi bi-cloud-upload"></i>
-                      </div>
-                      <p className="upload-text">Click to upload profile photo</p>
-                      <p className="upload-hint">PNG, JPG up to 5MB</p>
-                    </label>
-                  ) : (
-                    <div className="photo-preview-container">
-                      <div className="photo-preview">
-                        <img src={formData.profilePhotoPreview} alt="Profile preview" />
-                      </div>
-                      <button
-                        type="button"
-                        className="btn-remove-photo"
-                        onClick={removePhoto}
-                      >
-                        <i className="bi bi-trash"></i> Remove Photo
-                      </button>
-                    </div>
-                  )}
-                  {errors.profilePhoto && (
-                    <div className="invalid-feedback d-block">{errors.profilePhoto}</div>
-                  )}
-                </div>
-
-                {/* Summary */}
-                <div className="registration-summary">
-                  <h4 className="summary-title">Registration Summary</h4>
-                  
-                  <div className="summary-section">
-                    <div className="summary-label">
-                      <i className="bi bi-person"></i> Name
-                    </div>
-                    <div className="summary-value">
-                      {formData.firstName} {formData.lastName}
-                    </div>
-                  </div>
-
-                  <div className="summary-section">
-                    <div className="summary-label">
-                      <i className="bi bi-envelope"></i> Email
-                    </div>
-                    <div className="summary-value">{formData.email}</div>
-                  </div>
-
-                  <div className="summary-section">
-                    <div className="summary-label">
-                      <i className="bi bi-telephone"></i> Phone
-                    </div>
-                    <div className="summary-value">{formData.phone}</div>
-                  </div>
-
-                  <div className="summary-section">
-                    <div className="summary-label">
-                      <i className="bi bi-geo-alt"></i> Address
-                    </div>
-                    <div className="summary-value">
-                      {formData.houseNo} {formData.street}, {formData.barangay}<br />
-                      {formData.district}<br />
-                      {formData.city}, {formData.province} {formData.postalCode}
-                    </div>
-                  </div>
-                </div>
+            <div className="row">
+              <div className="col-md-4 mb-3">
+                <label className="form-label-enhanced" htmlFor="rr-house">
+                  House no. <span className="text-danger">*</span>
+                </label>
+                <input
+                  id="rr-house"
+                  type="text"
+                  className={`form-input-enhanced ${errors.houseNo ? 'is-invalid' : ''}`}
+                  name="houseNo"
+                  value={formData.houseNo}
+                  onChange={handleChange}
+                  placeholder="123"
+                />
+                {errors.houseNo && <div className="invalid-feedback">{errors.houseNo}</div>}
               </div>
-            )}
-
-            {/* Error Message */}
-            {errors.submit && (
-              <div className="alert alert-danger">
-                <i className="bi bi-exclamation-triangle me-2"></i>
-                {errors.submit}
+              <div className="col-md-8 mb-3">
+                <label className="form-label-enhanced" htmlFor="rr-street">
+                  Street <span className="text-danger">*</span>
+                </label>
+                <input
+                  id="rr-street"
+                  type="text"
+                  autoComplete="address-line1"
+                  className={`form-input-enhanced ${errors.street ? 'is-invalid' : ''}`}
+                  name="street"
+                  value={formData.street}
+                  onChange={handleChange}
+                  placeholder="JP Laurel Avenue"
+                />
+                {errors.street && <div className="invalid-feedback">{errors.street}</div>}
               </div>
-            )}
+            </div>
 
-            {/* Navigation Buttons */}
-            <div className="registration-actions">
-              {currentStep > 1 && (
-                <button
-                  type="button"
-                  className="btn btn-back"
-                  onClick={handleBack}
-                >
-                  <i className="bi bi-arrow-left"></i> Back
-                </button>
-              )}
-              
-              {currentStep < 3 ? (
-                // Distinct keys stop React from reusing this button as the submit button,
-                // which would make the "Continue" click on step 2 submit the form.
-                <button
-                  key="next"
-                  type="button"
-                  className="btn btn-next"
-                  onClick={handleNext}
-                  disabled={currentStep === 1 ? !isStep1Valid() : !isStep2Valid()}
-                >
-                  Continue <i className="bi bi-arrow-right"></i>
-                </button>
+            <div className="mb-3">
+              <label className="form-label-enhanced" htmlFor="rr-barangay">
+                Barangay <span className="text-danger">*</span>
+              </label>
+              <select
+                id="rr-barangay"
+                className={`form-input-enhanced barangay-select ${errors.barangay ? 'is-invalid' : ''}`}
+                name="barangay"
+                value={formData.barangay}
+                onChange={handleChange}
+              >
+                <option value="">{barangays.length ? 'Select your barangay' : 'Loading barangays...'}</option>
+                {barangays.map((barangay) => (
+                  <option key={barangay.id} value={barangay.name}>{barangay.name}</option>
+                ))}
+              </select>
+              {errors.barangay ? (
+                <div className="invalid-feedback">{errors.barangay}</div>
               ) : (
-                <button
-                  key="submit"
-                  type="submit"
-                  className="btn btn-submit"
-                  disabled={loading}
-                >
-                  {loading ? (
-                    <>
-                      <span className="spinner-border spinner-border-sm me-2"></span>
-                      Creating Account...
-                    </>
-                  ) : (
-                    <>
-                      <i className="bi bi-check-circle me-2"></i>
-                      Create Account
-                    </>
-                  )}
-                </button>
+                <div className="form-hint">All 182 barangays of Davao City. Providers choose the barangays they serve.</div>
               )}
             </div>
-          </form>
 
-          {/* Footer Links */}
-          <div className="registration-footer">
-            <p className="footer-text">
-              Already have an account?{' '}
-              <Link to="/login" className="footer-link">
-                Sign In
-              </Link>
-            </p>
-            <p className="footer-text">
-              Want to offer services?{' '}
-              <Link to="/register/provider" className="footer-link">
-                Register as Provider
-              </Link>
-            </p>
+            <div className="row">
+              <div className="col-md-4 mb-3">
+                <label className="form-label-enhanced" htmlFor="postalCode">
+                  Postal code <span className="text-danger">*</span>
+                </label>
+                <input
+                  id="postalCode"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="postal-code"
+                  maxLength={4}
+                  className={`form-input-enhanced ${errors.postalCode ? 'is-invalid' : ''}`}
+                  name="postalCode"
+                  value={formData.postalCode}
+                  onChange={handleChange}
+                />
+                {errors.postalCode && <div className="invalid-feedback">{errors.postalCode}</div>}
+              </div>
+              <div className="col-md-8 mb-3">
+                <span className="form-label-enhanced">District and city</span>
+                <div className="form-input-readonly">
+                  <i className="bi bi-geo-alt-fill"></i>
+                  {formData.district ? `${formData.district}, ` : ''}{DAVAO_CITY}
+                </div>
+              </div>
+            </div>
+            <div className="form-hint">
+              <i className="bi bi-info-circle"></i> Most of Davao City uses 8000; change it if your area has its own code.
+            </div>
           </div>
+        )}
+
+        {/* Step 3: Photo and confirm */}
+        {currentStep === 3 && (
+          <div className="registration-step">
+            <h1 className="step-title">Add a photo and confirm</h1>
+            <p className="step-description">
+              The photo is optional: you can add or change it later in My Profile.
+            </p>
+
+            <div className="photo-upload-section">
+              {!formData.profilePhotoPreview ? (
+                <label className="photo-upload-area">
+                  <input type="file" accept="image/*" onChange={handlePhotoUpload} style={{ display: 'none' }} />
+                  <span className="upload-icon"><i className="bi bi-camera"></i></span>
+                  <span>
+                    <p className="upload-text">Upload a profile photo</p>
+                    <p className="upload-hint">PNG or JPG, up to 5 MB</p>
+                  </span>
+                </label>
+              ) : (
+                <div className="photo-preview-container">
+                  <div className="photo-preview">
+                    <img src={formData.profilePhotoPreview} alt="Your profile photo" />
+                  </div>
+                  <button type="button" className="btn-remove-photo" onClick={removePhoto}>
+                    <i className="bi bi-trash"></i> Remove
+                  </button>
+                </div>
+              )}
+              {errors.profilePhoto && <div className="invalid-feedback">{errors.profilePhoto}</div>}
+            </div>
+
+            <div className="registration-summary">
+              <h2 className="summary-title">Check your details</h2>
+              <div className="summary-section">
+                <div className="summary-label"><i className="bi bi-person"></i> Name</div>
+                <div className="summary-value">{formData.firstName} {formData.lastName}</div>
+              </div>
+              <div className="summary-section">
+                <div className="summary-label"><i className="bi bi-envelope"></i> Email</div>
+                <div className="summary-value">{formData.email}</div>
+              </div>
+              <div className="summary-section">
+                <div className="summary-label"><i className="bi bi-telephone"></i> Mobile</div>
+                <div className="summary-value">{formData.phone}</div>
+              </div>
+              <div className="summary-section">
+                <div className="summary-label"><i className="bi bi-geo-alt"></i> Address</div>
+                <div className="summary-value">
+                  {formData.houseNo} {formData.street}, {formData.barangay}
+                  <br />
+                  {formData.district ? `${formData.district}, ` : ''}{formData.city} {formData.postalCode}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {errors.submit && (
+          <div className="alert alert-danger mt-3" role="alert">
+            <i className="bi bi-exclamation-triangle me-2"></i>
+            {errors.submit}
+          </div>
+        )}
+
+        <div className="registration-actions">
+          {currentStep > 1 && (
+            <button type="button" className="btn btn-back" onClick={handleBack}>
+              <i className="bi bi-arrow-left"></i> Back
+            </button>
+          )}
+
+          {currentStep < 3 ? (
+            // Distinct keys stop React from reusing this button as the submit button,
+            // which would make the "Continue" click on step 2 submit the form.
+            <button key="next" type="button" className="btn btn-next" onClick={handleNext}>
+              Continue <i className="bi bi-arrow-right"></i>
+            </button>
+          ) : (
+            <button key="submit" type="submit" className="btn btn-submit" disabled={loading}>
+              {loading ? (
+                <><span className="spinner-border spinner-border-sm"></span> Creating account...</>
+              ) : (
+                <>Create account <i className="bi bi-arrow-right"></i></>
+              )}
+            </button>
+          )}
         </div>
+      </form>
+
+      <div className="registration-footer">
+        <p className="footer-text">
+          Already have an account? <Link to="/login" className="footer-link">Log in</Link>
+        </p>
+        <p className="footer-text">
+          Offering home services? <Link to="/register/provider" className="footer-link">Apply as a provider</Link>
+        </p>
       </div>
-    </PublicLayout>
+    </RegisterShell>
   );
 };
 

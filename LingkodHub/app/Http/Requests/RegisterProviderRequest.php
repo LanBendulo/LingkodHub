@@ -94,7 +94,7 @@ class RegisterProviderRequest extends FormRequest
             'id_back.required' => 'Please upload back of ID.',
             'selfie.required' => 'Please take a selfie holding your ID.',
             '*.max' => 'File size must be less than 5MB.',
-            'terms_accepted.accepted' => 'You must accept the terms and conditions.',
+            'terms_accepted.accepted' => 'Please confirm that these details are true and yours.',
         ];
     }
 }
