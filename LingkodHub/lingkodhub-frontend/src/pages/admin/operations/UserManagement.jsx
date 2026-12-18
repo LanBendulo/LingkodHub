@@ -87,7 +87,7 @@ const UserDialog = ({ userId, onClose, onChanged }) => {
       {user.role === 'provider' && <li>{user.provider.businessName} disappears from search and can&apos;t get new requests.</li>}
       <li>
         {user.affected.cancellable > 0
-          ? `${plural(user.affected.cancellable, 'request or accepted job that hasn\'t started is', 'requests and accepted jobs that haven\'t started are')} cancelled, and the ${user.role === 'provider' ? 'residents are' : 'provider is'} notified. Paid e-wallet bookings become refunds to make.`
+          ? `${plural(user.affected.cancellable, 'request or accepted job that hasn\'t started is', 'requests and accepted jobs that haven\'t started are')} cancelled, and the ${user.role === 'provider' ? 'residents are' : 'provider is'} notified. Paid bookings become refunds to make.`
           : 'They have no requests or upcoming jobs to cancel.'}
       </li>
       {user.affected.underWay > 0 && (

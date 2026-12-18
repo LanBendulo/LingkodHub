@@ -167,6 +167,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/payments/{payment}/verify', [AdminPaymentController::class, 'verify']);
         Route::post('/payments/{payment}/reject', [AdminPaymentController::class, 'reject']);
         Route::post('/payments/{payment}/refund', [AdminPaymentController::class, 'refund']);
+        Route::get('/refunds', [AdminPaymentController::class, 'partRefunds']);
+        Route::post('/refunds/{refund}/send', [AdminPaymentController::class, 'sendPartRefund']);
         Route::get('/settings/payments', [AdminPaymentController::class, 'settings']);
         Route::put('/settings/payments', [AdminPaymentController::class, 'updateSettings']);
         Route::get('/settings/booking-rules', [SettingsController::class, 'bookingRules']);

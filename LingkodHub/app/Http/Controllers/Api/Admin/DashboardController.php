@@ -67,7 +67,7 @@ class DashboardController extends Controller
         return [
             'applications' => ProviderProfile::where('verification_status', 'pending')->count(),
             'payments' => Payment::query()->forVerification()->count(),
-            'refunds' => Payment::query()->refundDue()->count(),
+            'refunds' => PaymentController::refundsDueCount(),
             'disputes' => BookingDispute::where('status', BookingDispute::OPEN)->count(),
         ];
     }

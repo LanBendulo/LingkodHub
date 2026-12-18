@@ -27,7 +27,11 @@ const ProviderEarnings = () => {
   let balanceNote = '';
   if (balance) {
     if (balance.balance > 0) balanceNote = 'LingkodHub will send this to you in your next payout.';
-    else if (balance.balance < 0) balanceNote = 'Platform fees from your cash jobs. Please remit them to LingkodHub.';
+    else if (balance.balance < 0) {
+      balanceNote = balance.cashRefunds > 0
+        ? 'Platform fees from your cash jobs, plus refunds LingkodHub sent for cash you kept. Please remit them to LingkodHub.'
+        : 'Platform fees from your cash jobs. Please remit them to LingkodHub.';
+    }
     else balanceNote = 'You and LingkodHub are all settled.';
   }
 
@@ -62,17 +66,23 @@ const ProviderEarnings = () => {
             <div className="pc-stat">
               <div className="pc-stat-label">Net earnings</div>
               <div className="pc-stat-value">{peso(balance.netEarnings)}</div>
-              <div className="pc-stat-note">Completed jobs, after platform fees</div>
+              <div className="pc-stat-note">Completed jobs, after platform fees{balance.ewalletRefunds + balance.cashRefunds > 0 ? ' and refunds' : ''}</div>
             </div>
             <div className="pc-stat">
               <div className="pc-stat-label">Paid through LingkodHub</div>
               <div className="pc-stat-value">{peso(balance.ewalletEarnings)}</div>
-              <div className="pc-stat-note">{balance.ewalletJobs} GCash/Maya job{balance.ewalletJobs === 1 ? '' : 's'} · payouts {peso(balance.payouts)}</div>
+              <div className="pc-stat-note">
+                {balance.ewalletJobs} GCash/Maya job{balance.ewalletJobs === 1 ? '' : 's'}
+                {balance.ewalletRefunds > 0 ? ` · after ${peso(balance.ewalletRefunds)} refunded` : ''} · payouts {peso(balance.payouts)}
+              </div>
             </div>
             <div className="pc-stat">
               <div className="pc-stat-label">Cash collected</div>
               <div className="pc-stat-value">{peso(balance.cashCollected)}</div>
-              <div className="pc-stat-note">{balance.cashJobs} cash job{balance.cashJobs === 1 ? '' : 's'} · fees {peso(balance.cashFees)} · remitted {peso(balance.remittances)}</div>
+              <div className="pc-stat-note">
+                {balance.cashJobs} cash job{balance.cashJobs === 1 ? '' : 's'} · fees {peso(balance.cashFees)}
+                {balance.cashRefunds > 0 ? ` · refunds charged ${peso(balance.cashRefunds)}` : ''} · remitted {peso(balance.remittances)}
+              </div>
             </div>
           </div>
 
@@ -81,6 +91,7 @@ const ProviderEarnings = () => {
             <p className="pc-message" style={{ marginBottom: 0 }}>
               <strong>Cash:</strong> the resident pays you the full amount (your price plus the platform fee). Confirm it on the booking, then remit the fee to LingkodHub.
               {' '}<strong>GCash / Maya:</strong> the resident pays LingkodHub. Once the job is completed, your price is added to what LingkodHub owes you and sent in a payout.
+              {' '}<strong>Refunds:</strong> if the price goes down after the resident paid, or LingkodHub settles a reported problem with an amount off, the difference is refunded from your price (the fee stays). On cash jobs LingkodHub sends the refund and adds it to what you owe.
               {data.pendingEwallet > 0 && ` ${data.pendingEwallet} payment${data.pendingEwallet === 1 ? ' is' : 's are'} still being checked.`}
             </p>
           </div>
@@ -119,7 +130,10 @@ const ProviderEarnings = () => {
                         </td>
                         <td className="pc-num">{peso(job.servicePrice)}</td>
                         <td className="pc-num">{peso(job.platformFee)}</td>
-                        <td className="pc-num">{peso(job.totalAmount)}</td>
+                        <td className="pc-num">
+                          {peso(job.totalAmount + job.refunded)}
+                          {job.refunded > 0 && <div className="pc-muted">−{peso(job.refunded)} refunded</div>}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

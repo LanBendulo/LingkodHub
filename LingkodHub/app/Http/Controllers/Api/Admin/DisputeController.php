@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\BookingDispute;
 use App\Models\Message;
+use App\Notifications\PaymentNotification;
 use App\Services\BookingCompletion;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -26,7 +27,7 @@ class DisputeController extends Controller
         $tab = $filters['tab'] ?? 'open';
 
         $page = BookingDispute::query()
-            ->with(['booking.providerService.service', 'booking.providerService.provider.user', 'booking.resident.user', 'booking.payment', 'resolver'])
+            ->with(['booking.providerService.service', 'booking.providerService.provider.user', 'booking.resident.user', 'booking.payment', 'booking.extraPayments', 'booking.refunds', 'resolver'])
             ->where('status', $tab === 'open' ? BookingDispute::OPEN : BookingDispute::RESOLVED)
             ->when($filters['q'] ?? null, fn (Builder $q, string $term) => $this->search($q, mb_strtolower(trim($term))))
             ->when($tab === 'open', fn ($q) => $q->orderBy('created_at'), fn ($q) => $q->orderByDesc('resolved_at'))
@@ -62,20 +63,31 @@ class DisputeController extends Controller
 
     public function resolve(Request $request, BookingDispute $dispute, BookingCompletion $completion): JsonResponse
     {
+        // 'partial': the job counts as done, with an amount taken off the service price (refunded if already paid).
         $data = $request->validate([
-            'outcome' => ['required', Rule::in(BookingDispute::RESOLUTIONS)],
+            'outcome' => ['required', Rule::in([...BookingDispute::RESOLUTIONS, 'partial'])],
+            'amount' => ['required_if:outcome,partial', 'nullable', 'numeric', 'min:1', 'max:1000000'],
             'notes' => ['required', 'string', 'max:1000'],
         ], [
             'outcome.required' => 'Choose how to resolve this report.',
+            'amount.required_if' => 'Enter the amount to take off the service price.',
+            'amount.min' => 'Enter an amount of at least ₱1.',
             'notes.required' => 'Explain the decision. The resident and the provider will both see it.',
         ]);
+        $partial = $data['outcome'] === 'partial';
 
-        $dispute = $completion->resolve($dispute, $request->user(), $data['outcome'], trim($data['notes']));
-        $dispute->load(['booking.providerService.service', 'booking.providerService.provider.user', 'booking.resident.user', 'booking.payment', 'resolver']);
+        $dispute = $completion->resolve($dispute, $request->user(), $partial ? Booking::STATUS_COMPLETED : $data['outcome'],
+            trim($data['notes']), $partial ? (float) $data['amount'] : null);
+        $dispute->load(['booking.providerService.service', 'booking.providerService.provider.user', 'booking.resident.user', 'booking.payment', 'booking.extraPayments', 'booking.refunds', 'resolver']);
 
         return response()->json([
             'data' => $this->present($dispute),
-            'message' => $data['outcome'] === Booking::STATUS_COMPLETED ? 'Resolved: the job counts as done.' : 'Resolved: the booking was cancelled.',
+            'message' => match ($data['outcome']) {
+                'partial' => 'Resolved: the job counts as done, with '.PaymentNotification::peso($data['amount']).' taken off the price.'
+                    .($dispute->booking->refunds->whereNull('refunded_at')->isNotEmpty() ? ' The refund is listed under Payments > Refunds due.' : ''),
+                Booking::STATUS_COMPLETED => 'Resolved: the job counts as done.',
+                default => 'Resolved: the booking was cancelled.',
+            },
         ]);
     }
 
@@ -112,6 +124,12 @@ class DisputeController extends Controller
                 'date' => $booking->booking_date->format('Y-m-d'),
                 'time' => substr($booking->booking_time, 0, 5),
                 'totalAmount' => (float) $booking->total_amount,
+                'servicePrice' => $booking->servicePrice(),
+                'platformFee' => (float) $booking->platform_fee,
+                // Sent or paid so far, and already refunded, so the admin can see what a partial refund means.
+                'paidAmount' => round((float) collect([$payment])->merge($booking->extraPayments)->filter()
+                    ->filter(fn ($p) => $p->status === 'paid' || $p->status === 'refunded')->sum('amount'), 2),
+                'refunds' => $booking->refunds->map->toData()->values(),
                 'markedDoneAt' => $booking->marked_done_at?->toIso8601String(),
                 'payment' => $payment ? [
                     'methodLabel' => $payment->methodLabel(),

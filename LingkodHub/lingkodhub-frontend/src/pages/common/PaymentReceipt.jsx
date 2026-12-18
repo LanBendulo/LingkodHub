@@ -18,6 +18,9 @@ const PaymentReceipt = ({ viewer }) => {
   const extras = (booking?.extraPayments ?? []).filter((extra) => extra.stage !== 'failed');
   const settled = (p) => ['paid', 'refund-due', 'refunded'].includes(p.stage);
   const totalPaid = payment ? [payment, ...extras].filter((p, i) => i === 0 || settled(p)).reduce((sum, p) => sum + p.amount, 0) : 0;
+  // Part of the payment sent back while the job still counted as done.
+  const refunds = booking?.refunds ?? [];
+  const refunded = refunds.reduce((sum, r) => sum + r.amount, 0);
 
   let body;
   if (error) {
@@ -83,6 +86,26 @@ const PaymentReceipt = ({ viewer }) => {
             </div>
           ))}
           <div className="pc-receipt-total"><span>Total paid</span><span>{peso(totalPaid)}</span></div>
+          {refunds.map((r) => (
+            <div key={r.id} className="pc-receipt-row">
+              <span>
+                Refund: {r.sourceLabel.toLowerCase()}
+                {r.stage === 'refunded'
+                  ? ` (sent ${formatDateTime(r.refundedAt)}${r.refundReference ? `, ref. ${r.refundReference}` : ''})`
+                  : <> · <PaymentStageBadge stage={r.stage} /></>}
+              </span>
+              <span>−{peso(r.amount)}</span>
+            </div>
+          ))}
+          {refunds.length > 0 && (
+            <div className="pc-receipt-total"><span>Paid after refunds</span><span>{peso(totalPaid - refunded)}</span></div>
+          )}
+          {booking.refundOnCompletion > 0 && (
+            <div className="pc-receipt-row">
+              <span>To be refunded when the job is done (the price went down)</span>
+              <span>−{peso(booking.refundOnCompletion)}</span>
+            </div>
+          )}
         </div>
 
         {payment.stage !== 'paid' && (

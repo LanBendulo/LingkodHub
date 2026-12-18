@@ -196,10 +196,10 @@ class PriceAndPhotosTest extends TestCase
             ->assertJsonCount(0, 'data.extraPayments');
         $this->assertContains('booking.price-approved', $this->kinds('provider@demo.com'));
 
-        // Once the cash is recorded the price is fixed.
+        // Once the cash is recorded the price can't go up (lowering it is a partial refund: PartialRefundTest).
         $this->provider('payment/confirm-cash', $booking)->assertOk()->assertJsonPath('data.payment.amount', 510);
         $this->provider('price-change', $booking, ['price' => 600, 'reason' => 'Forgot something.'])
-            ->assertJsonValidationErrors(['price' => 'cash payment has already been recorded']);
+            ->assertJsonValidationErrors(['price' => 'already paid ₱510.00 in cash']);
 
         $this->provider('complete', $booking)->assertOk();
         $this->as('resident@demo.com')->postJson("/api/bookings/{$booking->id}/confirm")->assertOk();
@@ -214,9 +214,6 @@ class PriceAndPhotosTest extends TestCase
     public function test_paid_ewallet_job_price_increase_becomes_an_extra_charge(): void
     {
         $booking = $this->jobInProgress('gcash', paid: true);
-
-        $this->provider('price-change', $booking, ['price' => 300, 'reason' => 'Smaller job than expected.'])
-            ->assertJsonValidationErrors(['price' => 'already sent ₱400.00']);
 
         $this->provider('price-change', $booking, ['price' => 520, 'reason' => 'Faucet cartridge had to be replaced.'])->assertOk();
         $extra = $this->respond($booking, 'approve')->assertOk()

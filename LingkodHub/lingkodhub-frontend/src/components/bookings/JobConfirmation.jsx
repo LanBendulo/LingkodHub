@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import api, { getErrorMessage } from '../../api/client';
 import { DISPUTE_REASONS, formatDateTime } from '../../utils/bookings';
+import { peso } from '../../utils/providers';
 import './JobConfirmation.css';
 
 /** The resident's report and, once resolved, LingkodHub's decision. */
@@ -18,9 +19,9 @@ const DisputeSummary = ({ dispute, viewer }) => {
       {resolved ? (
         <div className="jc-resolution">
           <strong>
-            {dispute.resolution === 'completed'
-              ? 'LingkodHub counted the job as done.'
-              : 'LingkodHub cancelled the booking.'}
+            {dispute.resolution !== 'completed' ? 'LingkodHub cancelled the booking.'
+              : dispute.priceReduction ? `LingkodHub counted the job as done, with ${peso(dispute.priceReduction)} taken off the price.`
+                : 'LingkodHub counted the job as done.'}
           </strong>
           {dispute.resolutionNotes && <span> {dispute.resolutionNotes}</span>}
           <div className="jc-muted">Resolved {formatDateTime(dispute.resolvedAt)}</div>
@@ -129,7 +130,7 @@ const JobConfirmation = ({ booking, viewer, onUpdated, cardClassName = 'section-
             placeholder="Describe what happened. LingkodHub will read this and the chat with the provider."
           />
           {errors.details && <p className="jc-error">{errors.details}</p>}
-          <p className="jc-muted">An admin will review it and decide whether the job counts as done or the booking is cancelled (with a refund if you paid by e-wallet).</p>
+          <p className="jc-muted">An admin will review it and decide whether the job counts as done (possibly with part of the price refunded) or the booking is cancelled (with what you paid refunded).</p>
           {errors.general && <p className="jc-error">{errors.general}</p>}
 
           <div className="jc-actions">

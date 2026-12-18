@@ -9,6 +9,7 @@ use App\Models\Payment;
 use App\Models\ProviderProfile;
 use App\Models\ProviderService;
 use App\Models\ProviderSettlement;
+use App\Models\Refund;
 use App\Models\Review;
 use App\Models\Service;
 use App\Models\User;
@@ -294,6 +295,8 @@ class PlatformStats
             ->toBase()->groupBy('payment_method')->selectRaw('payment_method, count(*) as n, sum(amount) as total')
             ->get()->keyBy('payment_method');
         $refunded = $this->createdIn(Payment::query()->where('status', Payment::REFUNDED), 'refunded_at');
+        $partRefunded = $this->createdIn(Refund::query(), 'refunded_at');
+        $partDue = Refund::query()->due();
         $settlements = $this->createdIn(ProviderSettlement::query())->toBase()->groupBy('direction')
             ->selectRaw('direction, count(*) as n, sum(amount) as total')->get()->keyBy('direction');
         $refundDue = Payment::query()->refundDue();
@@ -307,7 +310,11 @@ class PlatformStats
                 'amount' => round((float) ($received[$m]->total ?? 0), 2),
             ])->all(),
             'receivedTotal' => round((float) $received->sum('total'), 2),
-            'refunds' => ['count' => (clone $refunded)->count(), 'amount' => round((float) (clone $refunded)->sum('amount'), 2)],
+            // Whole payments of cancelled bookings and partial refunds on jobs that still counted as done.
+            'refunds' => [
+                'count' => (clone $refunded)->count() + (clone $partRefunded)->count(),
+                'amount' => round((float) (clone $refunded)->sum('amount') + (float) (clone $partRefunded)->sum('amount'), 2),
+            ],
             'payouts' => [
                 'count' => (int) ($settlements[ProviderSettlement::PAYOUT]->n ?? 0),
                 'amount' => round((float) ($settlements[ProviderSettlement::PAYOUT]->total ?? 0), 2),
@@ -317,7 +324,10 @@ class PlatformStats
                 'amount' => round((float) ($settlements[ProviderSettlement::REMITTANCE]->total ?? 0), 2),
             ],
             'now' => [
-                'refundDue' => ['count' => (clone $refundDue)->count(), 'amount' => round((float) (clone $refundDue)->sum('amount'), 2)],
+                'refundDue' => [
+                    'count' => (clone $refundDue)->count() + (clone $partDue)->count(),
+                    'amount' => round((float) (clone $refundDue)->sum('amount') + (float) (clone $partDue)->sum('amount'), 2),
+                ],
                 'toVerify' => ['count' => (clone $toVerify)->count(), 'amount' => round((float) (clone $toVerify)->sum('amount'), 2)],
             ],
         ];

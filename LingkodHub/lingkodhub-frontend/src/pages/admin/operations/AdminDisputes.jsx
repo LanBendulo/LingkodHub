@@ -20,11 +20,27 @@ const OUTCOMES = [
     hint: 'The booking is completed: the provider is paid as usual and the resident can leave a review.',
   },
   {
+    value: 'partial',
+    label: 'Count as done, with an amount off',
+    hint: 'For work that was only partly done. The amount comes off the provider\'s price; the platform fee stays. Money already paid is refunded (Payments → Refunds due); if nothing was paid yet, the resident pays less.',
+  },
+  {
     value: 'cancelled',
     label: 'Cancel the booking',
-    hint: 'No platform fee is charged. If the resident paid by GCash or Maya, the refund appears under Payments → Refunds.',
+    hint: 'No platform fee is charged. Anything paid is refunded in full (Payments → Refunds due). Cash the provider kept is charged to their balance.',
   },
 ];
+
+/** What a partial outcome would mean in money, for the dialog. */
+const partialPreview = (booking, amount) => {
+  const off = Number(amount);
+  if (!amount || !Number.isFinite(off) || off <= 0) return null;
+  if (off >= booking.servicePrice) return { error: `The amount must be less than the service price (${peso(booking.servicePrice)}). To give everything back, cancel the booking instead.` };
+  const newTotal = booking.totalAmount - off;
+  const refunded = (booking.refunds ?? []).reduce((sum, r) => sum + r.amount, 0);
+  const refund = Math.max(0, Math.round((booking.paidAmount - refunded - newTotal) * 100) / 100);
+  return { newPrice: booking.servicePrice - off, newTotal, refund };
+};
 
 /** The booking's chat, loaded when the admin opens it. */
 const ChatLog = ({ disputeId }) => {
@@ -65,6 +81,7 @@ const AdminDisputes = () => {
   const [dialog, setDialog] = useState(null);
   const [outcome, setOutcome] = useState('');
   const [notes, setNotes] = useState('');
+  const [amount, setAmount] = useState('');
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
 
@@ -84,17 +101,22 @@ const AdminDisputes = () => {
 
   const loading = result.key !== requestKey;
   const switchTab = (id) => { setNotice(''); setChatOpen(null); setSearchParams(id === 'open' ? {} : { tab: id }); };
-  const openResolve = (dispute) => { setDialog(dispute); setOutcome(''); setNotes(''); setFormError(''); };
+  const openResolve = (dispute) => { setDialog(dispute); setOutcome(''); setNotes(''); setAmount(''); setFormError(''); };
+  const preview = dialog && outcome === 'partial' ? partialPreview(dialog.booking, amount) : null;
   const close = () => { if (!saving) setDialog(null); };
 
   const resolve = async (e) => {
     e.preventDefault();
     if (!outcome) { setFormError('Choose how to resolve this report.'); return; }
+    if (outcome === 'partial' && !preview) { setFormError('Enter the amount to take off the service price.'); return; }
+    if (preview?.error) { setFormError(preview.error); return; }
     if (!notes.trim()) { setFormError('Explain the decision. The resident and the provider will both see it.'); return; }
     setSaving(true);
     setFormError('');
     try {
-      const { data } = await api.post(`/admin/disputes/${dialog.id}/resolve`, { outcome, notes: notes.trim() });
+      const { data } = await api.post(`/admin/disputes/${dialog.id}/resolve`, {
+        outcome, notes: notes.trim(), amount: outcome === 'partial' ? Number(amount) : undefined,
+      });
       setNotice(`${dialog.booking.reference}: ${data.message}`);
       setDialog(null);
       setTick((t) => t + 1);
@@ -188,7 +210,12 @@ const AdminDisputes = () => {
                 <div>
                   <div className="ad-label">Payment</div>
                   <strong>{peso(d.booking.totalAmount)}</strong> by {d.booking.payment?.methodLabel ?? '—'}
-                  {stage && <div className="pc-muted">{stage.label}</div>}
+                  {stage && <div className="pc-muted">{stage.label}{d.booking.paidAmount > 0 && d.booking.paidAmount !== d.booking.totalAmount ? ` · ${peso(d.booking.paidAmount)} paid` : ''}</div>}
+                  {d.booking.refunds?.map((r) => (
+                    <div key={r.id} className="pc-muted">
+                      {peso(r.amount)} {r.stage === 'refunded' ? 'refunded' : 'to refund'} ({r.sourceLabel.toLowerCase()})
+                    </div>
+                  ))}
                 </div>
               </div>
 
@@ -202,7 +229,10 @@ const AdminDisputes = () => {
 
               {d.status === 'resolved' && (
                 <div className="ad-resolution">
-                  <strong>{d.resolution === 'completed' ? 'Counted as done' : 'Booking cancelled'}</strong>
+                  <strong>
+                    {d.resolution === 'cancelled' ? 'Booking cancelled'
+                      : d.priceReduction ? `Counted as done, ${peso(d.priceReduction)} off the price` : 'Counted as done'}
+                  </strong>
                   {' '}by {d.resolvedBy ?? 'an admin'} on {formatDateTime(d.resolvedAt)}
                   <p>{d.resolutionNotes}</p>
                 </div>
@@ -230,9 +260,10 @@ const AdminDisputes = () => {
             <h3>Resolve {dialog.booking.reference}</h3>
             <p className="pc-message">
               {dialog.resident.name} reported: <strong>{dialog.reasonLabel}</strong>. {dialog.provider.businessName} ·{' '}
-              {peso(dialog.booking.totalAmount)} by {dialog.booking.payment?.methodLabel}.
+              {peso(dialog.booking.totalAmount)} by {dialog.booking.payment?.methodLabel}
+              {' '}({peso(dialog.booking.servicePrice)} service + {peso(dialog.booking.platformFee)} fee), {dialog.booking.paidAmount > 0 ? `${peso(dialog.booking.paidAmount)} paid so far` : 'not paid yet'}.
             </p>
-            <form onSubmit={resolve}>
+            <form onSubmit={resolve} noValidate>
               <fieldset className="ad-outcomes" disabled={saving}>
                 <legend className="ad-label">Decision</legend>
                 {OUTCOMES.map((o) => (
@@ -245,6 +276,22 @@ const AdminDisputes = () => {
                   </label>
                 ))}
               </fieldset>
+              {outcome === 'partial' && (
+                <div className="ad-partial">
+                  <label htmlFor="ad-amount">Amount to take off the service price</label>
+                  <input id="ad-amount" className="pc-input" type="number" min="1" step="0.01" max={dialog.booking.servicePrice - 0.01}
+                    value={amount} onChange={(e) => { setAmount(e.target.value); setFormError(''); }} disabled={saving}
+                    placeholder={`Less than ${peso(dialog.booking.servicePrice)}`} />
+                  {preview && !preview.error && (
+                    <p className="pc-muted ad-partial-preview">
+                      New price {peso(preview.newPrice)} + {peso(dialog.booking.platformFee)} fee = <strong>{peso(preview.newTotal)}</strong>.{' '}
+                      {preview.refund > 0
+                        ? <>LingkodHub refunds the resident <strong>{peso(preview.refund)}</strong>{dialog.booking.payment?.methodLabel === 'Cash' ? ', charged to the provider\'s balance (they kept the cash)' : ''}.</>
+                        : 'Nothing has been paid above that, so there is nothing to refund: the resident just pays less.'}
+                    </p>
+                  )}
+                </div>
+              )}
               <label htmlFor="ad-notes">Explanation (shown to both)</label>
               <textarea id="ad-notes" className="pc-input" rows={3} maxLength={1000} value={notes}
                 onChange={(e) => setNotes(e.target.value)} disabled={saving}

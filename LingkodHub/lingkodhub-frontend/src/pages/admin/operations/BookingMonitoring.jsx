@@ -299,7 +299,7 @@ const BookingMonitoring = () => {
             <p className="pc-message">
               {cancelling.service.name} for {cancelling.resident.name} with {cancelling.provider.businessName},{' '}
               {formatBookingDate(cancelling.date)} at {formatBookingTime(cancelling.time)}. Both will be notified.
-              If the resident already paid by GCash or Maya, the refund will appear under Payments → Refunds.
+              If the resident already paid, the refund will appear under Payments → Refunds due (cash the provider kept is charged to their balance).
             </p>
             <form onSubmit={submitCancel}>
               <label htmlFor="bm-reason">Reason (shown to both)</label>

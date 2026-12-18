@@ -23,6 +23,13 @@ const DIALOGS = {
   refund: { title: 'Record refund', button: 'Record refund', text: 'Send the money back to the resident first, then record it here.', field: { name: 'reference', label: 'Refund reference number (optional)' } },
 };
 
+// Partial refunds: the job still counted as done, part of the payment goes back.
+const PART_REFUND_DIALOG = {
+  title: 'Record partial refund', button: 'Record refund',
+  text: 'Send the money back to the resident first (for example by GCash to their number), then record it here.',
+  field: { name: 'reference', label: 'Refund reference number (optional)' },
+};
+
 const Dialog = ({ title, children, onClose }) => (
   <div className="pc-modal-backdrop" onClick={onClose}>
     <div className="pc-modal" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
@@ -36,7 +43,7 @@ const AdminPayments = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = TABS.some((t) => t.id === searchParams.get('tab')) ? searchParams.get('tab') : 'verify';
   const [tick, setTick] = useState(0);
-  const [result, setResult] = useState({ key: null, tab: null, payments: [], counts: {}, balances: null, error: '' });
+  const [result, setResult] = useState({ key: null, tab: null, payments: [], counts: {}, balances: null, partRefunds: null, error: '' });
   const [notice, setNotice] = useState('');
 
   const [dialog, setDialog] = useState(null); // { type, payment } or { type: 'settle', provider, direction }
@@ -57,6 +64,9 @@ const AdminPayments = () => {
     if (tab === 'balances') {
       api.get('/admin/settlements').then(({ data }) => done({ balances: data.data })).catch(fail);
     }
+    if (tab === 'refunds') {
+      api.get('/admin/refunds').then(({ data }) => done({ partRefunds: data.data })).catch(fail);
+    }
     return () => { cancelled = true; };
   }, [tab, requestKey]);
 
@@ -71,7 +81,9 @@ const AdminPayments = () => {
     setFormError('');
     try {
       let response;
-      if (dialog.type === 'settle') {
+      if (dialog.type === 'partRefund') {
+        response = await api.post(`/admin/refunds/${dialog.refund.id}/send`, { reference: form.reference?.trim() || null });
+      } else if (dialog.type === 'settle') {
         response = await api.post(`/admin/providers/${dialog.provider.id}/settlements`, {
           direction: dialog.direction,
           amount: form.amount,
@@ -102,7 +114,7 @@ const AdminPayments = () => {
 
   const renderPayments = () => {
     if (result.payments.length === 0) {
-      const empty = { verify: 'No payments waiting to be checked.', refunds: 'No refunds due.', all: 'No payments yet.' };
+      const empty = { verify: 'No payments waiting to be checked.', refunds: 'No cancelled bookings waiting for a refund.', all: 'No payments yet.' };
       return <div className="pc-empty">{empty[tab]}</div>;
     }
     return (
@@ -166,6 +178,70 @@ const AdminPayments = () => {
     );
   };
 
+  const renderPartRefunds = () => {
+    const parts = result.partRefunds;
+    if (!parts) return <div className="pc-empty">Loading…</div>;
+    const row = (r, due) => (
+      <tr key={r.id}>
+        <td>
+          <strong>{r.booking.reference}</strong>
+          <div className="pc-muted">{r.booking.service} · {r.booking.provider}</div>
+          <div className="pc-muted">{formatBookingDate(r.booking.date)} · booking {r.booking.status}</div>
+        </td>
+        <td>
+          {r.resident.name}
+          <div className="pc-muted">{r.resident.phone}</div>
+        </td>
+        <td>
+          <strong>{r.sourceLabel}</strong>
+          <div className="pc-muted">{r.reason}</div>
+          <div className="pc-muted">
+            Paid by {r.methodLabel}{r.method === 'cash' ? ': the provider kept the cash, so this is charged to their balance' : ''}
+          </div>
+        </td>
+        <td className="pc-num"><strong>{peso(r.amount)}</strong></td>
+        <td>
+          <PaymentStageBadge stage={r.stage} />
+          {r.refundedAt && <div className="pc-muted">Sent {formatDateTime(r.refundedAt)}{r.refundReference ? ` · ${r.refundReference}` : ''}{r.refundedBy ? ` · by ${r.refundedBy}` : ''}</div>}
+          {due && <div className="pc-muted">Due since {formatDateTime(r.createdAt)}</div>}
+        </td>
+        {due && (
+          <td>
+            <button type="button" className="pc-small-button pc-primary" onClick={() => open({ type: 'partRefund', refund: r })}>Record refund</button>
+          </td>
+        )}
+      </tr>
+    );
+    const table = (list, due) => (
+      <div className="pc-table-wrap">
+        <table className="pc-table">
+          <thead>
+            <tr>
+              <th>Booking</th>
+              <th>Resident</th>
+              <th>Why</th>
+              <th className="pc-num">Amount</th>
+              <th>Status</th>
+              {due && <th>Actions</th>}
+            </tr>
+          </thead>
+          <tbody>{list.map((r) => row(r, due))}</tbody>
+        </table>
+      </div>
+    );
+    return (
+      <>
+        {parts.due.length === 0 ? <div className="pc-empty">No partial refunds due.</div> : table(parts.due, true)}
+        {parts.sent.length > 0 && (
+          <>
+            <h4 className="pc-subheading">Recently sent</h4>
+            {table(parts.sent, false)}
+          </>
+        )}
+      </>
+    );
+  };
+
   const renderBalances = () => {
     const balances = result.balances;
     if (!balances) return <div className="pc-empty">Loading…</div>;
@@ -180,7 +256,7 @@ const AdminPayments = () => {
           <div className="pc-stat">
             <div className="pc-stat-label">Providers owe LingkodHub</div>
             <div className="pc-stat-value">{peso(balances.totals.owedByProviders)}</div>
-            <div className="pc-stat-note">Platform fees on cash jobs, not yet remitted</div>
+            <div className="pc-stat-note">Platform fees on cash jobs (and refunds sent for cash they kept), not yet remitted</div>
           </div>
         </div>
 
@@ -194,6 +270,7 @@ const AdminPayments = () => {
                     <th>Provider</th>
                     <th className="pc-num">E-wallet earnings</th>
                     <th className="pc-num">Cash fees</th>
+                    <th className="pc-num">Cash refunds</th>
                     <th className="pc-num">Paid out</th>
                     <th className="pc-num">Remitted</th>
                     <th className="pc-num">Balance</th>
@@ -206,6 +283,7 @@ const AdminPayments = () => {
                       <td>{p.businessName}<div className="pc-muted">{p.ownerName}</div></td>
                       <td className="pc-num">{peso(p.ewalletEarnings)}</td>
                       <td className="pc-num">{peso(p.cashFees)}</td>
+                      <td className="pc-num">{peso(p.cashRefunds)}</td>
                       <td className="pc-num">{peso(p.payouts)}</td>
                       <td className="pc-num">{peso(p.remittances)}</td>
                       <td className="pc-num">
@@ -265,7 +343,7 @@ const AdminPayments = () => {
       return (
         <Dialog title={payout ? `Payout to ${dialog.provider.businessName}` : `Remittance from ${dialog.provider.businessName}`} onClose={close}>
           <p className="pc-message">
-            {payout ? `LingkodHub owes ${peso(owed)}. Send the money first, then record it here.` : `The provider owes ${peso(owed)} in fees.`}
+            {payout ? `LingkodHub owes ${peso(owed)}. Send the money first, then record it here.` : `The provider owes ${peso(owed)} in fees and cash refunds.`}
           </p>
           <form onSubmit={submit}>
             <label htmlFor="settle-amount">Amount</label>
@@ -289,13 +367,20 @@ const AdminPayments = () => {
       );
     }
 
-    const config = DIALOGS[dialog.type];
+    const config = dialog.type === 'partRefund' ? PART_REFUND_DIALOG : DIALOGS[dialog.type];
+    const r = dialog.refund;
     return (
       <Dialog title={config.title} onClose={close}>
+        {r ? (
+          <p className="pc-message">
+            {r.booking.reference} · {r.resident.name}{r.resident.phone ? ` (${r.resident.phone})` : ''} · <strong>{peso(r.amount)}</strong> · {r.sourceLabel.toLowerCase()}
+          </p>
+        ) : (
         <p className="pc-message">
           {p.booking.reference} · {p.resident.name} · <strong>{peso(p.amount)}</strong>{p.kind === 'extra' && ' extra charge'} by {p.methodLabel}
           {p.referenceNumber && <> · reference <code>{p.referenceNumber}</code></>}
         </p>
+        )}
         {config.text && <p className="pc-message">{config.text}</p>}
         <form onSubmit={submit}>
           {config.field && (
@@ -351,7 +436,16 @@ const AdminPayments = () => {
       {result.error && <div className="pc-alert pc-alert-danger"><span>{result.error}</span></div>}
 
       {tab === 'balances' ? renderBalances() : (
-        <div className="pc-panel">{result.tab === tab ? renderPayments() : <div className="pc-empty">Loading…</div>}</div>
+        <div className="pc-panel">
+          {tab === 'refunds' && <h3 className="pc-panel-title"><i className="bi bi-x-circle"></i>Whole payments (booking cancelled)</h3>}
+          {result.tab === tab ? renderPayments() : <div className="pc-empty">Loading…</div>}
+        </div>
+      )}
+      {tab === 'refunds' && (
+        <div className="pc-panel">
+          <h3 className="pc-panel-title"><i className="bi bi-arrow-counterclockwise"></i>Part of a payment (job still counted as done)</h3>
+          {renderPartRefunds()}
+        </div>
       )}
 
       {renderDialog()}

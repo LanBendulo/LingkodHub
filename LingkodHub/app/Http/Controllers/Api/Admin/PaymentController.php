@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\PaymentResource;
 use App\Models\Booking;
 use App\Models\Payment;
+use App\Models\Refund;
 use App\Models\Setting;
 use App\Services\PaymentService;
 use Illuminate\Http\JsonResponse;
@@ -57,8 +58,61 @@ class PaymentController extends Controller
         return PaymentResource::collection($query->paginate($filters['per_page'] ?? 20)->withQueryString())
             ->additional(['meta' => ['counts' => [
                 'verify' => Payment::query()->forVerification()->count(),
-                'refunds' => Payment::query()->refundDue()->count(),
+                'refunds' => self::refundsDueCount(),
             ]]]);
+    }
+
+    /** Whole payments of cancelled bookings to send back, plus partial refunds on jobs that still counted as done. */
+    public static function refundsDueCount(): int
+    {
+        return Payment::query()->refundDue()->count() + Refund::query()->due()->count();
+    }
+
+    /** Partial refunds: all still due (oldest first) and the 20 sent most recently. */
+    public function partRefunds(): JsonResponse
+    {
+        $with = ['booking.providerService.service', 'booking.providerService.provider', 'booking.resident.user', 'booking.payment', 'refundedBy'];
+
+        return response()->json(['data' => [
+            'due' => Refund::query()->due()->with($with)->orderBy('created_at')->orderBy('id')->get()->map(fn (Refund $r) => $this->refundData($r))->values(),
+            'sent' => Refund::query()->whereNotNull('refunded_at')->with($with)->orderByDesc('refunded_at')->orderByDesc('id')
+                ->limit(20)->get()->map(fn (Refund $r) => $this->refundData($r))->values(),
+        ]]);
+    }
+
+    public function sendPartRefund(Request $request, Refund $refund): JsonResponse
+    {
+        $data = $request->validate(['reference' => ['nullable', 'string', 'max:100']]);
+        $refund = $this->payments->sendPartRefund($refund, $request->user(), isset($data['reference']) ? trim($data['reference']) ?: null : null);
+
+        return response()->json([
+            'data' => $this->refundData($refund->load(['booking.providerService.service', 'booking.providerService.provider', 'booking.resident.user', 'booking.payment', 'refundedBy'])),
+            'message' => 'Refund recorded. The resident has been told.',
+        ]);
+    }
+
+    private function refundData(Refund $refund): array
+    {
+        $booking = $refund->booking;
+        $resident = $booking->resident->user;
+        $payment = $booking->payment;
+
+        return $refund->toData() + [
+            'refundedBy' => $refund->refundedBy ? trim($refund->refundedBy->first_name.' '.$refund->refundedBy->last_name) : null,
+            'booking' => [
+                'id' => $booking->id,
+                'reference' => $booking->reference(),
+                'status' => $booking->status,
+                'date' => $booking->booking_date->format('Y-m-d'),
+                'service' => $booking->providerService->service->name,
+                'provider' => $booking->providerService->provider->business_name,
+                'totalAmount' => (float) $booking->total_amount,
+                'platformFee' => (float) $booking->platform_fee,
+            ],
+            'method' => $payment?->payment_method,
+            'methodLabel' => $payment?->methodLabel(),
+            'resident' => ['name' => trim($resident->first_name.' '.$resident->last_name), 'phone' => $resident->phone, 'email' => $resident->email],
+        ];
     }
 
     public function verify(Request $request, Payment $payment): JsonResponse

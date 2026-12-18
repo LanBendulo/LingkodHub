@@ -83,6 +83,6 @@ trait ListsBookings
 
     protected function bookingDetail(Booking $booking): BookingResource
     {
-        return new BookingResource($booking->load([...self::LIST_RELATIONS, 'images', 'history.changedBy', 'dispute']));
+        return new BookingResource($booking->load([...self::LIST_RELATIONS, 'images', 'history.changedBy', 'dispute', 'refunds']));
     }
 }

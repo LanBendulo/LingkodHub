@@ -21,7 +21,7 @@ class EarningsController extends Controller
 
         $jobs = Booking::query()->forProvider($provider->id)
             ->whereIn('status', Booking::STARTED_STATUSES)
-            ->with(['providerService.service', 'resident.user', 'payment'])
+            ->with(['providerService.service', 'resident.user', 'payment', 'refunds'])
             ->orderByDesc('booking_date')->orderByDesc('id')
             ->limit(50)->get()
             ->map(function (Booking $booking) {
@@ -43,6 +43,8 @@ class EarningsController extends Controller
                     'methodLabel' => $payment?->methodLabel(),
                     'paymentStage' => $payment?->stage($booking),
                     'paidAt' => $payment?->paid_at?->toIso8601String(),
+                    // Partial refunds, taken from the provider's share.
+                    'refunded' => round((float) $booking->refunds->sum('amount'), 2),
                 ];
             });
 

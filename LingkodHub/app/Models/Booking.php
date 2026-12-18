@@ -117,6 +117,12 @@ class Booking extends Model
         return $this->hasOne(Review::class);
     }
 
+    /** Partial refunds (the job still counted as done), oldest first. */
+    public function refunds(): HasMany
+    {
+        return $this->hasMany(Refund::class)->orderBy('id');
+    }
+
     /** The booking's own payment (service price + platform fee). Extra charges are in extraPayments. */
     public function payment(): HasOne
     {

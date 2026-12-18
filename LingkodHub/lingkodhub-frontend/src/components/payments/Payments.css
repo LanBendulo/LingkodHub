@@ -63,6 +63,11 @@
   color: #b91c1c;
 }
 
+.pc-alert-info {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
 .pc-pay {
   margin-top: 0.25rem;
 }
@@ -480,6 +485,8 @@
   border-radius: 12px;
   width: 100%;
   max-width: 440px;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
   padding: 1.5rem;
 }
 
@@ -513,4 +520,13 @@
   border-top: 1px dashed #cbd5e1;
   margin-top: 0.75rem;
   padding-top: 0.75rem;
+}
+
+.pc-subheading {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin: 1.25rem 0 0.5rem;
 }

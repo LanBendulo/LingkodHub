@@ -18,7 +18,7 @@ const RANGES = [
 const ATTENTION = [
   { key: 'applications', label: 'Provider applications', note: 'to review', to: '/admin/providers', icon: 'bi-person-badge' },
   { key: 'payments', label: 'E-wallet payments', note: 'to verify', to: '/admin/payments', icon: 'bi-wallet2' },
-  { key: 'refunds', label: 'Refunds', note: 'to send back', to: '/admin/payments', icon: 'bi-arrow-counterclockwise' },
+  { key: 'refunds', label: 'Refunds', note: 'to send back', to: '/admin/payments?tab=refunds', icon: 'bi-arrow-counterclockwise' },
   { key: 'disputes', label: 'Reported problems', note: 'to resolve', to: '/admin/disputes', icon: 'bi-flag' },
 ];
 

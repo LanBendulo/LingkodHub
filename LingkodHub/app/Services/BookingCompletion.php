@@ -5,11 +5,15 @@ namespace App\Services;
 use App\Models\Booking;
 use App\Models\BookingDispute;
 use App\Models\PriceAdjustment;
+use App\Models\Refund;
 use App\Models\Setting;
 use App\Models\User;
 use App\Notifications\BookingNotification;
 use App\Notifications\DisputeNotification;
+use App\Notifications\PaymentNotification;
+use App\Notifications\RefundNotification;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * The end of a job, after the provider marks it done:
@@ -17,6 +21,7 @@ use Illuminate\Support\Facades\DB;
  * Also lets admins cancel a booking that is still active.
  *
  * Each change locks the booking, checks its status again, then notifies people once it is saved.
+ * When a job becomes completed, anything paid above the final total is refunded (PaymentService::settleOverpayment).
  */
 class BookingCompletion
 {
@@ -26,10 +31,15 @@ class BookingCompletion
 
     public function confirm(Booking $booking, User $resident): Booking
     {
-        $this->change($booking, [Booking::STATUS_FOR_CONFIRMATION], 'This job is not waiting for your confirmation.',
-            fn (Booking $locked) => $locked->changeStatus(Booking::STATUS_COMPLETED, $resident, 'Confirmed by the resident.'));
+        $refund = $this->change($booking, [Booking::STATUS_FOR_CONFIRMATION], 'This job is not waiting for your confirmation.',
+            function (Booking $locked) use ($resident) {
+                $locked->changeStatus(Booking::STATUS_COMPLETED, $resident, 'Confirmed by the resident.');
+
+                return $this->payments->settleOverpayment($locked);
+            });
 
         BookingNotification::send($booking->refresh(), BookingNotification::CONFIRMED);
+        RefundNotification::due($refund);
 
         return $booking;
     }
@@ -37,10 +47,10 @@ class BookingCompletion
     /** Called by the scheduled job once the auto-confirm deadline has passed without an answer from the resident. */
     public function autoConfirm(Booking $booking): bool
     {
-        $done = DB::transaction(function () use ($booking) {
+        [$done, $refund] = DB::transaction(function () use ($booking) {
             $locked = Booking::query()->lockForUpdate()->find($booking->id);
             if (! $locked || $locked->status !== Booking::STATUS_FOR_CONFIRMATION || $locked->autoConfirmAt()?->isFuture()) {
-                return false;
+                return [false, null];
             }
             $hours = $locked->marked_done_at && $locked->auto_confirm_at
                 ? (int) round($locked->marked_done_at->diffInMinutes($locked->auto_confirm_at) / 60)
@@ -48,11 +58,12 @@ class BookingCompletion
             $locked->changeStatus(Booking::STATUS_COMPLETED, null,
                 "Confirmed automatically: the resident did not answer within {$hours} hours.");
 
-            return true;
+            return [true, $this->payments->settleOverpayment($locked)];
         });
 
         if ($done) {
             BookingNotification::sendToBoth($booking->refresh(), BookingNotification::AUTO_CONFIRMED);
+            RefundNotification::due($refund);
         }
 
         return $done;
@@ -75,31 +86,59 @@ class BookingCompletion
         return $dispute;
     }
 
-    /** An admin decides a report: the job counts as done ('completed'), or the booking is cancelled ('cancelled'). */
-    public function resolve(BookingDispute $dispute, User $admin, string $outcome, string $notes): BookingDispute
+    /**
+     * An admin decides a report: the job counts as done ('completed'), or the booking is cancelled ('cancelled').
+     * Done with a $reduction: that much comes off the service price (the provider's share; the fee stays). Whatever the
+     * resident already paid above the new total is refunded; if they have not paid yet, they pay less.
+     */
+    public function resolve(BookingDispute $dispute, User $admin, string $outcome, string $notes, ?float $reduction = null): BookingDispute
     {
-        $refundDue = DB::transaction(function () use ($dispute, $admin, $outcome, $notes) {
+        $reduction = $outcome === Booking::STATUS_COMPLETED && $reduction ? round($reduction, 2) : null;
+        [$refundDue, $refunds] = DB::transaction(function () use ($dispute, $admin, $outcome, $notes, $reduction) {
             $locked = Booking::query()->lockForUpdate()->findOrFail($dispute->booking_id);
             $dispute = BookingDispute::query()->lockForUpdate()->findOrFail($dispute->id);
             abort_unless($dispute->status === BookingDispute::OPEN && $locked->status === Booking::STATUS_DISPUTED, 409,
                 'This report has already been resolved.');
 
+            if ($reduction !== null && $reduction > $locked->servicePrice() - 0.01) {
+                throw ValidationException::withMessages(['amount' => 'The amount to take off must be less than the service price ('
+                    .PaymentNotification::peso($locked->servicePrice()).'). To give everything back, cancel the booking instead.']);
+            }
+
             $dispute->update([
                 'status' => BookingDispute::RESOLVED, 'resolution' => $outcome, 'resolution_notes' => $notes,
-                'resolved_by' => $admin->id, 'resolved_at' => now(),
+                'price_reduction' => $reduction, 'resolved_by' => $admin->id, 'resolved_at' => now(),
             ]);
             if ($outcome === Booking::STATUS_CANCELLED) {
                 $locked->cancel_reason = $notes;
                 $locked->cancelled_by = 'admin';
-            }
-            $locked->changeStatus($outcome, $admin, $notes);
+                $locked->changeStatus($outcome, $admin, $notes);
 
-            return $outcome === Booking::STATUS_CANCELLED ? $this->payments->bookingClosed($locked) : null;
+                return [$this->payments->bookingClosed($locked), []];
+            }
+
+            $remarks = $reduction === null ? $notes
+                : PaymentNotification::peso($reduction).' taken off the service price. '.$notes;
+            $locked->changeStatus($outcome, $admin, $remarks);
+            // A lower price agreed earlier is refunded first, so each refund shows its own reason.
+            $refunds = [$this->payments->settleOverpayment($locked)];
+            if ($reduction !== null) {
+                $newTotal = round((float) $locked->total_amount - $reduction, 2);
+                $locked->update(['total_amount' => $newTotal]);
+                $this->payments->applyPriceChange($locked, $newTotal);
+                $refunds[] = $this->payments->settleOverpayment($locked, Refund::SOURCE_DISPUTE, $notes, $admin);
+            }
+
+            return [null, array_filter($refunds)];
         });
 
         BookingNotification::sendToBoth($dispute->booking->refresh(), $outcome === Booking::STATUS_COMPLETED
-            ? BookingNotification::RESOLVED_COMPLETED : BookingNotification::RESOLVED_CANCELLED, $notes);
+            ? BookingNotification::RESOLVED_COMPLETED : BookingNotification::RESOLVED_CANCELLED,
+            $reduction === null ? $notes : PaymentNotification::peso($reduction).' was taken off the service price. '.$notes);
         $this->payments->notifyRefundDue($refundDue);
+        foreach ($refunds as $refund) {
+            RefundNotification::due($refund);
+        }
 
         return $dispute->refresh();
     }

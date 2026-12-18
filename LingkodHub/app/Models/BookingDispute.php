@@ -25,12 +25,12 @@ class BookingDispute extends Model
     public const RESOLUTIONS = [Booking::STATUS_COMPLETED, Booking::STATUS_CANCELLED];
 
     protected $fillable = [
-        'booking_id', 'reported_by', 'reason', 'details', 'status', 'resolution', 'resolution_notes', 'resolved_by', 'resolved_at',
+        'booking_id', 'reported_by', 'reason', 'details', 'status', 'resolution', 'resolution_notes', 'price_reduction', 'resolved_by', 'resolved_at',
     ];
 
     protected function casts(): array
     {
-        return ['resolved_at' => 'datetime'];
+        return ['resolved_at' => 'datetime', 'price_reduction' => 'decimal:2'];
     }
 
     public function booking(): BelongsTo
@@ -64,6 +64,7 @@ class BookingDispute extends Model
             'status' => $this->status,
             'resolution' => $this->resolution,
             'resolutionNotes' => $this->resolution_notes,
+            'priceReduction' => $this->price_reduction === null ? null : (float) $this->price_reduction,
             'createdAt' => $this->created_at?->toIso8601String(),
             'resolvedAt' => $this->resolved_at?->toIso8601String(),
         ];

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Payment;
+use App\Models\Refund;
 use App\Services\PlatformStats;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -188,7 +189,29 @@ class ReportController extends Controller
                 $p->booking?->providerService?->provider?->business_name,
             ]);
 
-        return [$header, $rows];
+        // Partial refunds decided or sent in the period, after the payments (the job still counted as done).
+        $in = fn ($q, string $column) => $q->where($column, '>=', $stats->fromUtc)->where($column, '<', $stats->untilUtc);
+        $refunds = Refund::query()->where(fn ($q) => $q->where(fn ($q) => $in($q, 'created_at'))->orWhere(fn ($q) => $in($q, 'refunded_at')))
+            ->with(['booking.payment', 'booking.resident.user', 'booking.providerService.provider'])
+            ->orderBy('created_at')->orderBy('id')->lazy(200)
+            ->map(fn (Refund $r) => [
+                '',
+                $r->booking?->reference(),
+                'Partial refund: '.$r->sourceLabel(),
+                $r->booking?->payment?->methodLabel(),
+                (float) $r->amount,
+                self::label($r->stage()),
+                '',
+                self::manila($r->created_at),
+                '',
+                '',
+                self::manila($r->refunded_at),
+                $r->refund_reference,
+                self::name($r->booking?->resident?->user),
+                $r->booking?->providerService?->provider?->business_name,
+            ]);
+
+        return [$header, $rows->concat($refunds)];
     }
 
     private function providerRows(PlatformStats $stats): array

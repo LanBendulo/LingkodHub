@@ -4,8 +4,10 @@ namespace App\Services;
 
 use App\Models\Booking;
 use App\Models\Payment;
+use App\Models\Refund;
 use App\Models\User;
 use App\Notifications\PaymentNotification;
+use App\Notifications\RefundNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -58,14 +60,19 @@ class PaymentService
     /** An admin found the e-wallet payment in LingkodHub's account. */
     public function verify(Payment $payment, User $admin): Payment
     {
-        $payment = DB::transaction(function () use ($payment, $admin) {
+        [$payment, $refund] = DB::transaction(function () use ($payment, $admin) {
+            $booking = Booking::query()->lockForUpdate()->findOrFail($payment->booking_id);
             $locked = Payment::query()->lockForUpdate()->findOrFail($payment->id);
-            abort_unless($locked->stage() === Payment::STAGE_FOR_VERIFICATION, 409, 'This payment is not waiting to be checked.');
+            abort_unless($locked->stage($booking) === Payment::STAGE_FOR_VERIFICATION, 409, 'This payment is not waiting to be checked.');
+            $this->markPaid($locked, $admin);
+            // Checked only after the job was done, and the price had gone down meanwhile: send back the difference.
+            $refund = $booking->status === Booking::STATUS_COMPLETED ? $this->settleOverpayment($booking) : null;
 
-            return $this->markPaid($locked, $admin);
+            return [$locked, $refund];
         });
 
         PaymentNotification::send($payment, PaymentNotification::VERIFIED);
+        RefundNotification::due($refund);
         if ($payment->stage() === Payment::STAGE_REFUND_DUE) {
             PaymentNotification::toAdmins($payment, PaymentNotification::REFUND_DUE);
         } else {
@@ -140,6 +147,58 @@ class PaymentService
         return $payment;
     }
 
+    /** An admin sent a partial refund back to the resident. */
+    public function sendPartRefund(Refund $refund, User $admin, ?string $reference): Refund
+    {
+        $refund = DB::transaction(function () use ($refund, $admin, $reference) {
+            $locked = Refund::query()->lockForUpdate()->findOrFail($refund->id);
+            abort_if($locked->refunded_at !== null, 409, 'This refund has already been sent.');
+            $locked->update(['refunded_at' => now(), 'refund_reference' => $reference, 'refunded_by' => $admin->id]);
+
+            return $locked;
+        });
+
+        RefundNotification::sent($refund);
+
+        return $refund;
+    }
+
+    /**
+     * The job is done (call inside the booking's transaction, with the booking locked): if the resident paid more than
+     * the final total (the price went down after they paid, or an admin took an amount off), the difference is
+     * refunded. Each call only adds what is not refunded yet. Returns the new refund, if any.
+     */
+    public function settleOverpayment(Booking $booking, string $source = Refund::SOURCE_PRICE_CHANGE, ?string $reason = null, ?User $by = null): ?Refund
+    {
+        $paid = (float) $this->lockedPayments($booking)->where('status', Payment::PAID)->sum('amount');
+        $refunded = (float) Refund::query()->where('booking_id', $booking->id)->sum('amount');
+        $over = round($paid - (float) $booking->total_amount - $refunded, 2);
+        if ($over < 0.01) {
+            return null;
+        }
+
+        return Refund::create([
+            'booking_id' => $booking->id, 'amount' => $over, 'source' => $source, 'created_by' => $by?->id,
+            'reason' => $reason ?? 'The final price is '.PaymentNotification::peso($booking->total_amount)
+                .((float) $booking->platform_fee > 0 ? ' (with the platform fee)' : '').', but '.PaymentNotification::peso($paid).' was paid.',
+        ]);
+    }
+
+    /**
+     * What the resident has paid above the current total while the job is still under way: it is refunded once
+     * the job is done (see settleOverpayment).
+     */
+    public static function pendingOverpayment(Booking $booking): float
+    {
+        if ($booking->status === Booking::STATUS_COMPLETED || in_array($booking->status, Booking::CLOSED_STATUSES, true)) {
+            return 0.0;
+        }
+        $payments = collect([$booking->payment])->merge($booking->extraPayments)->filter();
+        $paid = (float) $payments->filter(fn (Payment $p) => $p->isSent())->sum('amount');
+
+        return max(0.0, round($paid - (float) $booking->total_amount, 2));
+    }
+
     /**
      * The booking was cancelled or declined (call inside its transaction). Unpaid payments are closed;
      * a payment that is being checked stays for the admin; a paid one becomes a refund.
@@ -172,44 +231,44 @@ class PaymentService
 
     /**
      * Why the booking's total can't become $newTotal, or null if it can.
-     * Cash: not once the provider has recorded the cash. E-wallet: never below what the resident already sent
-     * (that would need a partial refund).
+     * Once the provider has recorded the cash, the price can still go down (the difference is refunded when the job
+     * is done) but not up. E-wallet: up is an extra payment; below what was sent, the difference is refunded.
      */
     public function priceChangeBlocker(Booking $booking, float $newTotal): ?string
     {
-        $payments = Payment::query()->where('booking_id', $booking->id)->orderBy('id')->get();
-        $main = $payments->firstWhere('kind', Payment::KIND_BOOKING);
+        $main = Payment::query()->where('booking_id', $booking->id)->where('kind', Payment::KIND_BOOKING)->orderByDesc('id')->first();
         if (! $main) {
             return 'This booking has no payment record.';
         }
 
-        if (! $main->isEwallet()) {
-            return $main->status === Payment::PENDING
-                ? null
-                : 'The cash payment has already been recorded, so the price can no longer be changed.';
-        }
-
-        $sent = (float) $payments->filter(fn (Payment $p) => $p->isSent())->sum('amount');
-
-        return $newTotal + 0.001 < $sent
-            ? 'The resident has already sent '.PaymentNotification::peso($sent).', so the total can\'t go below that.'
+        return ! $main->isEwallet() && $main->status !== Payment::PENDING && $newTotal > (float) $main->amount + 0.001
+            ? 'The resident has already paid '.PaymentNotification::peso($main->amount).' in cash, so the total can\'t go above that. '
+                .'It can still go down: LingkodHub then refunds the difference.'
             : null;
     }
 
     /**
-     * The resident approved a new total (call inside the booking's transaction, after priceChangeBlocker).
-     * Cash, or e-wallet not sent yet: the payment amount changes. E-wallet already sent: the rest is an extra payment.
-     * Returns the extra payment the resident now has to send, if any.
+     * The total became $newTotal (call inside the booking's transaction, after priceChangeBlocker).
+     * Not paid yet: the payment amount changes. E-wallet already sent: a rise is an extra payment.
+     * Paid more than the new total: nothing changes now; the difference is refunded when the job is done.
+     * Returns the payment the resident now has to send, if any.
      */
     public function applyPriceChange(Booking $booking, float $newTotal): ?Payment
     {
         $payments = $this->lockedPayments($booking);
         $main = $payments->firstWhere('kind', Payment::KIND_BOOKING);
 
-        if (! $main->isEwallet() || ! $main->isSent()) {
+        if (! $main->isEwallet()) {
+            if ($main->status === Payment::PENDING) {
+                $main->update(['amount' => $newTotal]);
+            }
+
+            return null;
+        }
+        if (! $main->isSent()) {
             $main->update(['amount' => $newTotal]);
 
-            return $main->isEwallet() ? $main : null;
+            return $main;
         }
 
         $sent = (float) $payments->filter(fn (Payment $p) => $p->isSent())->sum('amount');

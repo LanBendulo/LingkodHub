@@ -25,3 +25,5 @@
 .ad-outcome.active { border-color: #2563eb; background: #eff6ff; }
 .ad-outcome input { margin-top: 0.25rem; }
 .ad-outcome span { display: flex; flex-direction: column; gap: 0.125rem; }
+.ad-partial { margin: 0 0 0.75rem; }
+.ad-partial-preview { margin: 0.5rem 0 0; font-size: 0.8125rem; line-height: 1.45; }

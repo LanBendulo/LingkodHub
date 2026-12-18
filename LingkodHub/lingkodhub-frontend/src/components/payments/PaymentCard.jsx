@@ -157,6 +157,13 @@ const PaymentCard = ({ booking, viewer, onUpdated, cardClassName = 'section-card
   );
 
   const mainMessage = describe(payment, false);
+  const refunds = booking.refunds ?? [];
+  const cash = payment.method === 'cash';
+  const refundNote = (r) => {
+    if (r.stage === 'refunded') return `Sent back on ${formatDateTime(r.refundedAt)}${r.refundReference ? ` (reference ${r.refundReference})` : ''}.`;
+    if (isResident) return 'LingkodHub will send this back to you.';
+    return cash ? 'You kept the cash, so LingkodHub refunds the resident and takes this from your balance.' : 'It comes out of your share for this job.';
+  };
 
   return (
     <div className={cardClassName}>
@@ -199,12 +206,37 @@ const PaymentCard = ({ booking, viewer, onUpdated, cardClassName = 'section-card
         </div>
       ))}
 
-      {extras.length > 0 && (
+      {(extras.length > 0 || refunds.length > 0 || booking.refundOnCompletion > 0) && (
         <div className="pc-split">
           <span>Booking total</span>
           <strong>{peso(booking.totalAmount)}</strong>
         </div>
       )}
+
+      {booking.refundOnCompletion > 0 && (
+        <div className="pc-alert pc-alert-info">
+          <i className="bi bi-arrow-counterclockwise"></i>
+          <span>
+            {isResident
+              ? `The price went down after you paid, so you paid ${peso(booking.refundOnCompletion)} more than the new total. LingkodHub will send it back once the job is done.`
+              : `The resident paid ${peso(booking.refundOnCompletion)} more than the new total. LingkodHub refunds it once the job is done, ${cash ? 'charged to your balance (you kept the cash)' : 'from your share'}.`}
+          </span>
+        </div>
+      )}
+
+      {refunds.map((r) => (
+        <div key={r.id} className="pc-extra">
+          <div className="pc-summary">
+            <div>
+              <div className="pc-method">Refund · {r.sourceLabel}</div>
+              <div className="pc-amount">−{peso(r.amount)}</div>
+            </div>
+            <PaymentStageBadge stage={r.stage} />
+          </div>
+          <p className="pc-message">{r.reason}</p>
+          <p className="pc-message pc-muted">{refundNote(r)}</p>
+        </div>
+      ))}
 
       {!isResident && booking.can?.confirmCash && (
         <button type="button" className="pc-button" onClick={confirmCash} disabled={saving}>

@@ -9,6 +9,7 @@ use App\Models\PriceAdjustment;
 use App\Models\Service;
 use App\Models\Setting;
 use App\Services\BookingSchedule;
+use App\Services\PaymentService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Storage;
@@ -122,6 +123,10 @@ class BookingResource extends JsonResource
             'payment' => $this->payment ? $this->paymentData($this->payment, $viewer) : null,
             // Extra charges after a price increase, when a GCash/Maya payment had already been sent.
             'extraPayments' => $this->extraPayments->map(fn (Payment $p) => $this->paymentData($p, $viewer))->values(),
+            // Part of the payment sent back while the job still counted as done (detail page only).
+            'refunds' => $this->whenLoaded('refunds', fn () => $this->refunds->map->toData()->values()),
+            // Paid above the current total (the price went down): refunded once the job is done.
+            'refundOnCompletion' => PaymentService::pendingOverpayment($this->resource),
             'priceAdjustments' => $this->whenLoaded('priceAdjustments', fn () => $this->priceAdjustments->map->toData()->values()),
             'review' => $this->review ? [
                 'id' => $this->review->id,
