@@ -3,6 +3,7 @@ import { useAdminReport } from '../../../hooks/useAdminReport';
 import { formatDateTime, statusMeta } from '../../../utils/bookings';
 import { formatRating, peso } from '../../../utils/providers';
 import { formatPeriod } from '../../../utils/reportPeriods';
+import Logo from '../../../components/common/Logo';
 import './ReportPrint.css';
 
 const pct = (part, whole) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : '—');
@@ -32,7 +33,7 @@ const ReportPrint = () => {
       <article className="rp-sheet">
         <header className="rp-head">
           <div>
-            <div className="rp-brand">LingkodHub</div>
+            <div className="rp-brand"><Logo size={36} /></div>
             <div className="rp-sub">Home services marketplace · Davao City</div>
           </div>
           <div className="rp-title">

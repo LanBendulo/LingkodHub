@@ -204,9 +204,8 @@
 }
 
 .pc-receipt-brand {
-  font-size: 1.25rem;
-  font-weight: 800;
-  color: #2563eb;
+  display: flex;
+  margin-bottom: 0.4rem;
 }
 
 .pc-receipt-sub {

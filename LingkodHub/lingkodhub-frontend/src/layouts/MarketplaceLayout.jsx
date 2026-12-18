@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import NotificationBell from '../components/notifications/NotificationBell';
 import SignOutButton from '../components/common/SignOutButton';
+import Logo from '../components/common/Logo';
 import { dropdownMenuProps, useDropdown } from '../hooks/useDropdown';
 import { useSignOut } from '../hooks/useSignOut';
 import { useResidentOverview } from '../hooks/useResidentOverview';
@@ -50,10 +51,7 @@ const MarketplaceLayout = ({ children, showSearch = true, searchPlaceholder = "S
       <header className="marketplace-header">
         <div className="marketplace-container">
           <div className="header-left">
-            <Link to="/resident/dashboard" className="marketplace-logo">
-              <i className="bi bi-house-heart-fill"></i>
-              <span>LingkodHub</span>
-            </Link>
+            <Logo to="/resident/dashboard" tone="light" size={36} className="marketplace-logo" />
 
             <nav className="marketplace-nav">
               {navItems.map((item) => (
@@ -157,8 +155,7 @@ const MarketplaceLayout = ({ children, showSearch = true, searchPlaceholder = "S
           <div className="footer-content">
             <div className="footer-brand">
               <div className="footer-logo">
-                <i className="bi bi-house-heart-fill"></i>
-                <span>LingkodHub</span>
+                <Logo size={34} />
               </div>
               <p>Home services in Davao City from providers whose ID has been checked and approved by our admins.</p>
             </div>

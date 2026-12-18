@@ -30,25 +30,30 @@
 }
 
 .sidebar-brand {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  color: white;
-  text-decoration: none;
-  font-size: 1.125rem;
-  font-weight: 700;
   transition: opacity 0.2s;
-  letter-spacing: -0.02em;
+}
+
+/* Admin and provider sidebars: the role tag sits under the name so it fits the 240px sidebar. */
+.lkh-logo.sidebar-brand {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  column-gap: 0.65rem;
+  row-gap: 0.3rem;
+  align-items: center;
+}
+
+.lkh-logo.sidebar-brand .lkh-mark {
+  grid-row: span 2;
+}
+
+.lkh-logo.sidebar-brand .lkh-tag {
+  justify-self: start;
+  padding: 0.15rem 0.4rem;
+  font-size: 0.5625rem;
 }
 
 .sidebar-brand:hover {
-  opacity: 0.95;
-  color: white;
-}
-
-.sidebar-brand i {
-  font-size: 1.375rem;
-  color: #3b82f6;
+  opacity: 0.92;
 }
 
 .sidebar-nav {

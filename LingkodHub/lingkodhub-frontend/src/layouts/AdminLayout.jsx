@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import NotificationBell from '../components/notifications/NotificationBell';
 import SignOutButton from '../components/common/SignOutButton';
+import Logo from '../components/common/Logo';
 import { dropdownMenuProps, useDropdown } from '../hooks/useDropdown';
 import { useSignOut } from '../hooks/useSignOut';
 import { useAdminAttention } from '../hooks/useAdminAttention';
@@ -56,10 +57,7 @@ const AdminLayout = ({ children }) => {
       {/* Dark Sidebar */}
       <aside className={`admin-sidebar ${sidebarOpen ? 'show' : ''}`}>
         <div className="sidebar-header">
-          <Link to="/admin/dashboard" className="sidebar-brand">
-            <i className="bi bi-house-gear-fill"></i>
-            <span>LingkodHub</span>
-          </Link>
+          <Logo to="/admin/dashboard" tone="light" size={34} tag="Admin" className="sidebar-brand" />
         </div>
 
         <nav className="sidebar-nav">

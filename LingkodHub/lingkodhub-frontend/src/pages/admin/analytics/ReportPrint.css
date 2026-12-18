@@ -9,7 +9,7 @@
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
 }
 .rp-head { display: flex; justify-content: space-between; gap: 1.5rem; border-bottom: 2px solid #0f172a; padding-bottom: 1rem; margin-bottom: 1.5rem; }
-.rp-brand { font-size: 1.5rem; font-weight: 800; color: #2563eb; letter-spacing: -0.02em; }
+.rp-brand { display: flex; margin-bottom: 0.4rem; }
 .rp-title { text-align: right; font-size: 1.125rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
 .rp-sub { font-size: 0.8125rem; font-weight: 500; color: #475569; letter-spacing: 0; text-transform: none; }
 .rp-sheet h2 { font-size: 0.9375rem; font-weight: 800; margin: 1.5rem 0 0.625rem; color: #0f172a; }

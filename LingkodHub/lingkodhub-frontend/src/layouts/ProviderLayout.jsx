@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth';
 import api from '../api/client';
 import NotificationBell from '../components/notifications/NotificationBell';
 import SignOutButton from '../components/common/SignOutButton';
+import Logo from '../components/common/Logo';
 import { dropdownMenuProps, useDropdown } from '../hooks/useDropdown';
 import { useSignOut } from '../hooks/useSignOut';
 import './ProviderLayout.css';
@@ -63,10 +64,7 @@ const ProviderLayout = ({ children }) => {
       {/* Dark Sidebar */}
       <aside className={`admin-sidebar ${sidebarOpen ? 'show' : ''}`}>
         <div className="sidebar-header">
-          <Link to="/provider/dashboard" className="sidebar-brand">
-            <i className="bi bi-briefcase-fill"></i>
-            <span>LingkodHub</span>
-          </Link>
+          <Logo to="/provider/dashboard" tone="light" size={34} tag="Provider" className="sidebar-brand" />
         </div>
 
         <nav className="sidebar-nav">

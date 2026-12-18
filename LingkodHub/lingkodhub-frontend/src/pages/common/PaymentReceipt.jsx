@@ -3,6 +3,7 @@ import { useBooking } from '../../hooks/useBooking';
 import PaymentStageBadge from '../../components/payments/PaymentStageBadge';
 import { formatBookingDate, formatBookingTime, formatDateTime } from '../../utils/bookings';
 import { peso } from '../../utils/providers';
+import Logo from '../../components/common/Logo';
 import '../../components/payments/Payments.css';
 
 /** Printable receipt for a paid booking. `viewer` is 'resident' or 'provider'. */
@@ -34,7 +35,7 @@ const PaymentReceipt = ({ viewer }) => {
       <div className="pc-receipt">
         <div className="pc-receipt-head">
           <div>
-            <div className="pc-receipt-brand">LingkodHub</div>
+            <div className="pc-receipt-brand"><Logo size={34} /></div>
             <div className="pc-receipt-sub">Home services marketplace · Davao City</div>
           </div>
           <div className="pc-receipt-title">

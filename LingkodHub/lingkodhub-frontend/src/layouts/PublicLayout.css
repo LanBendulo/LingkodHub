@@ -143,39 +143,6 @@
   gap: 2rem;
 }
 
-.pl-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  font-weight: 800;
-  font-size: 1.25rem;
-  letter-spacing: -0.02em;
-  color: var(--pl-ink);
-  text-decoration: none;
-}
-
-.pl-brand:hover {
-  color: var(--pl-ink);
-}
-
-.pl-brand-mark {
-  width: 38px;
-  height: 38px;
-  border-radius: 11px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-size: 1.1rem;
-  background: linear-gradient(140deg, #3b82f6 0%, #1d4ed8 100%);
-  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3);
-}
-
-.pl-brand-light,
-.pl-brand-light:hover {
-  color: #fff;
-}
-
 .pl-nav {
   display: flex;
   gap: 0.25rem;
@@ -302,7 +269,8 @@
   color: #fff;
 }
 
-.pl-footer-about .pl-brand {
+.pl-footer-grid .pl-footer-about a.lkh-logo,
+.pl-footer-grid .pl-footer-about a.lkh-logo:hover {
   display: inline-flex;
   margin-bottom: 0;
   color: #fff;

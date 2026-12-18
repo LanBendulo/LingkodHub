@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import Logo from '../components/common/Logo';
 import './PublicLayout.css';
 
 const NAV = [
@@ -9,12 +10,7 @@ const NAV = [
 ];
 
 export const Brand = ({ light = false }) => (
-  <Link to="/" className={`pl-brand ${light ? 'pl-brand-light' : ''}`} aria-label="LingkodHub home">
-    <span className="pl-brand-mark" aria-hidden="true">
-      <i className="bi bi-house-gear-fill"></i>
-    </span>
-    LingkodHub
-  </Link>
+  <Logo to="/" tone={light ? 'light' : 'dark'} size={38} />
 );
 
 /** Frame for the pages people see before logging in: landing, login, sign-up, forgot password. */
