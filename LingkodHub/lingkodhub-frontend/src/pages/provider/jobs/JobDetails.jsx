@@ -334,7 +334,9 @@ const JobDetails = () => {
                 </div>
                 {booking.priceUnit && (
                   <div style={{ fontSize: '0.8125rem', color: '#475569', marginTop: '0.25rem' }}>
-                    {booking.quantityLabel} × {peso(booking.unitPrice)}
+                    {booking.priceChanged
+                      ? `Booked as ${booking.quantityLabel} × ${peso(booking.unitPrice)}; price changed on site`
+                      : `${booking.quantityLabel} × ${peso(booking.unitPrice)}`}
                   </div>
                 )}
                 {booking.quote && (

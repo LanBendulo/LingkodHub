@@ -361,6 +361,7 @@ const BookingDetails = () => {
                       <span className="pricing-info-label">Booked</span>
                       <span className="pricing-info-value">
                         {booking.quantityLabel} × {peso(booking.unitPrice)}{perUnit(booking)}
+                        {booking.priceChanged && <> (now {peso(booking.servicePrice)} after a price change)</>}
                       </span>
                     </div>
                   )}

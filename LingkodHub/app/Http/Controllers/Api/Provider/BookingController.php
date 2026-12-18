@@ -22,6 +22,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /** Bookings for the logged-in provider's services. All routes are provider-only. */
 class BookingController extends Controller
@@ -115,17 +116,45 @@ class BookingController extends Controller
     public function proposePrice(Request $request, Booking $booking, PriceChanges $prices): BookingResource
     {
         $this->ensureOwn($request, $booking);
+        // Labour plus parts (each: name, quantity, price per piece). A bare 'price' (the new total, no breakdown)
+        // is still accepted from older clients.
+        $max = PriceAdjustment::MAX_PRICE;
         $data = $request->validate([
-            'price' => ['required', 'numeric', 'min:1', 'max:'.PriceAdjustment::MAX_PRICE],
+            'labor' => ['required_without:price', 'nullable', 'numeric', 'min:0', "max:{$max}"],
+            'price' => ['required_without:labor', 'nullable', 'numeric', 'min:1', "max:{$max}"],
+            'parts' => ['nullable', 'array', 'max:'.PriceAdjustment::MAX_PARTS],
+            'parts.*.name' => ['required', 'string', 'max:100'],
+            'parts.*.quantity' => ['required', 'integer', 'between:1,100'],
+            'parts.*.price' => ['required', 'numeric', 'min:0', "max:{$max}"],
             'reason' => ['required', 'string', 'min:5', 'max:500'],
         ], [
-            'price.required' => 'Enter the new price for your service.',
-            'price.max' => 'The price can be at most ₱'.number_format(PriceAdjustment::MAX_PRICE).'.',
+            'labor.required_without' => 'Enter the price for your labour.',
+            'price.required_without' => 'Enter the new price for your service.',
+            'price.max' => 'The price can be at most ₱'.number_format($max).'.',
+            'parts.max' => 'List at most '.PriceAdjustment::MAX_PARTS.' parts. Group small items together.',
+            'parts.*.name.required' => 'Name each part, e.g. "Faucet cartridge".',
+            'parts.*.quantity.*' => 'Enter how many of each part (1 to 100).',
+            'parts.*.price.*' => 'Enter the price of each part.',
             'reason.required' => 'Explain what changed, e.g. the extra work or part needed.',
             'reason.min' => 'Explain what changed in a few more words.',
         ]);
 
-        $adjustment = $prices->propose($booking, $request->user(), round((float) $data['price'], 2), trim($data['reason']));
+        $breakdown = isset($data['labor']) ? [
+            'labor' => round((float) $data['labor'], 2),
+            'parts' => array_map(fn (array $p) => [
+                'name' => trim($p['name']), 'quantity' => (int) $p['quantity'], 'price' => round((float) $p['price'], 2),
+            ], array_values($data['parts'] ?? [])),
+        ] : null;
+        $total = $breakdown
+            ? round($breakdown['labor'] + array_sum(array_map(fn ($p) => $p['quantity'] * $p['price'], $breakdown['parts'])), 2)
+            : round((float) $data['price'], 2);
+        if ($total < 1 || $total > $max) {
+            throw ValidationException::withMessages(['price' => $total < 1
+                ? 'Enter the price for your labour, parts or both.'
+                : 'The total can be at most ₱'.number_format($max).'.']);
+        }
+
+        $adjustment = $prices->propose($booking, $request->user(), $total, trim($data['reason']), $breakdown);
 
         return $this->bookingDetail($booking)->additional(['message' => $adjustment->kind === PriceAdjustment::KIND_QUOTE
             ? 'Quote sent. The resident will accept or decline it.'

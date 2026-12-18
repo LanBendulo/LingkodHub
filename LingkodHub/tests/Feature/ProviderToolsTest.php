@@ -85,9 +85,9 @@ class ProviderToolsTest extends TestCase
             ->assertJsonPath('data.services.1.inspectionMaxPrice', 350)
             ->assertJsonCount(Service::where('is_active', true)->count() - 4, 'data.catalog');
 
-        $toilet = Service::firstWhere('name', 'Toilet Repair'); // ₱350–₱750
-        $this->as('provider@demo.com')->postJson('/api/provider/services', ['service_id' => $toilet->id, 'price' => 900])
-            ->assertUnprocessable()->assertJsonPath('errors.price.0', 'The price for Toilet Repair must be between ₱350 and ₱750.');
+        $toilet = Service::firstWhere('name', 'Toilet Repair'); // ₱400–₱1,700
+        $this->as('provider@demo.com')->postJson('/api/provider/services', ['service_id' => $toilet->id, 'price' => 1800])
+            ->assertUnprocessable()->assertJsonPath('errors.price.0', 'The price for Toilet Repair must be between ₱400 and ₱1,700.');
         $this->as('provider@demo.com')->postJson('/api/provider/services', ['service_id' => $toilet->id, 'price' => 480, 'experience' => '  Ten years fixing toilets.  '])
             ->assertCreated()
             ->assertJsonPath('message', 'Toilet Repair added. Residents can book it now.')

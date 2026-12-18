@@ -21,7 +21,7 @@ class ServiceCategoryApiTest extends TestCase
         $this->assertSame(['plumbing', 'electrical', 'house-cleaning', 'aircon-cleaning'], $response->json('data.*.slug'));
         $this->assertCount(32, $response->json('data.*.services.*'));
         $response->assertJsonPath('data.0.services.0.name', 'Leak Repair')
-            ->assertJsonPath('data.0.services.0.basePrice', 350)
+            ->assertJsonPath('data.0.services.0.basePrice', 900)
             ->assertJsonPath('data.0.services.0.averagePrice', null);
     }
 

@@ -20,6 +20,9 @@ const PaymentReceipt = ({ viewer }) => {
   const totalPaid = payment ? [payment, ...extras].filter((p, i) => i === 0 || settled(p)).reduce((sum, p) => sum + p.amount, 0) : 0;
   // Part of the payment sent back while the job still counted as done.
   const refunds = booking?.refunds ?? [];
+  // The price agreed on site (the last approved price change or quote), split into labour and parts if it has the split.
+  const lastAgreed = [...(booking?.priceAdjustments ?? [])].reverse().find((a) => a.status === 'approved');
+  const breakdown = lastAgreed && lastAgreed.labor !== null && lastAgreed.labor !== undefined ? lastAgreed : null;
   const refunded = refunds.reduce((sum, r) => sum + r.amount, 0);
 
   let body;
@@ -60,7 +63,7 @@ const PaymentReceipt = ({ viewer }) => {
           {booking.priceUnit && (
             <div className="pc-receipt-row">
               <span>Quantity</span>
-              <span>{booking.quantityLabel} × {peso(booking.unitPrice)}</span>
+              <span>{booking.quantityLabel}{booking.priceChanged ? ` (booked at ${peso(booking.unitPrice)} each; price changed on site)` : ` × ${peso(booking.unitPrice)}`}</span>
             </div>
           )}
           <div className="pc-receipt-row"><span>Provider</span><span>{booking.provider.businessName}</span></div>
@@ -71,7 +74,22 @@ const PaymentReceipt = ({ viewer }) => {
         </div>
 
         <div className="pc-receipt-section">
-          <div className="pc-receipt-row"><span>Service price (labor)</span><span>{peso(booking.servicePrice)}</span></div>
+          {breakdown ? (
+            <>
+              <div className="pc-receipt-row"><span>Labour</span><span>{peso(breakdown.labor)}</span></div>
+              {breakdown.parts.map((part, i) => (
+                <div key={i} className="pc-receipt-row">
+                  <span>{part.quantity} × {part.name} ({peso(part.price)} each)</span><span>{peso(part.amount)}</span>
+                </div>
+              ))}
+              {Math.abs(breakdown.proposedPrice - booking.servicePrice) > 0.005 && (
+                <div className="pc-receipt-row"><span>Amount taken off when a reported problem was settled</span><span>−{peso(breakdown.proposedPrice - booking.servicePrice)}</span></div>
+              )}
+              <div className="pc-receipt-row"><span>Service price</span><span>{peso(booking.servicePrice)}</span></div>
+            </>
+          ) : (
+            <div className="pc-receipt-row"><span>Service price (labor)</span><span>{peso(booking.servicePrice)}</span></div>
+          )}
           <div className="pc-receipt-row"><span>Platform fee</span><span>{peso(booking.platformFee)}</span></div>
           {extras.length > 0 && (
             <div className="pc-receipt-row"><span>First payment</span><span>{peso(payment.amount)}</span></div>

@@ -25,9 +25,10 @@ class PriceChanges
     {
     }
 
-    public function propose(Booking $booking, User $provider, float $newPrice, string $reason): PriceAdjustment
+    /** @param  array{labor: float, parts: array<int, array{name: string, quantity: int, price: float}>}|null  $breakdown  adds up to $newPrice */
+    public function propose(Booking $booking, User $provider, float $newPrice, string $reason, ?array $breakdown = null): PriceAdjustment
     {
-        $adjustment = DB::transaction(function () use ($booking, $provider, $newPrice, $reason) {
+        $adjustment = DB::transaction(function () use ($booking, $provider, $newPrice, $reason, $breakdown) {
             $locked = $this->lockInProgress($booking, 'You can change the price while the job is in progress.');
             abort_if($this->pending($locked), 409, 'You already proposed a price change. Wait for the resident, or withdraw it first.');
 
@@ -50,6 +51,7 @@ class PriceChanges
 
             return $locked->priceAdjustments()->create([
                 'kind' => $kind, 'proposed_by' => $provider->id, 'previous_price' => $current, 'proposed_price' => $newPrice,
+                'labor_price' => $breakdown['labor'] ?? null, 'parts' => $breakdown ? $breakdown['parts'] : null,
                 'reason' => $reason, 'status' => PriceAdjustment::PENDING,
             ]);
         });
@@ -122,15 +124,19 @@ class PriceChanges
     /**
      * "₱370.00 → ₱520.00 (Replaced the faucet cartridge)" for a price change;
      * "₱1,200.00 for the repair (Cracked pipe under the sink)" for a quote.
+     * With parts listed, the split follows the price: "₱370.00 → ₱520.00, labour ₱400.00 + parts ₱120.00 (…)".
      */
     private function summary(PriceAdjustment $adjustment): string
     {
+        $parts = $adjustment->hasBreakdown() && $adjustment->partsTotal() > 0
+            ? ', labour '.PaymentNotification::peso($adjustment->labor_price).' + parts '.PaymentNotification::peso($adjustment->partsTotal())
+            : '';
         if ($adjustment->kind === PriceAdjustment::KIND_QUOTE) {
-            return PaymentNotification::peso($adjustment->proposed_price)." for the repair ({$adjustment->reason})";
+            return PaymentNotification::peso($adjustment->proposed_price)." for the repair{$parts} ({$adjustment->reason})";
         }
 
         return PaymentNotification::peso($adjustment->previous_price).' → '.PaymentNotification::peso($adjustment->proposed_price)
-            ." ({$adjustment->reason})";
+            ."{$parts} ({$adjustment->reason})";
     }
 
     /** The notification for a step ('proposed', 'withdrawn', 'approved', 'declined') of a quote or a price change. */

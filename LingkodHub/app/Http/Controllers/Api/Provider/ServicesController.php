@@ -80,10 +80,17 @@ class ServicesController extends Controller
         return response()->json(['data' => $this->data($provider), 'message' => $message]);
     }
 
+    private function outOfRange(Service $service, float $price): bool
+    {
+        [$min, $max] = $service->providerPriceRange();
+
+        return $price < $min - 0.005 || $price > $max + 0.005;
+    }
+
     private function ensurePriceInRange(Service $service, float $price): void
     {
         [$min, $max] = $service->providerPriceRange();
-        if ($price < $min || $price > $max) {
+        if ($this->outOfRange($service, $price)) {
             throw ValidationException::withMessages(['price' => sprintf('The %s for %s must be between ₱%s and ₱%s.',
                 $service->isQuoteBased() ? 'inspection fee' : 'price', $service->name, number_format($min), number_format($max))]);
         }
@@ -122,6 +129,8 @@ class ServicesController extends Controller
                 'serviceId' => $ps->service_id,
                 ...$describe($ps->service),
                 'price' => (float) $ps->price,
+                // Set before the typical range changed: still bookable, but must be brought inside it on the next change.
+                'outOfRange' => $this->outOfRange($ps->service, (float) $ps->price),
                 'experience' => $ps->experience,
                 'isAvailable' => (bool) $ps->is_available,
                 'completedJobs' => $ps->completed_jobs,

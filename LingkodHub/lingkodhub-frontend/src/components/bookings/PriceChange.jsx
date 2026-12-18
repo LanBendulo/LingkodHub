@@ -4,6 +4,30 @@ import { formatDateTime } from '../../utils/bookings';
 import { peso } from '../../utils/providers';
 import './PriceChange.css';
 
+const NEW_PART = { name: '', quantity: '1', price: '' };
+const money = (value) => Math.round(value * 100) / 100;
+
+/** Labour and parts of a proposal (nothing for proposals made before the breakdown existed). */
+export const PriceBreakdown = ({ adjustment }) => {
+  if (adjustment.labor === null || adjustment.labor === undefined) return null;
+  return (
+    <table className="pa-breakdown">
+      <tbody>
+        <tr><td>Labour</td><td className="pa-num">{peso(adjustment.labor)}</td></tr>
+        {adjustment.parts.map((part, i) => (
+          <tr key={i}>
+            <td>{part.quantity} × {part.name} <span className="pa-each">({peso(part.price)} each)</span></td>
+            <td className="pa-num">{peso(part.amount)}</td>
+          </tr>
+        ))}
+        {adjustment.parts.length > 0 && (
+          <tr className="pa-breakdown-total"><td>Total</td><td className="pa-num">{peso(adjustment.proposedPrice)}</td></tr>
+        )}
+      </tbody>
+    </table>
+  );
+};
+
 const STATUS = {
   pending: { label: 'Waiting for resident', className: 'pa-badge-pending' },
   approved: { label: 'Approved', className: 'pa-badge-approved' },
@@ -32,7 +56,8 @@ const PriceChange = ({ booking, viewer, onUpdated, cardClassName = 'section-card
   const awaitingQuote = !isProvider && quoteBased && booking.status === 'in-progress'
     && ['waiting', 'declined'].includes(booking.quote?.status);
   const [showForm, setShowForm] = useState(false);
-  const [price, setPrice] = useState('');
+  const [labor, setLabor] = useState('');
+  const [parts, setParts] = useState([]);
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
@@ -58,11 +83,26 @@ const PriceChange = ({ booking, viewer, onUpdated, cardClassName = 'section-card
     }
   };
 
+  const laborValue = Number(labor) || 0;
+  const partsTotal = money(parts.reduce((sum, part) => sum + (Number(part.quantity) || 0) * (Number(part.price) || 0), 0));
+  const total = money(laborValue + partsTotal);
+  const updatePart = (index, patch) => { setParts(parts.map((part, i) => (i === index ? { ...part, ...patch } : part))); setError(''); };
+
   const propose = async (e) => {
     e.preventDefault();
-    const value = Number(price);
-    if (!price || Number.isNaN(value) || value < 1) {
-      setError(quoting ? 'Enter your quote for the repair.' : 'Enter the new service price.');
+    if (labor === '' || Number.isNaN(Number(labor)) || Number(labor) < 0) {
+      setError('Enter the price for your labour (0 if you only charge for parts).');
+      return;
+    }
+    const badPart = parts.findIndex((part) => !part.name.trim() || !Number.isInteger(Number(part.quantity)) || Number(part.quantity) < 1
+      || Number(part.quantity) > 100 || part.price === '' || Number(part.price) < 0);
+    if (badPart >= 0) {
+      setError(`Part ${badPart + 1}: enter its name, how many (1 to 100) and the price of each.`);
+      return;
+    }
+    const value = total;
+    if (value < 1) {
+      setError(quoting ? 'Enter your quote for the repair.' : 'Enter the price for your labour, parts or both.');
       return;
     }
     if (quoting && value <= fee) {
@@ -75,10 +115,15 @@ const PriceChange = ({ booking, viewer, onUpdated, cardClassName = 'section-card
         : 'Tell the resident why the price changed (at least 5 characters).');
       return;
     }
-    const ok = await run(() => api.post(`/provider/bookings/${booking.id}/price-change`, { price: value, reason: reason.trim() }));
+    const ok = await run(() => api.post(`/provider/bookings/${booking.id}/price-change`, {
+      labor: laborValue,
+      parts: parts.map((part) => ({ name: part.name.trim(), quantity: Number(part.quantity), price: Number(part.price) })),
+      reason: reason.trim(),
+    }));
     if (ok) {
       setShowForm(false);
-      setPrice('');
+      setLabor('');
+      setParts([]);
       setReason('');
     }
   };
@@ -119,6 +164,7 @@ const PriceChange = ({ booking, viewer, onUpdated, cardClassName = 'section-card
             <strong>{peso(pending.proposedPrice)}</strong>
             <span className="pa-incl">(includes the {peso(pending.previousPrice)} inspection fee)</span>
           </div>
+          <PriceBreakdown adjustment={pending} />
           <p className="pa-reason">&ldquo;{pending.reason}&rdquo;</p>
           <p className="pa-hint">
             If you accept, you pay {peso(pending.difference)} more than now; the platform fee stays the same. If you
@@ -152,6 +198,7 @@ const PriceChange = ({ booking, viewer, onUpdated, cardClassName = 'section-card
               ({pending.difference >= 0 ? '+' : '−'}{peso(Math.abs(pending.difference))})
             </span>
           </div>
+          <PriceBreakdown adjustment={pending} />
           <p className="pa-reason">&ldquo;{pending.reason}&rdquo;</p>
           <p className="pa-hint">
             The platform fee stays the same. If you already paid by e-wallet, you&apos;ll be asked to send only the difference.
@@ -184,6 +231,7 @@ const PriceChange = ({ booking, viewer, onUpdated, cardClassName = 'section-card
                   {a.kind === 'quote' && a.status === 'approved' ? 'Accepted' : (STATUS[a.status]?.label ?? a.status)}
                 </span>
               </div>
+              {!(a.status === 'pending' && !isProvider && booking.can?.respondToPrice) && <PriceBreakdown adjustment={a} />}
               <div className="pa-item-reason">{a.reason}</div>
               {a.responseNote && <div className="pa-item-note">Resident&apos;s note: {a.responseNote}</div>}
               <div className="pa-item-date">
@@ -213,8 +261,8 @@ const PriceChange = ({ booking, viewer, onUpdated, cardClassName = 'section-card
       {canPropose && !quoting && !showForm && (
         <>
           <p className="pa-hint">
-            Need parts or materials, or found more work than expected? Propose a new service price
-            (now {peso(booking.servicePrice)}{booking.quantityLabel ? ` for ${booking.quantityLabel}` : ''}). The resident must approve it.
+            Need parts or materials, or found more work than expected? Propose a new price for the whole job, with your labour and
+            each part listed (now {peso(booking.servicePrice)}{booking.quantityLabel ? ` for ${booking.quantityLabel}` : ''}). The resident must approve it.
           </p>
           <button type="button" className="pa-button pa-outline" onClick={() => { setShowForm(true); setError(''); }}>
             <i className="bi bi-pencil-square"></i> Propose a new price
@@ -224,20 +272,51 @@ const PriceChange = ({ booking, viewer, onUpdated, cardClassName = 'section-card
 
       {canPropose && showForm && (
         <form className="pa-form" onSubmit={propose} noValidate>
-          <label htmlFor="pa-price" className="pa-label">{quoting ? 'Quote for the whole repair (₱)' : 'New service price (₱)'}</label>
-          <input id="pa-price" className="pa-input" type="number" min={quoting ? fee + 1 : 1} max="100000" step="0.01" value={price}
-            onChange={(e) => { setPrice(e.target.value); setError(''); }} disabled={saving} />
+          <label htmlFor="pa-labor" className="pa-label">
+            {quoting ? 'Labour for the whole repair (₱)' : 'Labour for the whole job (₱)'}
+          </label>
+          <input id="pa-labor" className="pa-input" type="number" min="0" max="100000" step="0.01" value={labor}
+            onChange={(e) => { setLabor(e.target.value); setError(''); }} disabled={saving} />
+
+          <div className="pa-label">Parts and materials</div>
+          {parts.length === 0 && <p className="pa-hint">No parts. Add each part you bought, with its price.</p>}
+          {parts.map((part, i) => (
+            <div key={i} className="pa-part">
+              <input className="pa-input pa-part-name" placeholder="e.g. Faucet cartridge" maxLength={100} aria-label={`Part ${i + 1} name`}
+                value={part.name} onChange={(e) => updatePart(i, { name: e.target.value })} disabled={saving} />
+              <input className="pa-input pa-part-qty" type="number" min="1" max="100" step="1" aria-label={`Part ${i + 1} quantity`}
+                value={part.quantity} onChange={(e) => updatePart(i, { quantity: e.target.value })} disabled={saving} />
+              <span className="pa-part-x">×</span>
+              <input className="pa-input pa-part-price" type="number" min="0" step="0.01" placeholder="₱ each" aria-label={`Part ${i + 1} price each`}
+                value={part.price} onChange={(e) => updatePart(i, { price: e.target.value })} disabled={saving} />
+              <button type="button" className="pa-part-remove" onClick={() => setParts(parts.filter((_, j) => j !== i))}
+                disabled={saving} aria-label={`Remove part ${i + 1}`}>
+                <i className="bi bi-x-lg"></i>
+              </button>
+            </div>
+          ))}
+          {parts.length < 20 && (
+            <button type="button" className="pa-link pa-add-part" onClick={() => { setParts([...parts, { ...NEW_PART }]); setError(''); }} disabled={saving}>
+              <i className="bi bi-plus-lg"></i> Add a part
+            </button>
+          )}
+
+          <div className="pa-total">
+            <span>{quoting ? 'Quote' : 'New price'}{partsTotal > 0 ? ` (labour ${peso(laborValue)} + parts ${peso(partsTotal)})` : ''}</span>
+            <strong>{peso(total)}</strong>
+          </div>
+
           <label htmlFor="pa-why" className="pa-label">{quoting ? 'What you found and what the repair includes' : 'Reason'}</label>
           <textarea id="pa-why" className="pa-input" rows={3} maxLength={500} value={reason}
             placeholder={quoting
-              ? 'e.g. Cracked pipe behind the sink. Replace 1 m of pipe: pipe ₱350, fittings ₱120, labor ₱600.'
-              : 'e.g. New faucet ₱450 (receipt in the photos), or two more pipes were leaking and had to be replaced'}
+              ? 'e.g. Cracked pipe behind the sink; 1 m of pipe has to be replaced.'
+              : 'e.g. The cartridge was cracked and had to be replaced (receipt in the photos).'}
             onChange={(e) => { setReason(e.target.value); setError(''); }} disabled={saving} />
           <p className="pa-hint">
             {quoting
-              ? `Enter the total for the repair, parts included, and list each part with its cost. The ${peso(fee)} inspection fee is part of this total, so the quote must be more than ${peso(fee)}. `
-              : 'Enter the new total for the whole job, parts included, and list each part with its cost in the reason. '}
-            The platform fee ({peso(booking.platformFee)}) does not change.
+              ? `The quote is for the whole repair. Your ${peso(fee)} inspection fee is part of it, so it must be more than ${peso(fee)}. `
+              : 'This replaces the current price for the whole job. '}
+            The resident sees each line. The platform fee ({peso(booking.platformFee)}) does not change.
           </p>
           <div className="pa-actions">
             <button type="submit" className="pa-button pa-approve" disabled={saving}>

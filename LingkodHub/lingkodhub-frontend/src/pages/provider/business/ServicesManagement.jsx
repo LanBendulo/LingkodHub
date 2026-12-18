@@ -200,6 +200,16 @@ const ServicesManagement = () => {
             </div>
           )}
 
+          {services.some((s) => s.outOfRange) && (
+            <div className="pv-alert pv-alert-info">
+              <i className="bi bi-exclamation-triangle me-1"></i>
+              LingkodHub updated the allowed price ranges to match current Davao rates.{' '}
+              {services.filter((s) => s.outOfRange).map((s) => s.name).join(', ')}{' '}
+              {services.filter((s) => s.outOfRange).length === 1 ? 'is' : 'are'} now outside the range. Please review{' '}
+              {services.filter((s) => s.outOfRange).length === 1 ? 'that price' : 'those prices'}.
+            </div>
+          )}
+
           <p className="pv-hint" style={{ marginTop: 0, marginBottom: '1rem' }}>
             <i className="bi bi-info-circle me-1" style={{ color: '#2563eb' }}></i>{PROVIDER_PRICE_NOTE}
             {services.some(isQuote) && ` ${PROVIDER_QUOTE_NOTE}`}
@@ -227,8 +237,11 @@ const ServicesManagement = () => {
                   <div className="pv-service-range">
                     Allowed {peso(priceRange(service)[0])} – {peso(priceRange(service)[1])}
                     {isQuote(service) && ' · repair quoted on site'}
-                    {(service.price < priceRange(service)[0] || service.price > priceRange(service)[1]) && (
-                      <span style={{ color: '#b45309' }}> · outside the range: update it when you next edit</span>
+                    {service.outOfRange && (
+                      <div className="pv-out-of-range">
+                        <i className="bi bi-exclamation-triangle-fill"></i> Outside the allowed range. Residents can still book it at this
+                        price, but please update it: the next price change must be inside the range.
+                      </div>
                     )}
                   </div>
                 </div>

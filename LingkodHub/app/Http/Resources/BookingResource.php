@@ -78,6 +78,9 @@ class BookingResource extends JsonResource
             'unitPrice' => $this->unit_price === null ? null : (float) $this->unit_price,
             ...collect(Service::unitFields($this->price_unit, (int) $this->quantity))->except('maxQuantity')->all(),
             'quantityLabel' => $this->quantityLabel(),
+            // The price is no longer quantity x unit price (a price change, or an amount taken off by an admin).
+            'priceChanged' => ! $this->quote_based && $this->unit_price !== null
+                && abs(round($total - $fee, 2) - round((float) $this->unit_price * max(1, (int) $this->quantity), 2)) > 0.005,
             // 'quote': booked as an inspection (unitPrice is the inspection fee); the repair is quoted on site.
             'pricing' => $this->quote_based ? 'quote' : ($this->price_unit ? 'unit' : 'job'),
             'quote' => $this->quoteData(),

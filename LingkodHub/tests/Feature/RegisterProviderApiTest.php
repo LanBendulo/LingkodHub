@@ -44,7 +44,7 @@ class RegisterProviderApiTest extends TestCase
             'postal_code' => '8000',
             'services' => [
                 ['service_id' => Service::firstWhere('name', 'Leak Repair')->id, 'price' => 250],
-                ['service_id' => Service::firstWhere('name', 'Drain Cleaning')->id, 'price' => 550],
+                ['service_id' => Service::firstWhere('name', 'Drain Cleaning')->id, 'price' => 950],
             ],
             'id_type' => 'national-id',
             'id_front' => UploadedFile::fake()->image('front.jpg'),
@@ -81,7 +81,7 @@ class RegisterProviderApiTest extends TestCase
         $this->assertSame('Buhangin Proper', $provider->barangay->name);
         $this->assertSame('7 Mabini St', $provider->address);
         $this->assertEqualsCanonicalizing(
-            ['Leak Repair' => '250.00', 'Drain Cleaning' => '550.00'],
+            ['Leak Repair' => '250.00', 'Drain Cleaning' => '950.00'],
             $provider->providerServices->mapWithKeys(fn ($ps) => [$ps->service->name => $ps->price])->all(),
         );
         $this->assertSame(['Buhangin Proper'], $provider->serviceAreas->pluck('name')->all());
@@ -168,7 +168,7 @@ class RegisterProviderApiTest extends TestCase
     public function test_prices_must_be_inside_the_catalog_range(): void
     {
         $leak = Service::firstWhere('name', 'Leak Repair')->id;     // inspection fee ₱150 to ₱350
-        $drain = Service::firstWhere('name', 'Drain Cleaning')->id; // price ₱400 to ₱850
+        $drain = Service::firstWhere('name', 'Drain Cleaning')->id; // price ₱600 to ₱2,900
 
         $this->register($this->validData(['services' => [
             ['service_id' => $leak, 'price' => 400],
@@ -176,7 +176,7 @@ class RegisterProviderApiTest extends TestCase
         ]]))->assertStatus(422)
             ->assertJsonValidationErrors([
                 'services.0.price' => 'The inspection fee for Leak Repair must be between ₱150 and ₱350.',
-                'services.1.price' => 'The price for Drain Cleaning must be between ₱400 and ₱850.',
+                'services.1.price' => 'The price for Drain Cleaning must be between ₱600 and ₱2,900.',
             ]);
         $this->assertNull(User::firstWhere('email', 'pedro@example.com'));
     }
