@@ -11,7 +11,8 @@ import api, { getErrorMessage } from '../../../api/client';
 import { useBooking } from '../../../hooks/useBooking';
 import { initials, perUnit, peso } from '../../../utils/providers';
 import {
-  buildTimeline, closedLabel, formatBookingDate, formatBookingTime, formatDateTime, isClosedStatus, paymentLabel, statusMeta,
+  buildTimeline, closedLabel, formatBookingDate, formatBookingTime, formatDateTime, formatTimeRange, isClosedStatus, paymentLabel,
+  statusMeta,
 } from '../../../utils/bookings';
 import './ProviderWorkflow.css';
 
@@ -219,8 +220,8 @@ const JobDetails = () => {
                 [booking.service.categoryIcon || 'bi-tools', 'Service', booking.service.name, 'detail-icon-service'],
                 ['bi-tag-fill', 'Category', booking.service.category, 'detail-icon-service'],
                 ['bi-calendar-event', 'Date', formatBookingDate(booking.date), 'detail-icon-date'],
-                ['bi-clock', 'Time', formatBookingTime(booking.time), 'detail-icon-date'],
-                ['bi-hourglass-split', 'Duration', booking.service.estimatedDuration, 'detail-icon-service'],
+                ['bi-clock', 'Time', formatTimeRange(booking), 'detail-icon-date'],
+                ['bi-hourglass-split', 'Duration', `Up to ${booking.duration}${booking.quantityLabel ? ` (${booking.quantityLabel})` : ''}`, 'detail-icon-service'],
                 ['bi-wallet2', 'Payment', paymentLabel(booking.payment?.method), 'detail-icon-price'],
               ].map(([icon, label, value, iconClass]) => (
                 <div key={label} className="booking-detail-item">
@@ -313,7 +314,7 @@ const JobDetails = () => {
               <Row label="Status">
                 <span className="booking-status-badge" style={{ color: badge.color, background: badge.bg }}>{badge.label}</span>
               </Row>
-              <Row label="Date & Time">{formatBookingDate(booking.date)}<br />{formatBookingTime(booking.time)}</Row>
+              <Row label="Date & Time">{formatBookingDate(booking.date)}<br />{formatTimeRange(booking)}</Row>
               <Row label="Requested">{formatDateTime(booking.createdAt)}</Row>
             </div>
 
@@ -348,10 +349,21 @@ const JobDetails = () => {
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.625rem' }}>
               {can.accept && (
-                <button type="button" className="btn-booking-action btn-accept-booking" style={{ width: '100%', justifyContent: 'center' }} onClick={() => openAction('accept')}>
+                <button
+                  type="button"
+                  className="btn-booking-action btn-accept-booking"
+                  style={{ width: '100%', justifyContent: 'center', ...(booking.clash ? { opacity: 0.5, cursor: 'not-allowed' } : {}) }}
+                  onClick={() => openAction('accept')}
+                  disabled={Boolean(booking.clash)}
+                >
                   <i className="bi bi-check-circle me-2"></i>
                   Accept Booking
                 </button>
+              )}
+              {can.accept && booking.clash && (
+                <p style={{ fontSize: '0.8125rem', color: '#b45309', margin: 0, textAlign: 'center' }}>
+                  <i className="bi bi-calendar-x me-1"></i>{booking.clash.message}
+                </p>
               )}
               {can.decline && (
                 <button type="button" className="btn-booking-action btn-decline-booking" style={{ width: '100%', justifyContent: 'center' }} onClick={() => openAction('decline')}>

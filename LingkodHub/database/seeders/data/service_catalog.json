@@ -17,6 +17,7 @@
         "price_unit": null,
         "max_quantity": null,
         "estimated_duration": "45–60 mins",
+        "duration_minutes": 60,
         "is_active": true
       },
       {
@@ -30,6 +31,7 @@
         "price_unit": "faucet",
         "max_quantity": 10,
         "estimated_duration": "30–45 mins",
+        "duration_minutes": 45,
         "is_active": true
       },
       {
@@ -43,6 +45,7 @@
         "price_unit": "toilet",
         "max_quantity": 5,
         "estimated_duration": "1–2 hours",
+        "duration_minutes": 120,
         "is_active": true
       },
       {
@@ -56,6 +59,7 @@
         "price_unit": "drain",
         "max_quantity": 10,
         "estimated_duration": "1–2 hours",
+        "duration_minutes": 120,
         "is_active": true
       },
       {
@@ -69,6 +73,7 @@
         "price_unit": null,
         "max_quantity": null,
         "estimated_duration": "2–3 hours",
+        "duration_minutes": 180,
         "is_active": true
       },
       {
@@ -82,6 +87,7 @@
         "price_unit": null,
         "max_quantity": null,
         "estimated_duration": "1–2 hours",
+        "duration_minutes": 120,
         "is_active": true
       },
       {
@@ -95,6 +101,7 @@
         "price_unit": "sink",
         "max_quantity": 5,
         "estimated_duration": "1–2 hours",
+        "duration_minutes": 120,
         "is_active": true
       },
       {
@@ -108,6 +115,7 @@
         "price_unit": "shower",
         "max_quantity": 5,
         "estimated_duration": "2–4 hours",
+        "duration_minutes": 240,
         "is_active": true
       }
     ]
@@ -130,6 +138,7 @@
         "price_unit": "outlet",
         "max_quantity": 20,
         "estimated_duration": "30–45 mins",
+        "duration_minutes": 45,
         "is_active": true
       },
       {
@@ -143,6 +152,7 @@
         "price_unit": "switch",
         "max_quantity": 20,
         "estimated_duration": "20–30 mins",
+        "duration_minutes": 30,
         "is_active": true
       },
       {
@@ -156,6 +166,7 @@
         "price_unit": "light fixture",
         "max_quantity": 30,
         "estimated_duration": "45 mins–1 hour",
+        "duration_minutes": 60,
         "is_active": true
       },
       {
@@ -169,6 +180,7 @@
         "price_unit": "ceiling fan",
         "max_quantity": 10,
         "estimated_duration": "1–2 hours",
+        "duration_minutes": 120,
         "is_active": true
       },
       {
@@ -182,6 +194,7 @@
         "price_unit": null,
         "max_quantity": null,
         "estimated_duration": "1–2 hours",
+        "duration_minutes": 120,
         "is_active": true
       },
       {
@@ -195,6 +208,7 @@
         "price_unit": "breaker",
         "max_quantity": 12,
         "estimated_duration": "45 mins–1 hour",
+        "duration_minutes": 60,
         "is_active": true
       },
       {
@@ -208,6 +222,7 @@
         "price_unit": null,
         "max_quantity": null,
         "estimated_duration": "1–2 hours",
+        "duration_minutes": 120,
         "is_active": true
       },
       {
@@ -221,6 +236,7 @@
         "price_unit": null,
         "max_quantity": null,
         "estimated_duration": "4–6 hours",
+        "duration_minutes": 360,
         "is_active": true
       }
     ]
@@ -243,6 +259,7 @@
         "price_unit": null,
         "max_quantity": null,
         "estimated_duration": "2–3 hours",
+        "duration_minutes": 180,
         "is_active": true
       },
       {
@@ -256,6 +273,7 @@
         "price_unit": null,
         "max_quantity": null,
         "estimated_duration": "4–6 hours",
+        "duration_minutes": 360,
         "is_active": true
       },
       {
@@ -269,6 +287,7 @@
         "price_unit": null,
         "max_quantity": null,
         "estimated_duration": "4–6 hours",
+        "duration_minutes": 360,
         "is_active": true
       },
       {
@@ -282,6 +301,7 @@
         "price_unit": null,
         "max_quantity": null,
         "estimated_duration": "4–6 hours",
+        "duration_minutes": 360,
         "is_active": true
       },
       {
@@ -295,6 +315,7 @@
         "price_unit": null,
         "max_quantity": null,
         "estimated_duration": "1–2 hours",
+        "duration_minutes": 120,
         "is_active": true
       },
       {
@@ -308,6 +329,7 @@
         "price_unit": "bathroom",
         "max_quantity": 6,
         "estimated_duration": "45 mins–1 hour",
+        "duration_minutes": 60,
         "is_active": true
       },
       {
@@ -321,6 +343,7 @@
         "price_unit": null,
         "max_quantity": null,
         "estimated_duration": "1–2 hours",
+        "duration_minutes": 120,
         "is_active": true
       },
       {
@@ -334,6 +357,7 @@
         "price_unit": null,
         "max_quantity": null,
         "estimated_duration": "2–3 hours",
+        "duration_minutes": 180,
         "is_active": true
       }
     ]
@@ -356,6 +380,7 @@
         "price_unit": "aircon",
         "max_quantity": 10,
         "estimated_duration": "45 mins–1 hour",
+        "duration_minutes": 60,
         "is_active": true
       },
       {
@@ -369,6 +394,7 @@
         "price_unit": "aircon",
         "max_quantity": 10,
         "estimated_duration": "1–2 hours",
+        "duration_minutes": 120,
         "is_active": true
       },
       {
@@ -382,6 +408,7 @@
         "price_unit": "aircon",
         "max_quantity": 10,
         "estimated_duration": "45 mins–1 hour",
+        "duration_minutes": 60,
         "is_active": true
       },
       {
@@ -395,6 +422,7 @@
         "price_unit": "aircon",
         "max_quantity": 10,
         "estimated_duration": "30–45 mins",
+        "duration_minutes": 45,
         "is_active": true
       },
       {
@@ -408,6 +436,7 @@
         "price_unit": null,
         "max_quantity": null,
         "estimated_duration": "30–45 mins",
+        "duration_minutes": 45,
         "is_active": true
       },
       {
@@ -421,6 +450,7 @@
         "price_unit": "aircon",
         "max_quantity": 10,
         "estimated_duration": "1–2 hours",
+        "duration_minutes": 120,
         "is_active": true
       },
       {
@@ -434,6 +464,7 @@
         "price_unit": null,
         "max_quantity": null,
         "estimated_duration": "2–4 hours",
+        "duration_minutes": 240,
         "is_active": true
       },
       {
@@ -447,6 +478,7 @@
         "price_unit": "aircon",
         "max_quantity": 10,
         "estimated_duration": "2–3 hours",
+        "duration_minutes": 180,
         "is_active": true
       }
     ]

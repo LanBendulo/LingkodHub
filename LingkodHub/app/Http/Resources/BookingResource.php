@@ -8,6 +8,7 @@ use App\Models\Payment;
 use App\Models\PriceAdjustment;
 use App\Models\Service;
 use App\Models\Setting;
+use App\Services\BookingSchedule;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Storage;
@@ -45,6 +46,12 @@ class BookingResource extends JsonResource
             'status' => $this->status,
             'date' => $this->booking_date->format('Y-m-d'),
             'time' => substr($this->booking_time, 0, 5),
+            // How long the job keeps the provider busy (the longer end of the estimate, times the units).
+            'durationMinutes' => (int) $this->duration_minutes,
+            'duration' => BookingSchedule::duration((int) $this->duration_minutes),
+            'endTime' => $this->endsAt()->format('H:i'),
+            // For the provider, on a request's page: an accepted job it overlaps (it can't be accepted then).
+            'clash' => $this->clashData($viewer),
             'barangay' => $this->barangay?->name,
             // Residents always see their own address; providers once they have accepted.
             'address' => ($showContact || $viewer === 'resident') ? $this->address : null,
@@ -196,6 +203,17 @@ class BookingResource extends JsonResource
             ],
             default => [],
         };
+    }
+
+    private function clashData(?string $viewer): ?array
+    {
+        if ($viewer !== 'provider' || $this->status !== Booking::STATUS_PENDING || ! $this->relationLoaded('history')) {
+            return null;
+        }
+        $clash = app(BookingSchedule::class)->clash($this->providerService->provider_id, $this->booking_date->format('Y-m-d'),
+            substr($this->booking_time, 0, 5), (int) $this->duration_minutes, $this->id);
+
+        return $clash ? ['reference' => $clash->reference(), 'message' => BookingSchedule::clashMessage($clash)] : null;
     }
 
     /** Where the quote of an inspection stands (null for other bookings). Needs priceAdjustments (loaded on demand). */

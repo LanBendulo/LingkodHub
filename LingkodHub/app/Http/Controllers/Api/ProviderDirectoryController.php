@@ -99,17 +99,28 @@ class ProviderDirectoryController extends Controller
 
     /**
      * Start times on ?date=YYYY-MM-DD and whether each is free, for the booking and reschedule forms.
-     * ?booking= (a booking with this provider) keeps that booking's own time free.
+     * The job's length comes from ?service= (one of this provider's services) and ?quantity=, or from
+     * ?booking= (a booking with this provider), whose own time is also kept free (for moving it).
      */
     public function slots(Request $request, int $provider, BookingSchedule $schedule): JsonResponse
     {
         $data = $request->validate([
             'date' => ['required', 'date_format:Y-m-d'],
             'booking' => ['nullable', 'integer'],
+            'service' => ['nullable', 'integer'],
+            'quantity' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
         $profile = ProviderProfile::query()->listed()->findOrFail($provider);
 
-        return response()->json(['data' => $schedule->slots($profile, $data['date'], $data['booking'] ?? null)]);
+        $booking = isset($data['booking']) ? Booking::query()->forProvider($profile->id)->find($data['booking']) : null;
+        $offered = isset($data['service'])
+            ? $profile->providerServices()->with('service')->find($data['service'])
+            : null;
+        $minutes = $booking?->duration_minutes
+            ?? $offered?->service->jobMinutes(min((int) ($data['quantity'] ?? 1), $offered->service->pricingData()['maxQuantity']))
+            ?? 60;
+
+        return response()->json(['data' => $schedule->slots($profile, $data['date'], $booking?->id, $minutes)]);
     }
 
     public function show(Request $request, int $provider): ProviderPublicProfileResource

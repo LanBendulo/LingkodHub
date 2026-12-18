@@ -66,6 +66,22 @@ export const formatBookingDate = (date, options = { weekday: 'short', month: 'sh
 
 export const formatBookingTime = (time) => formatTime(time);
 
+/** 45 -> "45 min", 120 -> "2 hours", 135 -> "2 h 15 min" */
+export const formatMinutes = (minutes) => {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (!hours) return `${rest} min`;
+  if (!rest) return `${hours} hour${hours === 1 ? '' : 's'}`;
+  return `${hours} h ${rest} min`;
+};
+
+/**
+ * "10:00 AM – 12:00 PM": from the start to the latest the job is expected to end (it keeps the provider
+ * busy that long). Just the start time for bookings without an end.
+ */
+export const formatTimeRange = (booking) =>
+  (booking.endTime ? `${formatTime(booking.time)} – ${formatTime(booking.endTime)}` : formatTime(booking.time));
+
 export const formatDateTime = (iso) =>
   new Date(iso).toLocaleString('en-PH', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 

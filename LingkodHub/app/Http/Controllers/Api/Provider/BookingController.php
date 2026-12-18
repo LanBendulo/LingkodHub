@@ -12,6 +12,7 @@ use App\Models\PriceAdjustment;
 use App\Models\ProviderProfile;
 use App\Models\Setting;
 use App\Notifications\BookingNotification;
+use App\Services\BookingSchedule;
 use App\Services\PaymentService;
 use App\Services\PriceChanges;
 use App\Services\Rescheduling;
@@ -27,7 +28,7 @@ class BookingController extends Controller
 {
     use ListsBookings;
 
-    public function __construct(private PaymentService $payments)
+    public function __construct(private PaymentService $payments, private BookingSchedule $schedule)
     {
     }
 
@@ -49,13 +50,13 @@ class BookingController extends Controller
             'Booking accepted.', null, function (Booking $locked) {
                 abort_if($locked->scheduledAt()->isPast(), 409,
                     'The appointment time for this request has passed, so it can no longer be accepted.');
-                $clash = Booking::query()->forProvider($this->providerId)
-                    ->whereKeyNot($locked->id)
-                    ->whereDate('booking_date', $locked->booking_date)
-                    ->where('booking_time', $locked->booking_time)
-                    ->whereIn('status', Booking::BUSY_STATUSES)
-                    ->exists();
-                abort_if($clash, 409, 'You already have a confirmed job at this date and time.');
+                // One accept at a time per provider, so two overlapping requests can't both be accepted.
+                ProviderProfile::query()->lockForUpdate()->find($this->providerId);
+                $clash = $this->schedule->clash($this->providerId, $locked->booking_date->format('Y-m-d'),
+                    substr($locked->booking_time, 0, 5), $locked->duration_minutes, $locked->id);
+                if ($clash) {
+                    abort(409, BookingSchedule::clashMessage($clash));
+                }
             });
     }
 

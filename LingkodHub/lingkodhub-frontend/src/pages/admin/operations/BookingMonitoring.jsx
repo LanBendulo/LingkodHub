@@ -5,7 +5,7 @@ import { useBookingList } from '../../../hooks/useBookingList';
 import { useBooking } from '../../../hooks/useBooking';
 import { peso } from '../../../utils/providers';
 import {
-  buildTimeline, formatBookingDate, formatBookingTime, formatDateTime, paymentLabel, statusMeta,
+  buildTimeline, formatBookingDate, formatBookingTime, formatDateTime, formatTimeRange, paymentLabel, statusMeta,
 } from '../../../utils/bookings';
 import { stageMeta } from '../../../utils/payments';
 import api, { getErrorMessage } from '../../../api/client';
@@ -225,7 +225,7 @@ const BookingMonitoring = () => {
                     <td>{booking.provider.businessName}</td>
                     <td>
                       <div>{formatBookingDate(booking.date)}</div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{formatBookingTime(booking.time)}</div>
+                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{formatTimeRange(booking)}</div>
                     </td>
                     <td style={{ color: '#64748b', fontSize: '0.8125rem' }}>{booking.barangay}</td>
                     <td className="text-end" style={{ fontWeight: 700 }}>{peso(booking.totalAmount)}</td>

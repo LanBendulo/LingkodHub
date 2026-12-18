@@ -73,7 +73,7 @@ class Booking extends Model
     public const TIMEZONE = 'Asia/Manila';
 
     protected $fillable = [
-        'resident_id', 'provider_service_id', 'barangay_id', 'booking_date', 'booking_time', 'address',
+        'resident_id', 'provider_service_id', 'barangay_id', 'booking_date', 'booking_time', 'duration_minutes', 'address',
         'latitude', 'longitude', 'platform_fee', 'quantity', 'unit_price', 'price_unit', 'quote_based', 'total_amount', 'notes', 'status', 'cancel_reason',
         'cancelled_by', 'late_cancellation',
     ];
@@ -84,6 +84,7 @@ class Booking extends Model
             'booking_date' => 'date:Y-m-d',
             'platform_fee' => 'decimal:2',
             'quantity' => 'integer',
+            'duration_minutes' => 'integer',
             'unit_price' => 'decimal:2',
             'total_amount' => 'decimal:2',
             'response_reminder_sent_at' => 'datetime',
@@ -332,6 +333,12 @@ class Booking extends Model
     public function scheduledAt(): Carbon
     {
         return Carbon::parse($this->booking_date->format('Y-m-d').' '.$this->booking_time, self::TIMEZONE);
+    }
+
+    /** When the job is expected to end (it keeps the provider busy until then, plus travel time). */
+    public function endsAt(): Carbon
+    {
+        return $this->scheduledAt()->addMinutes($this->duration_minutes ?: 60);
     }
 
     /** Booking reference shown to people, e.g. BK-000042. */

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { formatBookingDate, formatBookingTime, statusMeta } from '../../utils/bookings';
+import { formatBookingDate, formatTimeRange, statusMeta } from '../../utils/bookings';
 import { peso } from '../../utils/providers';
 
 /**
@@ -17,7 +17,7 @@ const JobList = ({ bookings, showDate = false, empty = 'Nothing here.', onStart 
         return (
           <li key={booking.id} className="pv-job">
             <div className="pv-job-time">
-              <strong>{formatBookingTime(booking.time)}</strong>
+              <strong>{formatTimeRange(booking)}</strong>
               {showDate && <span>{formatBookingDate(booking.date, { month: 'short', day: 'numeric', weekday: 'short' })}</span>}
             </div>
             <div className="pv-job-main">

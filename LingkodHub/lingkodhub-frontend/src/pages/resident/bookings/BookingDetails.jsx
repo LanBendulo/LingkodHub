@@ -14,7 +14,7 @@ import api, { getErrorMessage } from '../../../api/client';
 import { useBooking } from '../../../hooks/useBooking';
 import { QUOTE_NOTE, formatRating, perUnit, peso } from '../../../utils/providers';
 import {
-  buildTimeline, formatBookingDate, formatBookingTime, formatDateTime, isClosedStatus, paymentLabel, statusMeta,
+  buildTimeline, formatBookingDate, formatBookingTime, formatDateTime, formatTimeRange, isClosedStatus, paymentLabel, statusMeta,
 } from '../../../utils/bookings';
 import './BookingDetails.css';
 
@@ -278,14 +278,14 @@ const BookingDetails = () => {
                       <i className="bi bi-clock"></i>
                       <div>
                         <div className="detail-label">Scheduled Time</div>
-                        <div className="detail-value">{formatBookingTime(booking.time)}</div>
+                        <div className="detail-value">{formatTimeRange(booking)}</div>
                       </div>
                     </div>
                     <div className="detail-item">
                       <i className="bi bi-hourglass-split"></i>
                       <div>
                         <div className="detail-label">Estimated Duration</div>
-                        <div className="detail-value">{booking.service.estimatedDuration}</div>
+                        <div className="detail-value">Up to {booking.duration}{booking.quantityLabel && ` for ${booking.quantityLabel}`}</div>
                       </div>
                     </div>
                   </div>

@@ -4,7 +4,7 @@ import MarketplaceLayout from '../../../layouts/MarketplaceLayout';
 import ProviderAvatar from '../../../components/marketplace/ProviderAvatar';
 import { useBookingList } from '../../../hooks/useBookingList';
 import { peso, formatRating } from '../../../utils/providers';
-import { closedLabel, formatBookingDate, formatBookingTime, isClosedStatus, residentTodo, statusMeta } from '../../../utils/bookings';
+import { closedLabel, formatBookingDate, formatTimeRange, isClosedStatus, residentTodo, statusMeta } from '../../../utils/bookings';
 import ResidentTodoList from '../../../components/bookings/ResidentTodoList';
 import { useResidentOverview } from '../../../hooks/useResidentOverview';
 import './MyBookings.css';
@@ -170,7 +170,7 @@ const MyBookings = () => {
                         </div>
                         <div className="info-item">
                           <div className="info-label"><i className="bi bi-clock"></i> Time</div>
-                          <div className="info-value">{formatBookingTime(booking.time)}</div>
+                          <div className="info-value">{formatTimeRange(booking)}</div>
                         </div>
                         <div className="info-item">
                           <div className="info-label"><i className="bi bi-geo-alt"></i> Location</div>

@@ -10,4 +10,5 @@
 .ts-selected, .ts-selected:hover:not(:disabled) { background: #2563eb; border-color: #2563eb; color: #fff; }
 .ts-hint { font-size: 0.8125rem; color: #64748b; margin: 0.25rem 0 0; }
 .ts-closed { color: #b45309; }
+.ts-length { margin-top: 0.5rem; line-height: 1.45; }
 .ts-error { font-size: 0.8125rem; color: #dc2626; margin: 0; }

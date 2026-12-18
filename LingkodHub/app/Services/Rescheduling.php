@@ -34,7 +34,8 @@ class Rescheduling
             abort_unless($locked->status === Booking::STATUS_PENDING, 409,
                 'The provider has already answered this request. Ask for a new time instead.');
             $this->ensureDifferent($locked, $date, $time);
-            $this->schedule->ensureBookable($locked->providerService->provider, $date, $time, 'time', $locked->id);
+            $this->schedule->ensureBookable($locked->providerService->provider, $date, $time, 'time', $locked->id,
+                minutes: $locked->duration_minutes);
 
             $duplicate = Booking::query()
                 ->where('resident_id', $locked->resident_id)
@@ -67,7 +68,8 @@ class Rescheduling
             abort_if($locked->reschedules()->where('status', BookingReschedule::PENDING)->exists(), 409,
                 'There is already a new time waiting for an answer.');
             $this->ensureDifferent($locked, $date, $time);
-            $this->schedule->ensureBookable($locked->providerService->provider, $date, $time, 'time', $locked->id, $role === 'resident');
+            $this->schedule->ensureBookable($locked->providerService->provider, $date, $time, 'time', $locked->id, $role === 'resident',
+                $locked->duration_minutes);
 
             return $this->record($locked, $by, $role, $date, $time, $reason, BookingReschedule::PENDING);
         });
@@ -102,7 +104,7 @@ class Rescheduling
                 $time = substr($request->proposed_time, 0, 5);
                 // Times may have filled up since it was asked. Hours only bind what residents ask for.
                 $this->schedule->ensureBookable($locked->providerService->provider, $date, $time, 'time', $locked->id,
-                    $request->requested_by_role === 'resident');
+                    $request->requested_by_role === 'resident', $locked->duration_minutes);
                 $this->move($locked, $date, $time);
             }
             $request->update([

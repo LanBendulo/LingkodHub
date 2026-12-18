@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import ProviderLayout from '../../../layouts/ProviderLayout';
 import { useBookingList } from '../../../hooks/useBookingList';
 import { initials, peso } from '../../../utils/providers';
-import { formatBookingDate, formatBookingTime, formatDateTime, statusMeta } from '../../../utils/bookings';
+import { formatBookingDate, formatDateTime, formatTimeRange, statusMeta } from '../../../utils/bookings';
 import '../ProviderPages.css';
 import './ProviderWorkflow.css';
 
@@ -173,7 +173,7 @@ const BookingRequests = () => {
                       </div>
                       <div className="detail-content">
                         <div className="detail-label">Date & Time</div>
-                        <div className="detail-value">{formatBookingDate(booking.date)} at {formatBookingTime(booking.time)}</div>
+                        <div className="detail-value">{formatBookingDate(booking.date)}, {formatTimeRange(booking)}</div>
                       </div>
                     </div>
                     <div className="booking-detail-item">

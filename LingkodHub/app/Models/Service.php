@@ -12,7 +12,7 @@ class Service extends Model
 {
     protected $fillable = [
         'category_id', 'name', 'description', 'base_price', 'min_price', 'max_price',
-        'inspection_min_price', 'inspection_max_price', 'price_unit', 'max_quantity', 'estimated_duration', 'is_active',
+        'inspection_min_price', 'inspection_max_price', 'price_unit', 'max_quantity', 'estimated_duration', 'duration_minutes', 'is_active',
     ];
 
     protected function casts(): array
@@ -24,6 +24,7 @@ class Service extends Model
             'inspection_min_price' => 'decimal:2',
             'inspection_max_price' => 'decimal:2',
             'max_quantity' => 'integer',
+            'duration_minutes' => 'integer',
             'is_active' => 'boolean',
         ];
     }
@@ -63,6 +64,12 @@ class Service extends Model
             : [(float) $this->min_price, (float) $this->max_price];
     }
 
+    /** How long a booking keeps the provider busy: the service's duration, times the units for per-unit services. */
+    public function jobMinutes(int $quantity = 1): int
+    {
+        return (int) $this->duration_minutes * ($this->isPerUnit() ? max(1, $quantity) : 1);
+    }
+
     /**
      * How the price is counted, for API output: 'job' (one price), 'unit' (per item, with the most a resident
      * can book at once) or 'quote' (the provider's price is an inspection fee; the repair is quoted on site,
@@ -75,6 +82,8 @@ class Service extends Model
             ...self::unitFields($this->isPerUnit() ? $this->price_unit : null, $this->max_quantity),
             'inspectionMinPrice' => $this->isQuoteBased() ? (float) $this->inspection_min_price : null,
             'inspectionMaxPrice' => $this->isQuoteBased() ? (float) $this->inspection_max_price : null,
+            // The longer end of estimatedDuration, per unit for per-unit services: how long a booking blocks the provider.
+            'durationMinutes' => (int) $this->duration_minutes,
         ];
     }
 

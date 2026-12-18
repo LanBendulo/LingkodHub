@@ -249,7 +249,7 @@ class BookingFlowTest extends TestCase
         $this->provider('accept', Booking::find($first->json('data.id')))->assertOk();
         $this->createResident('ana@example.com');
         $this->as('ana@example.com')->postJson('/api/bookings', $this->bookingData())
-            ->assertJsonValidationErrors(['booking_time' => 'already booked at this time']);
+            ->assertJsonValidationErrors(['booking_time' => 'has another job around this time']);
 
         $this->assertSame(1, Booking::count());
     }
@@ -262,7 +262,8 @@ class BookingFlowTest extends TestCase
 
         $this->provider('accept', $first)->assertOk();
         $this->provider('accept', Booking::find($secondId))->assertStatus(409)
-            ->assertJsonPath('message', 'You already have a confirmed job at this date and time.');
+            ->assertJsonPath('message', 'This overlaps your accepted job '.$first->reference().' (Dec 16, 10:00 AM to 12:00 PM). '
+                .'Leave at least 30 minutes between jobs to travel. Ask the resident for another time, or decline.');
     }
 
     public function test_people_only_see_their_own_bookings(): void

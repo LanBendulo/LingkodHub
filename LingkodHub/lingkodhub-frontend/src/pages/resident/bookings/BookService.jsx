@@ -9,7 +9,9 @@ import { DAVAO_CITY } from '../../../data/davaoCity';
 import {
   PRICE_NOTE, QUOTE_NOTE, formatRating, isQuote, perUnit, peso, priceRange, priceSuffix, quantityText,
 } from '../../../utils/providers';
-import { PAYMENT_METHODS, formatBookingDate, formatBookingTime, paymentLabel, todayInDavao } from '../../../utils/bookings';
+import {
+  PAYMENT_METHODS, formatBookingDate, formatBookingTime, formatMinutes, paymentLabel, todayInDavao,
+} from '../../../utils/bookings';
 import './BookService.css';
 
 const MAX_IMAGES = 5;
@@ -146,11 +148,17 @@ const BookService = () => {
   const perUnitService = !!service?.priceUnit;
   const units = perUnitService ? quantity : 1;
   const subtotal = service ? Math.round(service.providerPrice * units * 100) / 100 : 0;
+  // How long the job can take (it blocks the provider that long): longer for more units.
+  const durationText = !service ? '' : perUnitService && units > 1
+    ? `Up to ${formatMinutes(service.durationMinutes * units)} (${service.estimatedDuration} per ${service.priceUnit})`
+    : service.estimatedDuration;
 
   const changeQuantity = (value) => {
     const max = service?.maxQuantity ?? 1;
     const next = Math.min(max, Math.max(1, Math.floor(Number(value)) || 1));
     setQuantity(next);
+    // More units take longer, so a time chosen before may no longer fit: choose again.
+    if (next !== quantity) setBookingData((prev) => ({ ...prev, preferredTime: '' }));
     setErrors((prev) => ({ ...prev, quantity: '' }));
   };
 
@@ -500,7 +508,12 @@ const BookService = () => {
                                 type="radio"
                                 name="service"
                                 checked={option.id === selectedServiceId}
-                                onChange={() => { setSelectedServiceId(option.id); setQuantity(1); setErrors({}); }}
+                                onChange={() => {
+                                  setSelectedServiceId(option.id);
+                                  setQuantity(1);
+                                  setBookingData((prev) => ({ ...prev, preferredTime: '' })); // a different job length
+                                  setErrors({});
+                                }}
                               />
                               <div className="service-icon-compact">
                                 <i className={`bi ${option.categoryIcon || 'bi-tools'}`}></i>
@@ -601,6 +614,8 @@ const BookService = () => {
                         <TimeSlotPicker
                           providerId={provider?.id}
                           date={provider ? bookingData.preferredDate : ''}
+                          serviceId={service?.id ?? null}
+                          quantity={units}
                           value={bookingData.preferredTime}
                           onChange={chooseTime}
                           invalid={!!errors.preferredTime}
@@ -906,7 +921,7 @@ const BookService = () => {
                         </div>
                         <div className="pricing-row">
                           <span>Estimated Duration:</span>
-                          <span>{service.estimatedDuration}</span>
+                          <span>{durationText}</span>
                         </div>
                         <div className="pricing-row">
                           <span>Platform Fee:</span>
@@ -1064,7 +1079,7 @@ const BookService = () => {
                         </div>
                         <div className="summary-price-row-secondary">
                           <span className="summary-label-small">Est. Duration</span>
-                          <span className="summary-value-small">{service.estimatedDuration}</span>
+                          <span className="summary-value-small">{durationText}</span>
                         </div>
                       </div>
                       {aboveRange && (

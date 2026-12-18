@@ -125,15 +125,24 @@ class ScheduleAndRescheduleTest extends TestCase
             ->assertJsonPath('data.serviceAreas', ['Buhangin Proper', 'Tigatto'])
             ->assertJsonCount(6, 'data.availability');
 
-        // Today (Monday): 08:00 has just passed; 08:00–16:00 offered; 10:00 taken once accepted.
+        // Today (Monday): 08:00 has just passed; 08:00–16:00 offered. Window Cleaning takes up to 2 hours, and
+        // 30 minutes are kept free to travel between jobs: once a 10:00 job is accepted, it blocks 10:00–12:30,
+        // so another 2-hour job can't start from 9:00 to 12:00, nor at 16:00 (it would end after 17:00).
         $first = $this->booked('2026-12-14', '10:00');
+        $this->assertSame(120, $first->duration_minutes);
         $this->provider('accept', $first)->assertOk();
-        $today = collect($this->as('resident@demo.com')->getJson("/api/providers/{$this->santos->id}/slots?date=2026-12-14")->json('data.slots'))
+        $url = "/api/providers/{$this->santos->id}/slots?date=2026-12-14&service={$this->leakRepair->id}";
+        $today = collect($this->as('resident@demo.com')->getJson($url)->assertJsonPath('data.minutes', 120)->json('data.slots'))
+            ->mapWithKeys(fn ($slot) => [$slot['time'] => $slot['reason'] ?? 'free']);
+        $this->assertSame([
+            '08:00' => 'past', '09:00' => 'booked', '10:00' => 'booked', '11:00' => 'booked', '12:00' => 'booked',
+            '13:00' => 'free', '14:00' => 'free', '15:00' => 'free', '16:00' => 'too-long',
+        ], $today->all());
+        // Without ?service= a 1-hour job is assumed: 13:00 is free, 16:00 too.
+        $short = collect($this->as('resident@demo.com')->getJson("/api/providers/{$this->santos->id}/slots?date=2026-12-14")->json('data.slots'))
             ->keyBy('time');
-        $this->assertSame(['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00'], $today->keys()->all());
-        $this->assertSame('past', $today['08:00']['reason']);
-        $this->assertSame('booked', $today['10:00']['reason']);
-        $this->assertTrue($today['11:00']['available']);
+        $this->assertSame('booked', $short['09:00']['reason']); // 9:00 + 1 h + 30 min of travel runs into 10:00
+        $this->assertTrue($short['16:00']['available']);
         // ?booking= keeps that booking's own time free (for rescheduling it).
         $this->assertTrue(collect($this->as('provider@demo.com')->getJson("/api/providers/{$this->santos->id}/slots?date=2026-12-14&booking={$first->id}")->json('data.slots'))
             ->firstWhere('time', '10:00')['available']);
@@ -145,9 +154,12 @@ class ScheduleAndRescheduleTest extends TestCase
         $this->book('2026-12-15', '18:00')->assertUnprocessable()->assertJsonValidationErrors('booking_time');
         $this->book('2026-12-20', '10:00')->assertUnprocessable()->assertJsonValidationErrors('booking_time');
         $this->book('2026-12-19', '12:00')->assertUnprocessable()->assertJsonValidationErrors('booking_time'); // the shift ends at 12
+        $this->book('2026-12-19', '11:00', 'Tigatto')->assertUnprocessable() // a 2-hour job would end at 13:00
+            ->assertJsonValidationErrors(['booking_time' => 'can take up to 2 hours, so it would run past the provider\'s working hours']);
+        $this->book('2026-12-14', '13:00')->assertCreated(); // ends 15:00: fine, after the 10:00 job and its travel time
         $this->book('2026-12-15', '10:00', 'Talomo Proper')->assertUnprocessable()
             ->assertJsonPath('errors.barangay.0', 'Santos Home Services does not serve Talomo Proper. Please choose a provider who covers your barangay.');
-        $this->book('2026-12-19', '11:00', 'Tigatto')->assertCreated();
+        $this->book('2026-12-19', '10:00', 'Tigatto')->assertCreated();
     }
 
     public function test_resident_changes_a_request_before_it_is_accepted(): void
@@ -234,7 +246,7 @@ class ScheduleAndRescheduleTest extends TestCase
         $rival = $this->booked('2026-12-17', '11:00');
         $this->provider('accept', $rival)->assertOk();
         $this->provider('reschedule/respond', $booking, ['decision' => 'accept'])->assertUnprocessable()
-            ->assertJsonPath('errors.time.0', 'The provider is already booked at this time. Please choose another time.');
+            ->assertJsonPath('errors.time.0', 'The provider has another job around this time (counting 30 minutes to travel between jobs). Please choose another time.');
 
         // Starting the job closes the open request.
         $this->travelTo(CarbonImmutable::parse('2026-12-16 15:00', Booking::TIMEZONE));

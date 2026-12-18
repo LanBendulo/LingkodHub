@@ -132,7 +132,9 @@ class BookingController extends Controller
                 'barangay' => "{$provider->business_name} does not serve {$data['barangay']}. Please choose a provider who covers your barangay.",
             ]);
         }
-        $schedule->ensureBookable($provider, $data['booking_date'], $data['booking_time']);
+        // How long the job keeps the provider busy: the service's duration, times the units for per-unit services.
+        $minutes = $service->jobMinutes($quantity);
+        $schedule->ensureBookable($provider, $data['booking_date'], $data['booking_time'], minutes: $minutes);
 
         $alreadyRequested = Booking::query()
             ->where('resident_id', $resident->id)
@@ -151,13 +153,14 @@ class BookingController extends Controller
         $storedPaths = [];
 
         try {
-            $booking = DB::transaction(function () use ($request, $data, $resident, $providerService, $service, $quantity, $fee, $barangayId, &$storedPaths) {
+            $booking = DB::transaction(function () use ($request, $data, $resident, $providerService, $service, $quantity, $minutes, $fee, $barangayId, &$storedPaths) {
                 $booking = Booking::create([
                     'resident_id' => $resident->id,
                     'provider_service_id' => $providerService->id,
                     'barangay_id' => $barangayId,
                     'booking_date' => $data['booking_date'],
                     'booking_time' => $data['booking_time'].':00', // HH:MM:SS, so time comparisons work on every database
+                    'duration_minutes' => $minutes,
                     'address' => $data['address'],
                     'notes' => $data['notes'],
                     'platform_fee' => $fee,
