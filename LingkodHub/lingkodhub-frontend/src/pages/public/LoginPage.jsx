@@ -22,7 +22,9 @@ const LoginPage = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [formData, setFormData] = useState({ email: '', password: '' });
+  // After a password reset, ResetPassword sends a notice and the email along.
+  const notice = location.state?.notice;
+  const [formData, setFormData] = useState({ email: location.state?.email || '', password: '' });
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -78,6 +80,13 @@ const LoginPage = () => {
             <div className="lgn-main">
               <h1>Log in</h1>
               <p className="lgn-sub">Use the email and password you signed up with.</p>
+
+              {notice && !error && (
+                <div className="lgn-notice" role="status">
+                  <i className="bi bi-check-circle-fill"></i>
+                  <span>{notice}</span>
+                </div>
+              )}
 
               {error && (
                 <div className="lgn-error" role="alert">

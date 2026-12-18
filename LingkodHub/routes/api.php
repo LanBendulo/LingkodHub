@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\BookingController;
 use App\Http\Controllers\Api\HighlightsController;
 use App\Http\Controllers\Api\MessageController;
 use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\Provider\BookingController as ProviderBookingController;
 use App\Http\Controllers\Api\Provider\EarningsController;
@@ -37,6 +38,8 @@ use Illuminate\Support\Facades\Route;
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 Route::post('/register', RegisterResidentController::class)->middleware('throttle:10,1');
 Route::post('/register/provider', RegisterProviderController::class)->middleware('throttle:10,1');
+Route::post('/forgot-password', [PasswordResetController::class, 'forgot'])->middleware('throttle:5,1');
+Route::post('/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:10,1');
 Route::get('/service-categories', [ServiceCategoryController::class, 'index']);
 Route::get('/barangays', [BarangayController::class, 'index']);
 // Public platform rules (provider sign-ups open, late-cancel and auto-confirm hours).

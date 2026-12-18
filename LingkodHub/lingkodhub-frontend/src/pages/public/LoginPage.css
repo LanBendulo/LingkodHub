@@ -138,6 +138,25 @@
   margin-top: 0.1rem;
 }
 
+/* Shown after a password change */
+.lgn-notice {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  margin-bottom: 1.25rem;
+  padding: 0.8rem 1rem;
+  border-radius: 12px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+  font-size: 0.9375rem;
+  font-weight: 550;
+}
+
+.lgn-notice i {
+  margin-top: 0.1rem;
+}
+
 .lgn-label {
   display: block;
   margin-bottom: 0.45rem;
@@ -188,6 +207,12 @@
   font-size: 1rem;
   color: var(--pl-ink);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* Edge's own reveal button; the form has its own eye button */
+.lgn-field input::-ms-reveal,
+.lgn-field input::-ms-clear {
+  display: none;
 }
 
 .lgn-field input::placeholder {

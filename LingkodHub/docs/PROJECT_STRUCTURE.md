@@ -120,7 +120,7 @@ pages/               one file per screen, by role, then by topic (table below)
 | URL | File |
 |---|---|
 | `/` | `LandingPage.jsx` (styles in `LandingPage.css`, lp-; real figures and latest reviews from `GET /api/highlights`) |
-| `/login`, `/forgot-password` | `LoginPage.jsx` (styles in `LoginPage.css`, lgn-), `ForgotPassword.jsx` |
+| `/login`, `/forgot-password`, `/reset-password` | `LoginPage.jsx` (styles in `LoginPage.css`, lgn-), `ForgotPassword.jsx`, `ResetPassword.jsx` (both reuse the login card; their own styles in `PasswordReset.css`, pw-) |
 | `/register/resident`, `/register/provider` | `RegisterResident.jsx`, `RegisterProvider.jsx` |
 
 **Resident:** `pages/resident/`

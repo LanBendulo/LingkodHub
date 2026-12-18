@@ -25,6 +25,25 @@ everything lives and which file shows which page. The database diagram is in [do
    taken, run `start-dev.bat 8001 5174`.
 4. Log in with a demo account (password `demo123`): `resident@demo.com`, `provider@demo.com` or `admin@demo.com`.
 
+## Email (password reset)
+
+"Forgot password?" emails a link to the website's `/reset-password` page. The link expires after 60 minutes and
+works once.
+
+- `FRONTEND_URL` in `.env` must be the website's address, so the link opens the right page
+  (`http://localhost:5174` if you started with `start-dev.bat 8001 5174`).
+- With `MAIL_MAILER=log` (the default) nothing is sent: the email is written to `storage/logs/laravel.log`.
+  Search it for `reset-password?token` to find the link.
+- To send real email, set the SMTP settings in `.env`, for example for Gmail with an app password:
+  ```
+  MAIL_MAILER=smtp
+  MAIL_HOST=smtp.gmail.com
+  MAIL_PORT=587
+  MAIL_USERNAME=your.address@gmail.com
+  MAIL_PASSWORD=your-16-character-app-password
+  MAIL_FROM_ADDRESS=your.address@gmail.com
+  ```
+
 ## Tests
 
 - API: `php artisan test`

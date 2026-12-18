@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use App\Notifications\ResetPasswordNotification;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
@@ -57,6 +58,12 @@ class User extends Authenticatable
             'password' => 'hashed',
             'status_changed_at' => 'datetime',
         ];
+    }
+
+    /** The "forgot password" email, with a link to the website's reset page. */
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new ResetPasswordNotification($token));
     }
 
     /** The admin who last suspended, reactivated, archived or restored this account. */
