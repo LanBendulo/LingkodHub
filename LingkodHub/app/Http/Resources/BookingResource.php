@@ -10,6 +10,7 @@ use App\Models\PriceAdjustment;
 use App\Models\Service;
 use App\Models\Setting;
 use App\Services\BookingSchedule;
+use App\Services\JobTimes;
 use App\Services\PaymentService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -85,7 +86,11 @@ class BookingResource extends JsonResource
             'platformFee' => $fee,
             'totalAmount' => $total,
             'createdAt' => $this->created_at?->toIso8601String(),
+            'startedAt' => $this->started_at?->toIso8601String(),
             'markedDoneAt' => $this->marked_done_at?->toIso8601String(),
+            // How long the job really took, from Start to Mark as done.
+            'actualMinutes' => $this->actual_minutes,
+            'actualTime' => $this->actual_minutes === null ? null : JobTimes::label(max(1, $this->actual_minutes)),
             'autoConfirmAt' => $this->autoConfirmAt()?->toIso8601String(),
             'dispute' => $this->whenLoaded('dispute', fn () => $this->dispute?->toData($this->relationLoaded('images') ? $this->images : null)),
             // A completed job can still be reported until then (detail page only, when there is no report yet).

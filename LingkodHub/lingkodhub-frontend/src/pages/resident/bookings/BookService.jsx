@@ -148,10 +148,13 @@ const BookService = () => {
   const perUnitService = !!service?.priceUnit;
   const units = perUnitService ? quantity : 1;
   const subtotal = service ? Math.round(service.providerPrice * units * 100) / 100 : 0;
-  // How long the job can take (it blocks the provider that long): longer for more units.
+  // How long the job can take (it blocks the provider that long): the provider's usual time if they set one,
+  // otherwise the catalogue estimate; longer for more units.
+  const per = perUnitService ? ` per ${service.priceUnit}` : '';
+  const usualTime = service?.usualTime ? `About ${service.usualTime}${per} with this provider` : `${service?.estimatedDuration}${per}`;
   const durationText = !service ? '' : perUnitService && units > 1
-    ? `Up to ${formatMinutes(service.durationMinutes * units)} (${service.estimatedDuration} per ${service.priceUnit})`
-    : service.estimatedDuration;
+    ? `Up to ${formatMinutes(service.durationMinutes * units)} (${service.usualTime ? `about ${service.usualTime}` : service.estimatedDuration}${per})`
+    : usualTime;
 
   const changeQuantity = (value) => {
     const max = service?.maxQuantity ?? 1;
@@ -538,7 +541,7 @@ const BookService = () => {
                         <p className="step-description" style={{ marginBottom: '0.75rem' }}>{service.description}</p>
                         <div className="service-meta-row">
                           <span className="duration-chip">
-                            <i className="bi bi-clock"></i> {service.estimatedDuration}
+                            <i className="bi bi-clock"></i> {usualTime}
                           </span>
                           <span className="pricing-chip" style={{ color: pricingBadge.color, background: pricingBadge.bg }}>
                             <i className={`bi ${pricingBadge.icon}`}></i>

@@ -1,0 +1,21 @@
+/* Job times (jt-): the provider's usual time per service on Services & Prices, and real times on admin Reports. */
+.jt-box { border-top: 1px dashed #e2e8f0; padding-top: 0.625rem; font-size: 0.8125rem; color: #475569; display: grid; gap: 0.375rem; }
+.jt-usual { display: flex; align-items: baseline; gap: 0.375rem; flex-wrap: wrap; }
+.jt-usual strong { color: #0f172a; }
+.jt-tag { font-size: 0.6875rem; font-weight: 600; border-radius: 999px; padding: 0.0625rem 0.5rem; background: #f1f5f9; color: #475569; }
+.jt-tag-own { background: #eff6ff; color: #1d4ed8; }
+.jt-real { line-height: 1.45; }
+.jt-suggest { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; border-radius: 0.375rem; padding: 0.375rem 0.5rem; }
+.jt-suggest button { border: 1px solid #16a34a; background: #fff; color: #166534; font-weight: 600; font-size: 0.75rem; border-radius: 0.375rem; padding: 0.1875rem 0.625rem; cursor: pointer; }
+.jt-suggest button:disabled { opacity: 0.6; cursor: default; }
+.jt-warn { color: #b45309; }
+.jt-table-wrap { overflow-x: auto; }
+.jt-table-wrap .pv-table { min-width: 720px; }
+.jt-flag { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; font-weight: 600; border-radius: 999px; padding: 0.125rem 0.5rem; white-space: nowrap; }
+.jt-flag-slower { background: #fef2f2; color: #b91c1c; }
+.jt-flag-faster { background: #fffbeb; color: #b45309; }
+.jt-flag-ok { background: #f0fdf4; color: #166534; }
+.jt-flag-few { background: #f1f5f9; color: #475569; }
+.jt-sub { display: block; font-size: 0.75rem; color: #64748b; }
+.jt-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.jt-preview { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 0.5rem; padding: 0.5rem 0.75rem; font-size: 0.8125rem; color: #334155; }

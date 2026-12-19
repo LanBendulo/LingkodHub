@@ -7,6 +7,7 @@ import {
 import { useProviderRequests } from '../../../hooks/useProviderRequests';
 import { SuggestServiceDialog, SuggestionList } from '../../../components/provider/ProviderRequests';
 import '../ProviderPages.css';
+import '../../../styles/job-times.css';
 import '../../../styles/cards-and-charts.css';
 
 const firstError = (err) => {
@@ -14,10 +15,47 @@ const firstError = (err) => {
   return errors ? Object.values(errors)[0][0] : getErrorMessage(err);
 };
 
-/** Add a service, or edit an offered one: price (inside the service's range) and experience. */
+const unitSuffix = (service) => (service?.priceUnit ? ` per ${service.priceUnit}` : '');
+
+/**
+ * A service's usual time: how long new bookings keep the provider busy (their own time or LingkodHub's estimate),
+ * their typical real time once they have finished enough jobs, and a one-tap suggestion.
+ */
+const ServiceTime = ({ service, busy, onUse }) => {
+  const t = service.time;
+  const left = t.jobsNeeded - t.timedJobs;
+  return (
+    <div className="jt-box">
+      <div className="jt-usual">
+        <i className="bi bi-stopwatch" aria-hidden="true"></i>
+        <span>Usual time <strong>{t.label}{unitSuffix(service)}</strong></span>
+        <span className={`jt-tag ${t.ownMinutes ? 'jt-tag-own' : ''}`}>{t.ownMinutes ? 'Your own' : "LingkodHub's estimate"}</span>
+      </div>
+      {t.ownOutOfRange && (
+        <div className="jt-warn">
+          <i className="bi bi-exclamation-triangle-fill me-1"></i>LingkodHub changed the estimate for this service, so bookings use {t.label} until you choose again.
+        </div>
+      )}
+      <div className="jt-real">
+        {t.typicalMinutes !== null
+          ? <>Your jobs usually take <strong>{t.typicalLabel}</strong>{unitSuffix(service)} (from {t.timedJobs} finished job{t.timedJobs === 1 ? '' : 's'}).</>
+          : <>Your real time shows after {left} more finished job{left === 1 ? '' : 's'} ({t.timedJobs} of {t.jobsNeeded} so far).</>}
+      </div>
+      {t.suggestedMinutes !== null && (
+        <div className="jt-suggest">
+          <span><i className="bi bi-lightbulb me-1"></i>Suggested usual time: <strong>{t.suggestedLabel}</strong></span>
+          <button type="button" onClick={() => onUse(service, t.suggestedMinutes)} disabled={busy}>Use {t.suggestedLabel}</button>
+        </div>
+      )}
+    </div>
+  );
+};
+
+/** Add a service, or edit an offered one: price (inside the service's range), usual time and experience. */
 const ServiceDialog = ({ catalog, editing, onClose, onSaved, onSuggest }) => {
   const [serviceId, setServiceId] = useState(editing ? editing.serviceId : '');
   const [price, setPrice] = useState(editing ? String(editing.price) : '');
+  const [minutes, setMinutes] = useState(editing ? String(editing.time.minutes) : '');
   const [experience, setExperience] = useState(editing?.experience ?? '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -39,6 +77,7 @@ const ServiceDialog = ({ catalog, editing, onClose, onSaved, onSuggest }) => {
     setError('');
     try {
       const body = { price: value, experience: experience.trim() || null };
+      if (editing && Number(minutes) !== editing.time.minutes) body.duration_minutes = Number(minutes);
       const { data } = editing
         ? await api.patch(`/provider/services/${editing.id}`, body)
         : await api.post('/provider/services', { service_id: service.id, ...body });
@@ -76,7 +115,7 @@ const ServiceDialog = ({ catalog, editing, onClose, onSaved, onSuggest }) => {
           )}
           {service && (
             <p className="pv-hint" style={{ marginTop: 0 }}>
-              {service.description} · Usually takes {service.estimatedDuration}.
+              {service.description} · Usually takes {service.estimatedDuration}{unitSuffix(service)}.
             </p>
           )}
           <div className="pv-field">
@@ -104,6 +143,24 @@ const ServiceDialog = ({ catalog, editing, onClose, onSaved, onSuggest }) => {
               </div>
             )}
           </div>
+          {editing && (
+            <div className="pv-field">
+              <label htmlFor="pv-minutes">Your usual time{unitSuffix(editing)}</label>
+              <select id="pv-minutes" className="pv-input" value={minutes} onChange={(e) => { setMinutes(e.target.value); setError(''); }} disabled={saving}>
+                {editing.time.options.map((o) => (
+                  <option key={o.minutes} value={o.minutes}>
+                    {o.label}{o.minutes === editing.time.catalogMinutes ? " (LingkodHub's estimate)" : ''}
+                    {o.minutes === editing.time.suggestedMinutes ? ' (suggested)' : ''}
+                  </option>
+                ))}
+              </select>
+              <div className="pv-hint">
+                New bookings keep you busy this long{editing.priceUnit ? ` for each ${editing.priceUnit}` : ''}, so residents can&apos;t book
+                you for overlapping times. Residents see it on your profile. Pick what a job really takes you, travel not included.
+                Jobs already booked keep their time.
+              </div>
+            </div>
+          )}
           <div className="pv-field">
             <label htmlFor="pv-experience">Your experience with this service (optional)</label>
             <textarea id="pv-experience" className="pv-input" rows={3} maxLength={1000} value={experience}
@@ -155,12 +212,12 @@ const ServicesManagement = () => {
   const services = useMemo(() => data?.services ?? [], [data]);
   const shown = services.filter((s) => s.isAvailable).length;
 
-  const toggle = async (service) => {
+  const patch = async (service, body) => {
     setBusyId(service.id);
     setError('');
     setNotice('');
     try {
-      const { data: res } = await api.patch(`/provider/services/${service.id}`, { is_available: !service.isAvailable });
+      const { data: res } = await api.patch(`/provider/services/${service.id}`, body);
       setData(res.data);
       setNotice(res.message);
     } catch (err) {
@@ -169,6 +226,8 @@ const ServicesManagement = () => {
       setBusyId(null);
     }
   };
+  const toggle = (service) => patch(service, { is_available: !service.isAvailable });
+  const applyTime = (service, minutes) => patch(service, { duration_minutes: minutes });
 
   return (
     <ProviderLayout>
@@ -247,7 +306,7 @@ const ServicesManagement = () => {
                   <div className="pv-service-icon"><i className={`bi ${service.categoryIcon || 'bi-tools'}`}></i></div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div className="pv-service-name">{service.name}</div>
-                    <div className="pv-service-cat">{service.category} · {service.estimatedDuration}</div>
+                    <div className="pv-service-cat">{service.category}</div>
                   </div>
                   <span className="pv-badge" style={service.isAvailable ? { color: '#166534', background: '#dcfce7' } : { color: '#475569', background: '#f1f5f9' }}>
                     {service.isAvailable ? 'Bookable' : 'Hidden'}
@@ -275,10 +334,11 @@ const ServicesManagement = () => {
                   <span><i className="bi bi-check2-all me-1"></i>{service.completedJobs} completed</span>
                   <span><i className="bi bi-calendar-check me-1"></i>{service.openBookings} open</span>
                 </div>
+                <ServiceTime service={service} busy={busyId === service.id} onUse={applyTime} />
                 {!service.isActive && <div className="pv-hint" style={{ color: '#b45309' }}>LingkodHub has paused this service, so residents can&apos;t book it.</div>}
                 <div className="pv-service-actions">
                   <button type="button" className="pv-button pv-outline" onClick={() => { setDialog({ editing: service }); setNotice(''); }}>
-                    <i className="bi bi-pencil"></i> {isQuote(service) ? 'Edit fee' : 'Edit price'}
+                    <i className="bi bi-pencil"></i> {isQuote(service) ? 'Edit fee & time' : 'Edit price & time'}
                   </button>
                   <label className="pv-toggle">
                     <input type="checkbox" checked={service.isAvailable} onChange={() => toggle(service)} disabled={busyId === service.id} />

@@ -134,8 +134,8 @@ class BookingController extends Controller
                 'barangay' => "{$provider->business_name} does not serve {$data['barangay']}. Please choose a provider who covers your barangay.",
             ]);
         }
-        // How long the job keeps the provider busy: the service's duration, times the units for per-unit services.
-        $minutes = $service->jobMinutes($quantity);
+        // How long the job keeps the provider busy: their usual time for the service (or the catalogue's), times the units.
+        $minutes = $providerService->jobMinutes($quantity);
         $schedule->ensureBookable($provider, $data['booking_date'], $data['booking_time'], minutes: $minutes);
 
         $alreadyRequested = Booking::query()

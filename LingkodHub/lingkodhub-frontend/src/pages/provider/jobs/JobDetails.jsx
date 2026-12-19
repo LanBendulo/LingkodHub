@@ -246,7 +246,9 @@ const JobDetails = () => {
                 ['bi-tag-fill', 'Category', booking.service.category, 'detail-icon-service'],
                 ['bi-calendar-event', 'Date', formatBookingDate(booking.date), 'detail-icon-date'],
                 ['bi-clock', 'Time', formatTimeRange(booking), 'detail-icon-date'],
-                ['bi-hourglass-split', 'Duration', `Up to ${booking.duration}${booking.quantityLabel ? ` (${booking.quantityLabel})` : ''}`, 'detail-icon-service'],
+                booking.actualTime
+                  ? ['bi-stopwatch', 'Time Taken', `${booking.actualTime} (booked for up to ${booking.duration})`, 'detail-icon-service']
+                  : ['bi-hourglass-split', 'Duration', `Up to ${booking.duration}${booking.quantityLabel ? ` (${booking.quantityLabel})` : ''}`, 'detail-icon-service'],
                 ['bi-wallet2', 'Payment', paymentLabel(booking.payment?.method), 'detail-icon-price'],
               ].map(([icon, label, value, iconClass]) => (
                 <div key={label} className="booking-detail-item">

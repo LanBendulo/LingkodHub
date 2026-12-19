@@ -64,12 +64,6 @@ class Service extends Model
             : [(float) $this->min_price, (float) $this->max_price];
     }
 
-    /** How long a booking keeps the provider busy: the service's duration, times the units for per-unit services. */
-    public function jobMinutes(int $quantity = 1): int
-    {
-        return (int) $this->duration_minutes * ($this->isPerUnit() ? max(1, $quantity) : 1);
-    }
-
     /**
      * How the price is counted, for API output: 'job' (one price), 'unit' (per item, with the most a resident
      * can book at once) or 'quote' (the provider's price is an inspection fee; the repair is quoted on site,

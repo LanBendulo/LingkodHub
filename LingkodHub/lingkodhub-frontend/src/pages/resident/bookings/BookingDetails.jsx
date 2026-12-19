@@ -283,10 +283,12 @@ const BookingDetails = () => {
                       </div>
                     </div>
                     <div className="detail-item">
-                      <i className="bi bi-hourglass-split"></i>
+                      <i className={`bi ${booking.actualTime ? 'bi-stopwatch' : 'bi-hourglass-split'}`}></i>
                       <div>
-                        <div className="detail-label">Estimated Duration</div>
-                        <div className="detail-value">Up to {booking.duration}{booking.quantityLabel && ` for ${booking.quantityLabel}`}</div>
+                        <div className="detail-label">{booking.actualTime ? 'Time Taken' : 'Estimated Duration'}</div>
+                        <div className="detail-value">
+                          {booking.actualTime ?? `Up to ${booking.duration}`}{booking.quantityLabel && ` for ${booking.quantityLabel}`}
+                        </div>
                       </div>
                     </div>
                   </div>

@@ -108,6 +108,8 @@ class Booking extends Model
             'response_reminder_sent_at' => 'datetime',
             'reminder_sent_at' => 'datetime',
             'overdue_notified_at' => 'datetime',
+            'started_at' => 'datetime',
+            'actual_minutes' => 'integer',
             'marked_done_at' => 'datetime',
             'completed_at' => 'datetime',
             'auto_confirm_at' => 'datetime',
@@ -347,6 +349,13 @@ class Booking extends Model
     public function changeStatus(string $status, ?User $by, ?string $remarks = null): void
     {
         $this->status = $status;
+        // Real job time: from Start to Mark as done.
+        if ($status === self::STATUS_IN_PROGRESS) {
+            $this->started_at ??= now();
+        }
+        if ($status === self::STATUS_FOR_CONFIRMATION && $this->started_at) {
+            $this->actual_minutes = max(0, (int) $this->started_at->diffInMinutes($this->marked_done_at ?? now()));
+        }
         if ($status === self::STATUS_COMPLETED) {
             $this->completed_at ??= now();
         }

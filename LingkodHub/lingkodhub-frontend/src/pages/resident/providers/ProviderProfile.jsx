@@ -238,8 +238,10 @@ const ProviderProfile = () => {
                         <div className="service-details-row">
                           <div className="service-detail">
                             <i className="bi bi-clock"></i>
-                            <span className="detail-label">Estimated Duration</span>
-                            <span className="detail-value">{service.estimatedDuration}</span>
+                            <span className="detail-label">{service.usualTime ? 'Usual Time Here' : 'Estimated Duration'}</span>
+                            <span className="detail-value" title={service.usualTime ? `This provider's own usual time. LingkodHub's estimate: ${service.estimatedDuration}.` : undefined}>
+                              {service.usualTime ? `About ${service.usualTime}` : service.estimatedDuration}{service.priceUnit ? ` per ${service.priceUnit}` : ''}
+                            </span>
                           </div>
                           <div className="service-detail">
                             <i className="bi bi-graph-up-arrow"></i>

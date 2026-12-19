@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Services\JobTimes;
 use Illuminate\Http\Request;
 
 /**
@@ -45,6 +46,9 @@ class ProviderPublicProfileResource extends ProviderListingResource
                 'estimatedDuration' => $ps->service->estimated_duration,
                 'price' => (float) $ps->price,
                 ...$ps->service->pricingData(),
+                // How long a job keeps this provider busy (per unit), and their own usual time when they set one.
+                'durationMinutes' => $ps->minutes(),
+                'usualTime' => $ps->duration_minutes ? JobTimes::label($ps->minutes()) : null,
                 'basePrice' => (float) $ps->service->base_price,
                 'minPrice' => (float) $ps->service->min_price,
                 'maxPrice' => (float) $ps->service->max_price,

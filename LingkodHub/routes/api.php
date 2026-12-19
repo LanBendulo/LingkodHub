@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\Admin\BookingMonitorController;
 use App\Http\Controllers\Api\Admin\DisputeController;
 use App\Http\Controllers\Api\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Api\Admin\SettlementController;
+use App\Http\Controllers\Api\Admin\JobTimesController as AdminJobTimesController;
 use App\Http\Controllers\Api\Admin\ProviderRequestController as AdminProviderRequestController;
 use App\Http\Controllers\Api\Admin\ProviderReviewController;
 use App\Http\Controllers\Api\AccountController;
@@ -153,6 +154,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/demand', [DemandController::class, 'show']);
         Route::get('/reports', [ReportController::class, 'summary']);
         Route::get('/reports/{type}.csv', [ReportController::class, 'download'])->whereIn('type', ReportController::TYPES);
+        Route::get('/job-times', [AdminJobTimesController::class, 'index']);
+        Route::patch('/services/{service}/estimate', [AdminJobTimesController::class, 'update']);
 
         Route::get('/users', [AdminUserController::class, 'index']);
         Route::get('/users/{user}', [AdminUserController::class, 'show'])->withTrashed();

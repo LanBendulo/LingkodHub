@@ -118,7 +118,7 @@ class ProviderDirectoryController extends Controller
             ? $profile->providerServices()->with('service')->find($data['service'])
             : null;
         $minutes = $booking?->duration_minutes
-            ?? $offered?->service->jobMinutes(min((int) ($data['quantity'] ?? 1), $offered->service->pricingData()['maxQuantity']))
+            ?? $offered?->jobMinutes(min((int) ($data['quantity'] ?? 1), $offered->service->pricingData()['maxQuantity']))
             ?? 60;
 
         return response()->json(['data' => $schedule->slots($profile, $data['date'], $booking?->id, $minutes)]);

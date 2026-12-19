@@ -2,6 +2,7 @@ import { useState } from 'react';
 import AdminLayout from '../../../layouts/AdminLayout';
 import api, { getErrorMessage } from '../../../api/client';
 import { useAdminReport } from '../../../hooks/useAdminReport';
+import JobTimesCard from './JobTimesCard';
 import { statusMeta } from '../../../utils/bookings';
 import { peso } from '../../../utils/providers';
 import { REPORT_TYPES, daysBetween, formatPeriod, periodProblem, reportPresets } from '../../../utils/reportPeriods';
@@ -244,6 +245,8 @@ const Reports = () => {
           </div>
         </div>
       )}
+
+      <JobTimesCard />
     </AdminLayout>
   );
 };
