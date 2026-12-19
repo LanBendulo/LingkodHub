@@ -1,0 +1,324 @@
+/* Review modal, provider replies and "Edited" labels (rv- prefix: all CSS here is global). */
+
+.rv-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(15, 23, 42, 0.5);
+  backdrop-filter: blur(4px);
+}
+
+.rv-modal {
+  width: 100%;
+  max-width: 480px;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  background: #ffffff;
+  border-radius: 0.75rem;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+.rv-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.rv-modal-head h3 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.rv-close {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: #64748b;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.rv-close:hover:not(:disabled) {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.rv-modal-body {
+  padding: 1.25rem 1.5rem;
+}
+
+.rv-intro {
+  margin: 0 0 1rem;
+  color: #0f172a;
+  font-size: 0.9375rem;
+}
+
+.rv-label {
+  display: block;
+  margin: 1rem 0 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.rv-reply-form .rv-label {
+  margin-top: 0;
+}
+
+.rv-textarea {
+  display: block;
+  width: 100%;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  font: inherit;
+  font-size: 0.9375rem;
+  color: #0f172a;
+  resize: vertical;
+}
+
+.rv-textarea:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+.rv-count {
+  font-size: 0.75rem;
+  color: #64748b;
+  text-align: right;
+}
+
+.rv-modal-body > .rv-count {
+  margin-top: 0.25rem;
+}
+
+.rv-error {
+  margin: 0.625rem 0 0;
+  color: #dc2626;
+  font-size: 0.875rem;
+}
+
+.rv-modal-foot {
+  display: flex;
+  gap: 0.75rem;
+  padding: 1.25rem 1.5rem;
+  border-top: 1px solid #e2e8f0;
+}
+
+.rv-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem;
+  border-radius: 0.625rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rv-btn-light,
+.rv-btn-sm.rv-btn-light {
+  background: #ffffff;
+  border: 2px solid #e2e8f0;
+  color: #475569;
+}
+
+.rv-btn-light:hover:not(:disabled) {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.rv-btn-star {
+  border: none;
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+  color: #ffffff;
+}
+
+.rv-btn-star:hover:not(:disabled) {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+}
+
+.rv-btn:disabled,
+.rv-btn-sm:disabled,
+.rv-link:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Small buttons used beside reviews */
+.rv-btn-sm {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.875rem;
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.rv-btn-sm.rv-btn-light {
+  border-width: 1px;
+}
+
+.rv-btn-primary {
+  border: 1px solid #2563eb;
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.rv-btn-primary:hover:not(:disabled) {
+  background: #1d4ed8;
+}
+
+.rv-btn-outline {
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.rv-btn-outline:hover:not(:disabled) {
+  background: #dbeafe;
+}
+
+.rv-btn-danger {
+  border: 1px solid #dc2626;
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.rv-btn-danger:hover:not(:disabled) {
+  background: #b91c1c;
+}
+
+.rv-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0;
+  border: none;
+  background: none;
+  color: #2563eb;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rv-link:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.rv-link-danger {
+  color: #dc2626;
+}
+
+/* "Edited" label */
+.rv-edited {
+  display: inline-block;
+  padding: 0.0625rem 0.4375rem;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.5;
+  vertical-align: middle;
+  cursor: help;
+}
+
+.rv-muted {
+  color: #64748b;
+}
+
+/* A provider's reply under a review */
+.rv-reply {
+  margin-top: 0.75rem;
+  padding: 0.75rem 0.875rem;
+  border-left: 3px solid #2563eb;
+  border-radius: 0 0.5rem 0.5rem 0;
+  background: #f8fafc;
+  text-align: left;
+}
+
+.rv-reply-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  color: #0f172a;
+}
+
+.rv-reply-head i {
+  color: #2563eb;
+}
+
+.rv-reply-text {
+  margin: 0.375rem 0 0;
+  color: #334155;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.rv-reply-open {
+  margin-top: 0.75rem;
+}
+
+.rv-reply-form {
+  margin-top: 0.75rem;
+}
+
+.rv-reply-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.875rem;
+  margin-top: 0.5rem;
+}
+
+.rv-reply-form .rv-reply-actions .rv-count {
+  margin-right: auto;
+}
+
+.rv-confirm {
+  justify-content: flex-start;
+  font-size: 0.8125rem;
+  color: #0f172a;
+}
+
+/* Edit button beside a resident's own review */
+.rv-edit-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  margin-top: 0.75rem;
+  font-size: 0.8125rem;
+  color: #64748b;
+}
+
+@media (max-width: 480px) {
+  .rv-modal-foot {
+    flex-direction: column-reverse;
+  }
+}

@@ -2,11 +2,14 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import ProviderLayout from '../../../layouts/ProviderLayout';
 import { Stars } from '../../../components/reviews/Stars';
+import ReplyEditor from '../../../components/reviews/ReplyEditor';
+import { EditedTag } from '../../../components/reviews/ReviewReply';
 import { useReviewList } from '../../../hooks/useReviewList';
 import { formatRating } from '../../../utils/providers';
 import { formatBookingDate, formatDateTime } from '../../../utils/bookings';
 import '../../../styles/page-base.css'; // kpi-card styles
 import '../ProviderPages.css';
+import '../../../styles/cards-and-charts.css'; // pv-alert
 
 const BAR_COLORS = {
   5: 'linear-gradient(90deg, #10b981 0%, #34d399 100%)',
@@ -29,9 +32,12 @@ const filterStyle = (active) => ({
 
 const ProviderReviews = () => {
   const [rating, setRating] = useState('');
+  const [replied, setReplied] = useState('');
   const [sort, setSort] = useState('newest');
   const [page, setPage] = useState(1);
-  const { reviews, meta, summary, loading, error } = useReviewList('/provider/reviews', { rating, sort, page });
+  const [notice, setNotice] = useState('');
+  const { reviews, meta, summary, loading, error, reload, replace } = useReviewList('/provider/reviews', { rating, replied, sort, page });
+  const awaitingReply = meta?.awaitingReplyCount ?? 0;
 
   const total = summary?.totalReviews ?? 0;
   const breakdown = summary?.breakdown ?? {};
@@ -39,7 +45,9 @@ const ProviderReviews = () => {
   const percent = (count) => (total ? Math.round((count / total) * 100) : 0);
   const lastPage = meta?.last_page ?? 1;
 
-  const chooseRating = (value) => { setRating(value); setPage(1); };
+  const chooseRating = (value) => { setRating(value); setReplied(''); setPage(1); };
+  const showNeedsReply = () => { setReplied(replied === 'no' ? '' : 'no'); setRating(''); setPage(1); };
+  const replySaved = (review, message) => { setNotice(message); replace(review); reload(); };
 
   return (
     <ProviderLayout>
@@ -178,7 +186,10 @@ const ProviderReviews = () => {
         </h2>
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
           <div role="group" aria-label="Filter by rating" style={{ display: 'flex', gap: '0.375rem', flexWrap: 'wrap' }}>
-            <button type="button" style={filterStyle(rating === '')} onClick={() => chooseRating('')}>All ({total})</button>
+            <button type="button" style={filterStyle(rating === '' && replied === '')} onClick={() => chooseRating('')}>All ({total})</button>
+            <button type="button" style={filterStyle(replied === 'no')} onClick={showNeedsReply} aria-pressed={replied === 'no'}>
+              <i className="bi bi-reply"></i> Needs a reply ({awaitingReply})
+            </button>
             {[5, 4, 3, 2, 1].map((stars) => (
               <button key={stars} type="button" style={filterStyle(rating === stars)} onClick={() => chooseRating(stars)}>
                 {stars} <i className="bi bi-star-fill" style={{ color: '#fbbf24' }}></i>
@@ -199,6 +210,12 @@ const ProviderReviews = () => {
         </div>
       </div>
 
+      {notice && (
+        <div className="pv-alert pv-alert-success" role="status">
+          <i className="bi bi-check-circle me-1"></i>{notice}
+        </div>
+      )}
+
       <div className="notification-timeline" style={{ opacity: loading && reviews.length ? 0.6 : 1 }}>
         {error ? (
           <p style={{ color: '#dc2626', padding: '1.5rem' }}>{error}</p>
@@ -208,7 +225,9 @@ const ProviderReviews = () => {
           <div style={{ padding: '2.5rem 1.5rem', textAlign: 'center', color: '#64748b' }}>
             <i className="bi bi-star" style={{ fontSize: '2rem', color: '#cbd5e1' }}></i>
             <p style={{ margin: '0.5rem 0 0' }}>
-              {total ? 'No reviews with this rating.' : 'No reviews yet. Residents can rate you after you complete a job.'}
+              {!total
+                ? 'No reviews yet. Residents can rate you after you complete a job.'
+                : replied === 'no' ? 'You have replied to every review.' : 'No reviews with this rating.'}
             </p>
           </div>
         ) : (
@@ -231,11 +250,12 @@ const ProviderReviews = () => {
                       </Link>
                     </div>
                   </div>
-                  <span className="notification-time">{formatDateTime(review.createdAt)}</span>
+                  <span className="notification-time">{formatDateTime(review.createdAt)} <EditedTag at={review.editedAt} /></span>
                 </div>
                 <div className="notification-message">
                   {review.review ? `“${review.review}”` : <em style={{ color: '#94a3b8' }}>No written review.</em>}
                 </div>
+                <ReplyEditor review={review} businessName={review.provider.businessName} onSaved={replySaved} />
               </div>
             </div>
           ))

@@ -1359,3 +1359,8 @@
   margin-bottom: 0.25rem;
 }
 .pp-days-off-item { font-size: 0.875rem; color: #78350f; font-weight: 600; }
+
+/* The provider's reply under a review card (component styles in components/reviews/Reviews.css) */
+.review-card .rv-reply {
+  background: #ffffff;
+}

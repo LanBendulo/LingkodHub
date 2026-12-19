@@ -91,6 +91,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/bookings/{booking}/review', [ReviewController::class, 'store'])->middleware('throttle:20,1');
         Route::post('/bookings/{booking}/payment', [PaymentController::class, 'submit'])->middleware('throttle:10,1');
         Route::get('/reviews', [ReviewController::class, 'index']);
+        Route::put('/reviews/{review}', [ReviewController::class, 'update'])->whereNumber('review')->middleware('throttle:20,1');
     });
 
     // Residents only: their home page summary and their own profile
@@ -133,6 +134,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/days-off/{dayOff}', [ProviderScheduleController::class, 'destroyDayOff'])->whereNumber('dayOff');
 
         Route::get('/reviews', [ReceivedReviewController::class, 'index']);
+        Route::put('/reviews/{review}/reply', [ReceivedReviewController::class, 'reply'])->whereNumber('review')->middleware('throttle:30,1');
+        Route::delete('/reviews/{review}/reply', [ReceivedReviewController::class, 'destroyReply'])->whereNumber('review');
         Route::get('/earnings', EarningsController::class);
     });
 

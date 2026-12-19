@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import MarketplaceLayout from '../../../layouts/MarketplaceLayout';
 import ProviderAvatar from '../../../components/marketplace/ProviderAvatar';
-import { StarPicker, Stars } from '../../../components/reviews/Stars';
+import { Stars } from '../../../components/reviews/Stars';
+import ReviewModal from '../../../components/reviews/ReviewModal';
+import ReviewReply, { EditedTag } from '../../../components/reviews/ReviewReply';
+import { formatReviewDate } from '../../../utils/reviews';
 import BookingChat from '../../../components/messages/BookingChat';
 import PaymentCard from '../../../components/payments/PaymentCard';
 import JobConfirmation from '../../../components/bookings/JobConfirmation';
@@ -30,33 +33,21 @@ const BookingDetails = () => {
   const [actionError, setActionError] = useState('');
   const [notice, setNotice] = useState('');
 
-  const showReviewModal = searchParams.get('review') === '1' && !!booking?.can?.review;
-  const [rating, setRating] = useState(0);
-  const [reviewText, setReviewText] = useState('');
-  const [savingReview, setSavingReview] = useState(false);
+  // ?review=1 writes a new review; ?review=edit changes the one already posted.
+  const reviewParam = searchParams.get('review');
+  const reviewMode = reviewParam === '1' && booking?.can?.review ? 'new'
+    : reviewParam === 'edit' && booking?.review?.canEdit ? 'edit' : null;
 
   const openCancel = () => { setActionError(''); setSearchParams({ cancel: '1' }, { replace: true }); };
   const closeCancel = () => setSearchParams({}, { replace: true });
   const openReview = () => { setActionError(''); setSearchParams({ review: '1' }, { replace: true }); };
+  const openEditReview = () => setSearchParams({ review: 'edit' }, { replace: true });
   const closeReview = closeCancel;
 
-  const submitReview = async () => {
-    if (!rating) {
-      setActionError('Please choose a star rating.');
-      return;
-    }
-    setSavingReview(true);
-    setActionError('');
-    try {
-      const { data } = await api.post(`/bookings/${bookingId}/review`, { rating, review: reviewText.trim() || null });
-      setNotice(data.message);
-      closeReview();
-      reload(); // picks up the review and the provider's new rating
-    } catch (err) {
-      setActionError(getErrorMessage(err));
-    } finally {
-      setSavingReview(false);
-    }
+  const reviewSaved = (_review, message) => {
+    setNotice(message);
+    closeReview();
+    reload(); // picks up the review and the provider's new rating
   };
 
   const confirmCancelBooking = async () => {
@@ -180,11 +171,21 @@ const BookingDetails = () => {
                     <i className="bi bi-star-fill" style={{ color: '#fbbf24' }}></i>
                     Your Review
                   </h3>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
                     <Stars rating={booking.review.rating} size="1.125rem" />
                     <span className="lh-review-meta">Posted {formatDateTime(booking.review.createdAt)}</span>
+                    <EditedTag at={booking.review.editedAt} />
                   </div>
                   {booking.review.review && <p className="lh-review-quote">{booking.review.review}</p>}
+                  <ReviewReply reply={booking.review.reply} businessName={booking.provider.businessName} />
+                  {booking.review.canEdit && (
+                    <div className="rv-edit-row">
+                      <button type="button" className="rv-btn-sm rv-btn-outline" onClick={openEditReview}>
+                        <i className="bi bi-pencil"></i> Edit Review
+                      </button>
+                      <span>You can change it until {formatReviewDate(booking.review.editableUntil)}.</span>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -478,50 +479,15 @@ const BookingDetails = () => {
         </div>
       </div>
 
-      {/* Review Modal */}
-      {showReviewModal && (
-        <div className="modal-overlay-marketplace" onClick={() => !savingReview && closeReview()}>
-          <div className="modal-content-marketplace" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="review-title">
-            <div className="modal-header-marketplace">
-              <h3 id="review-title">Rate {booking.provider.businessName}</h3>
-              <button type="button" className="modal-close-btn" onClick={closeReview} disabled={savingReview} aria-label="Close">
-                <i className="bi bi-x"></i>
-              </button>
-            </div>
-            <div className="modal-body-marketplace">
-              <p>How was your {booking.service.name} on {formatBookingDate(booking.date)}?</p>
-              <StarPicker value={rating} onChange={(value) => { setRating(value); setActionError(''); }} disabled={savingReview} />
-              <label htmlFor="review-text" style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, marginTop: '1rem' }}>
-                Your review (optional)
-              </label>
-              <textarea
-                id="review-text"
-                className="form-input-enhanced"
-                rows={4}
-                maxLength={1000}
-                value={reviewText}
-                onChange={(e) => setReviewText(e.target.value)}
-                placeholder="What went well? Was the provider on time and was the problem fixed?"
-                style={{ width: '100%', margin: '0.375rem 0 0.25rem' }}
-              />
-              <div className="lh-review-meta" style={{ textAlign: 'right' }}>{reviewText.length}/1000</div>
-              <div className="lh-review-note">
-                <i className="bi bi-info-circle-fill"></i>
-                <span>Your review is public on the provider&apos;s profile with your first name and last initial. You can&apos;t change it after posting.</span>
-              </div>
-              {actionError && <p style={{ color: '#dc2626', margin: '0.75rem 0 0' }}>{actionError}</p>}
-            </div>
-            <div className="modal-footer-marketplace">
-              <button type="button" className="btn-modal-secondary" onClick={closeReview} disabled={savingReview}>
-                Not Now
-              </button>
-              <button type="button" className="btn-modal-danger btn-modal-review" onClick={submitReview} disabled={savingReview}>
-                <i className="bi bi-send"></i>
-                {savingReview ? 'Posting…' : 'Post Review'}
-              </button>
-            </div>
-          </div>
-        </div>
+      {reviewMode && (
+        <ReviewModal
+          bookingId={booking.id}
+          review={reviewMode === 'edit' ? booking.review : null}
+          businessName={booking.provider.businessName}
+          intro={`How was your ${booking.service.name} on ${formatBookingDate(booking.date)}?`}
+          onClose={closeReview}
+          onSaved={reviewSaved}
+        />
       )}
 
       {/* Cancel Modal */}

@@ -20,12 +20,18 @@ class ReviewResource extends JsonResource
         $provider = $providerService->provider;
         $providerOwner = $provider->user;
         $reviewer = $this->resident?->user;
+        $isAuthor = $this->resident_id !== null && $request->user()?->residentProfile?->id === $this->resident_id;
 
         return [
             'id' => $this->id,
             'rating' => $this->rating,
             'review' => $this->review,
             'createdAt' => $this->created_at?->toIso8601String(),
+            'editedAt' => $this->edited_at?->toIso8601String(),
+            // Only for the resident who wrote it: until when they can still change it.
+            'editableUntil' => $isAuthor ? $this->editableUntil()->toIso8601String() : null,
+            'canEdit' => $isAuthor && $this->isEditable(),
+            'reply' => $this->replyData(),
             'reviewer' => $reviewer
                 ? trim($reviewer->first_name.' '.mb_substr($reviewer->last_name, 0, 1).'.')
                 : null,

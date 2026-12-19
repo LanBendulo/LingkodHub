@@ -7,6 +7,9 @@ import JobConfirmation from '../../../components/bookings/JobConfirmation';
 import WorkPhotos from '../../../components/bookings/WorkPhotos';
 import PriceChange from '../../../components/bookings/PriceChange';
 import Reschedule from '../../../components/bookings/Reschedule';
+import { Stars } from '../../../components/reviews/Stars';
+import ReplyEditor from '../../../components/reviews/ReplyEditor';
+import { EditedTag } from '../../../components/reviews/ReviewReply';
 import api, { getErrorMessage } from '../../../api/client';
 import { useBooking } from '../../../hooks/useBooking';
 import { initials, perUnit, peso } from '../../../utils/providers';
@@ -162,6 +165,28 @@ const JobDetails = () => {
       <div className="provider-detail-grid">
         <div className="provider-detail-main">
           <JobConfirmation booking={booking} viewer="provider" onUpdated={() => {}} cardClassName="detail-card-provider" titleClassName="detail-card-title" />
+
+          {booking.review && (
+            <div className="detail-card-provider">
+              <h3 className="detail-card-title">
+                <i className="bi bi-star-fill" style={{ color: '#fbbf24' }}></i>
+                Resident&apos;s Review
+              </h3>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                <Stars rating={booking.review.rating} size="1.125rem" />
+                <span style={{ fontSize: '0.8125rem', color: '#64748b' }}>Posted {formatDateTime(booking.review.createdAt)}</span>
+                <EditedTag at={booking.review.editedAt} />
+              </div>
+              {booking.review.review
+                ? <p className="lh-review-quote">{booking.review.review}</p>
+                : <p style={{ margin: '0.5rem 0 0', color: '#94a3b8', fontStyle: 'italic', fontSize: '0.875rem' }}>No written review.</p>}
+              <ReplyEditor
+                review={booking.review}
+                businessName={booking.provider.businessName}
+                onSaved={(_review, message) => { setNotice(message); reload(); }}
+              />
+            </div>
+          )}
 
           {/* Resident */}
           <div className="detail-card-provider">

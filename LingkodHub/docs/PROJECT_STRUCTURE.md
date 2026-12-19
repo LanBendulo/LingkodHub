@@ -38,6 +38,7 @@ There are three kinds of users, and both parts are organized around them:
 | The "prices cover the work only" texts | `PRICE_NOTE` and `PROVIDER_PRICE_NOTE` in `lingkodhub-frontend/src/utils/providers.js` |
 | Where the service price ranges come from (Davao and Philippine rates, December 2026) | `docs/PRICE_SOURCES.md`; numbers in `service_catalog.json`; providers' prices outside a changed range are flagged (`outOfRange` in `Provider/ServicesController`) |
 | Labour and parts on a price change or quote | `labor_price` and `parts` on `price_adjustments` (`PriceAdjustment::partLines()`); sent as `labor` + `parts` to `POST /provider/bookings/{id}/price-change`; shown by `PriceBreakdown` in `components/bookings/PriceChange.jsx` and on the receipt |
+| Editing reviews and provider replies | `edited_at`, `reply`, `replied_at`, `reply_edited_at` on `reviews` (`Review::EDIT_DAYS` = 30, `replyData()`); `PUT /reviews/{id}` (resident), `PUT`/`DELETE /provider/reviews/{id}/reply`; `components/reviews/ReviewModal.jsx` (write or edit), `ReviewReply.jsx` (reply + Edited label), `ReplyEditor.jsx` (provider), styles in `Reviews.css` (rv-) |
 | Partial refunds (price lowered after paying; a reported problem settled with an amount off) | `refunds` table and `app/Models/Refund.php`; created by `PaymentService::settleOverpayment()` when a job is completed (and when a payment is checked after that); dispute outcome in `BookingCompletion::resolve()`; charged to the provider in `ProviderBalance`; admin list on the Payments page, Refunds due tab |
 | Days off (holidays, leave): what adding them does to bookings | `app/Services/DaysOff.php` (declines unanswered requests, refuses over accepted jobs); `provider_days_off` table; checked in `BookingSchedule::dayOff()`; page card `pages/provider/business/DaysOffCard.jsx` |
 | How long a job blocks the provider, and the travel gap between jobs | `duration_minutes` in `service_catalog.json` (the longer end of `estimated_duration`, per unit for per-unit services); `bookings.duration_minutes` is the saved length; `BookingSchedule::GAP_MINUTES` |
@@ -115,7 +116,7 @@ components/          pieces used by more than one page, grouped by topic:
   payments/          payment card and status badge
   messages/          booking chat and conversation list
   notifications/     bell, list, item
-  reviews/           star rating
+  reviews/           star rating, write/edit review modal, provider replies
   marketplace/       provider card, avatar, filter panel
   admin/             payment settings, booking rules, provider review dialog
   provider/          job list, selfie capture (camera or upload, provider sign-up)

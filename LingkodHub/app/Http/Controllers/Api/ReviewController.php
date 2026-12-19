@@ -15,7 +15,10 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 
-/** Reviews a resident writes for their completed bookings. All routes are resident-only. */
+/**
+ * Reviews a resident writes for their completed bookings. All routes are resident-only.
+ * A review can be edited for Review::EDIT_DAYS days after posting; it can't be deleted.
+ */
 class ReviewController extends Controller
 {
     use ListsReviews;
@@ -50,13 +53,7 @@ class ReviewController extends Controller
         $resident = $this->resident($request);
         abort_unless($booking->resident_id === $resident->id, 404);
 
-        $data = $request->validate([
-            'rating' => ['required', 'integer', 'between:1,5'],
-            'review' => ['nullable', 'string', 'max:1000'],
-        ], [
-            'rating.required' => 'Please choose a star rating.',
-        ]);
-        $text = trim((string) ($data['review'] ?? ''));
+        [$data, $text] = $this->validated($request);
 
         $review = DB::transaction(function () use ($booking, $resident, $data, $text) {
             $locked = Booking::query()->lockForUpdate()->findOrFail($booking->id);
@@ -75,11 +72,7 @@ class ReviewController extends Controller
                 'review' => $text !== '' ? $text : null,
             ]);
 
-            // Lock the provider row so two reviews saved at once can't overwrite each other's totals.
-            ProviderProfile::query()
-                ->lockForUpdate()
-                ->findOrFail($locked->providerService()->value('provider_id'))
-                ->refreshRating();
+            $this->refreshProviderRating($locked);
 
             return $review;
         });
@@ -90,6 +83,63 @@ class ReviewController extends Controller
             ->additional(['message' => 'Thank you! Your review has been posted.'])
             ->response()
             ->setStatusCode(201);
+    }
+
+    /** Changes the rating and words of the resident's own review, within the edit window. */
+    public function update(Request $request, Review $review): JsonResponse
+    {
+        $resident = $this->resident($request);
+        abort_unless($review->resident_id === $resident->id, 404);
+
+        [$data, $text] = $this->validated($request);
+        $newText = $text !== '' ? $text : null;
+
+        $result = DB::transaction(function () use ($review, $data, $newText) {
+            $locked = Review::query()->lockForUpdate()->findOrFail($review->id);
+
+            if (! $locked->isEditable()) {
+                abort(409, 'Reviews can only be edited within '.Review::EDIT_DAYS.' days of posting.');
+            }
+            if ($locked->rating === (int) $data['rating'] && $locked->review === $newText) {
+                return [$locked, false];
+            }
+
+            $locked->update(['rating' => $data['rating'], 'review' => $newText, 'edited_at' => now()]);
+            $this->refreshProviderRating($locked->booking);
+
+            return [$locked, true];
+        });
+        [$review, $changed] = $result;
+
+        if ($changed) {
+            $review->booking->providerService->provider->user?->notify(new ReviewNotification($review, edited: true));
+        }
+
+        return (new ReviewResource($review->load(self::REVIEW_RELATIONS)))
+            ->additional(['message' => $changed ? 'Your review has been updated.' : 'Nothing changed in your review.'])
+            ->response();
+    }
+
+    /** @return array{0: array, 1: string} the validated input and the trimmed review text */
+    private function validated(Request $request): array
+    {
+        $data = $request->validate([
+            'rating' => ['required', 'integer', 'between:1,5'],
+            'review' => ['nullable', 'string', 'max:'.Review::MAX_LENGTH],
+        ], [
+            'rating.required' => 'Please choose a star rating.',
+        ]);
+
+        return [$data, trim((string) ($data['review'] ?? ''))];
+    }
+
+    /** Lock the provider row so two reviews saved at once can't overwrite each other's totals. */
+    private function refreshProviderRating(Booking $booking): void
+    {
+        ProviderProfile::query()
+            ->lockForUpdate()
+            ->findOrFail($booking->providerService()->value('provider_id'))
+            ->refreshRating();
     }
 
     private function resident(Request $request): ResidentProfile

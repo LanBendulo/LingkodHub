@@ -10,7 +10,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * Shared review list for residents (reviews they wrote) and providers (reviews they got).
- * Filters: ?rating=1..5, ?sort=newest|oldest|highest|lowest, ?per_page.
+ * Filters: ?rating=1..5, ?replied=yes|no (has a provider reply), ?sort=newest|oldest|highest|lowest, ?per_page.
  * meta.summary has the average, total, count per star and reviews in the last 30 days (all ignoring filters).
  */
 trait ListsReviews
@@ -23,6 +23,7 @@ trait ListsReviews
     {
         $filters = $request->validate([
             'rating' => ['nullable', 'integer', 'between:1,5'],
+            'replied' => ['nullable', Rule::in(['yes', 'no'])],
             'sort' => ['nullable', Rule::in(['newest', 'oldest', 'highest', 'lowest'])],
             'per_page' => ['nullable', 'integer', 'between:1,50'],
         ]);
@@ -33,7 +34,8 @@ trait ListsReviews
         $recent = (clone $scope)->where('reviews.created_at', '>=', now()->subDays(30))->count();
 
         $query = (clone $scope)->with(self::REVIEW_RELATIONS)
-            ->when($filters['rating'] ?? null, fn (Builder $q, int $rating) => $q->where('rating', $rating));
+            ->when($filters['rating'] ?? null, fn (Builder $q, int $rating) => $q->where('rating', $rating))
+            ->when($filters['replied'] ?? null, fn (Builder $q, string $replied) => $replied === 'yes' ? $q->whereNotNull('reply') : $q->whereNull('reply'));
 
         match ($filters['sort'] ?? 'newest') {
             'oldest' => $query->orderBy('created_at'),

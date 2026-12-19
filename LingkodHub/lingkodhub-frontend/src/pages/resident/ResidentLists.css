@@ -234,6 +234,25 @@
   font-weight: 600;
 }
 
+.rv-edit-row .rr-booking-link {
+  margin-top: 0;
+  margin-right: auto;
+}
+
+.rr-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #bbf7d0;
+  border-radius: 0.625rem;
+  background: #f0fdf4;
+  color: #166534;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
 .rr-empty {
   text-align: center;
   padding: 2.5rem 1.5rem;

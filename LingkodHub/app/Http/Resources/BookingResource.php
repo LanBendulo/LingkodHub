@@ -136,6 +136,10 @@ class BookingResource extends JsonResource
                 'rating' => $this->review->rating,
                 'review' => $this->review->review,
                 'createdAt' => $this->review->created_at?->toIso8601String(),
+                'editedAt' => $this->review->edited_at?->toIso8601String(),
+                'editableUntil' => $this->review->editableUntil()->toIso8601String(),
+                'canEdit' => $viewer === 'resident' && $this->review->isEditable(),
+                'reply' => $this->review->replyData(),
             ] : null,
             'images' => $this->whenLoaded('images', fn () => $this->images->map(fn ($image) => [
                 'id' => $image->id,

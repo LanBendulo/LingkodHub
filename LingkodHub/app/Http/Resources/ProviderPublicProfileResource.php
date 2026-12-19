@@ -68,6 +68,8 @@ class ProviderPublicProfileResource extends ProviderListingResource
                     ? trim($review->resident->user->first_name.' '.mb_substr($review->resident->user->last_name, 0, 1).'.')
                     : 'LingkodHub resident',
                 'createdAt' => $review->created_at?->toIso8601String(),
+                'editedAt' => $review->edited_at?->toIso8601String(),
+                'reply' => $review->replyData(),
             ])->values(),
             // The viewer's booking with this provider they can message about (residents only), or null.
             'messageBookingId' => $this->message_booking_id,

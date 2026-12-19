@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import MarketplaceLayout from '../../../layouts/MarketplaceLayout';
 import ProviderAvatar from '../../../components/marketplace/ProviderAvatar';
+import ReviewReply, { EditedTag } from '../../../components/reviews/ReviewReply';
 import api, { getErrorMessage } from '../../../api/client';
 import {
   DAY_NAMES, PRICE_NOTE, formatRating, formatTime, isQuote, perUnit, peso, priceRange, toBookingState,
@@ -341,6 +342,7 @@ const ProviderProfile = () => {
                                 <div className="review-stars">{renderStars(review.rating)}</div>
                                 <span className="review-separator">•</span>
                                 <span className="review-date">{timeAgo(review.createdAt)}</span>
+                                <EditedTag at={review.editedAt} />
                               </div>
                             </div>
                           </div>
@@ -351,6 +353,7 @@ const ProviderProfile = () => {
                             </div>
                           )}
                           {review.review && <p className="review-text">{review.review}</p>}
+                          <ReviewReply reply={review.reply} businessName={provider.businessName} />
                         </div>
                       ))}
                     </div>

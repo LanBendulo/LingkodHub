@@ -3,6 +3,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import MarketplaceLayout from '../../../layouts/MarketplaceLayout';
 import ProviderAvatar from '../../../components/marketplace/ProviderAvatar';
 import { Stars } from '../../../components/reviews/Stars';
+import ReviewModal from '../../../components/reviews/ReviewModal';
+import ReviewReply, { EditedTag } from '../../../components/reviews/ReviewReply';
+import { formatReviewDate } from '../../../utils/reviews';
 import { useReviewList } from '../../../hooks/useReviewList';
 import { formatRating } from '../../../utils/providers';
 import { formatBookingDate, formatDateTime } from '../../../utils/bookings';
@@ -13,7 +16,9 @@ const ResidentReviews = () => {
   const [rating, setRating] = useState('');
   const [sort, setSort] = useState('newest');
   const [page, setPage] = useState(1);
-  const { reviews, meta, summary, loading, error } = useReviewList('/reviews', { rating, sort, page });
+  const { reviews, meta, summary, loading, error, reload, replace } = useReviewList('/reviews', { rating, sort, page });
+  const [editing, setEditing] = useState(null);
+  const [notice, setNotice] = useState('');
 
   const total = summary?.totalReviews ?? 0;
   const awaiting = meta?.awaitingReview ?? [];
@@ -99,6 +104,12 @@ const ResidentReviews = () => {
             </select>
           </div>
 
+          {notice && (
+            <div className="rr-notice" role="status">
+              <i className="bi bi-check-circle-fill"></i> {notice}
+            </div>
+          )}
+
           <div className="rr-list" style={{ opacity: loading && reviews.length ? 0.6 : 1 }}>
             {error ? (
               <div className="rr-card rr-empty">
@@ -133,15 +144,31 @@ const ResidentReviews = () => {
                     </div>
                     <div className="rr-review-rating">
                       <Stars rating={review.rating} size="1rem" />
-                      <span className="rr-muted">{formatDateTime(review.createdAt)}</span>
+                      <span className="rr-muted">{formatDateTime(review.createdAt)} <EditedTag at={review.editedAt} /></span>
                     </div>
                   </div>
                   {review.review
                     ? <p className="lh-review-quote">{review.review}</p>
                     : <p className="rr-muted rr-no-text">No written review.</p>}
-                  <Link to={`/resident/bookings/${review.booking.id}`} className="rr-booking-link">
-                    View booking {review.booking.reference}
-                  </Link>
+                  <ReviewReply reply={review.reply} businessName={review.provider.businessName} />
+                  <div className="rv-edit-row">
+                    <Link to={`/resident/bookings/${review.booking.id}`} className="rr-booking-link">
+                      View booking {review.booking.reference}
+                    </Link>
+                    {review.canEdit && (
+                      <>
+                        <button
+                          type="button"
+                          className="rv-btn-sm rv-btn-outline"
+                          onClick={() => { setNotice(''); setEditing(review); }}
+                          aria-label={`Edit your review of ${review.provider.businessName}`}
+                        >
+                          <i className="bi bi-pencil"></i> Edit
+                        </button>
+                        <span>Editable until {formatReviewDate(review.editableUntil)}</span>
+                      </>
+                    )}
+                  </div>
                 </article>
               ))
             )}
@@ -160,6 +187,16 @@ const ResidentReviews = () => {
           )}
         </div>
       </div>
+
+      {editing && (
+        <ReviewModal
+          review={editing}
+          businessName={editing.provider.businessName}
+          intro={`${editing.booking.service} on ${formatBookingDate(editing.booking.date)}`}
+          onClose={() => setEditing(null)}
+          onSaved={(review, message) => { setEditing(null); setNotice(message); replace(review); reload(); }}
+        />
+      )}
     </MarketplaceLayout>
   );
 };
