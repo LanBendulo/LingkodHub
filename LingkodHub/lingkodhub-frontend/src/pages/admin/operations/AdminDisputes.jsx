@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import ChatTranscript from '../../../components/messages/ChatTranscript';
 import AdminLayout from '../../../layouts/AdminLayout';
 import api, { getErrorMessage } from '../../../api/client';
 import { formatBookingDate, formatBookingTime, formatDateTime, statusMeta } from '../../../utils/bookings';
@@ -58,32 +59,6 @@ const partialPreview = (booking, amount, late) => {
   const refunded = (booking.refunds ?? []).reduce((sum, r) => sum + r.amount, 0);
   const refund = Math.max(0, Math.round((booking.paidAmount - refunded - newTotal) * 100) / 100);
   return { newPrice: booking.servicePrice - off, newTotal, refund };
-};
-
-/** The booking's chat, loaded when the admin opens it. */
-const ChatLog = ({ disputeId }) => {
-  const [state, setState] = useState({ messages: null, error: '' });
-  useEffect(() => {
-    let cancelled = false;
-    api.get(`/admin/disputes/${disputeId}/messages`)
-      .then(({ data }) => { if (!cancelled) setState({ messages: data.data, error: '' }); })
-      .catch((err) => { if (!cancelled) setState({ messages: [], error: getErrorMessage(err) }); });
-    return () => { cancelled = true; };
-  }, [disputeId]);
-
-  if (state.error) return <div className="pc-alert pc-alert-danger"><span>{state.error}</span></div>;
-  if (!state.messages) return <div className="pc-muted">Loading chat…</div>;
-  if (state.messages.length === 0) return <div className="pc-muted">The resident and provider did not message each other.</div>;
-  return (
-    <div className="ad-chat">
-      {state.messages.map((m) => (
-        <div key={m.id} className={`ad-chat-msg ad-chat-${m.from}`}>
-          <div className="ad-chat-meta">{m.from === 'resident' ? 'Resident' : 'Provider'} · {formatDateTime(m.createdAt)}</div>
-          <div className="ad-chat-body">{m.body}</div>
-        </div>
-      ))}
-    </div>
-  );
 };
 
 const AdminDisputes = () => {
@@ -291,7 +266,7 @@ const AdminDisputes = () => {
                   </button>
                 )}
               </div>
-              {chatOpen === d.id && <ChatLog disputeId={d.id} />}
+              {chatOpen === d.id && <ChatTranscript path={`/admin/disputes/${d.id}/messages`} />}
             </div>
           );
         })}

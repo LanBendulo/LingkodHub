@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import ChatTranscript from '../../../components/messages/ChatTranscript';
 import AdminLayout from '../../../layouts/AdminLayout';
 import { useBookingList } from '../../../hooks/useBookingList';
 import { useBooking } from '../../../hooks/useBooking';
@@ -61,6 +62,7 @@ const BookingMonitoring = () => {
   const [sortBy, setSortBy] = useState('newest');
   const [page, setPage] = useState(1);
   const [expandedId, setExpandedId] = useState(null);
+  const [chatId, setChatId] = useState(null); // the booking whose chat is shown
   const [tick, setTick] = useState(0);
   const [notice, setNotice] = useState('');
   const [cancelling, setCancelling] = useState(null); // the booking being cancelled
@@ -264,11 +266,19 @@ const BookingMonitoring = () => {
                             <BookingHistory id={booking.id} />
                           </div>
                         </div>
-                        {booking.can?.cancel && (
-                          <div style={{ marginTop: '0.875rem' }}>
+                        <div style={{ marginTop: '0.875rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                          <button type="button" className="pc-small-button" onClick={() => setChatId(chatId === booking.id ? null : booking.id)} aria-expanded={chatId === booking.id}>
+                            <i className="bi bi-chat-dots"></i> {chatId === booking.id ? 'Hide messages' : 'Read messages'}
+                          </button>
+                          {booking.can?.cancel && (
                             <button type="button" className="pc-small-button pc-danger" onClick={() => openCancel(booking)}>
                               <i className="bi bi-x-circle"></i> Cancel booking
                             </button>
+                          )}
+                        </div>
+                        {chatId === booking.id && (
+                          <div style={{ marginTop: '0.75rem' }}>
+                            <ChatTranscript path={`/admin/bookings/${booking.id}/messages`} />
                           </div>
                         )}
                       </td>

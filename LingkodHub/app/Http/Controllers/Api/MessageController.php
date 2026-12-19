@@ -10,11 +10,16 @@ use App\Notifications\MessageNotification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * Chat between a booking's resident and its provider (resident and provider roles).
- * Anyone else gets 404, as if the booking didn't exist.
+ * Anyone else gets 404, as if the booking didn't exist. Messages can carry up to Message::MAX_PHOTOS photos
+ * (private disk, signed links), which stay viewable after the chat closes.
+ * Admins read chats through ChatTranscript (read only, logged).
  */
 class MessageController extends Controller
 {
@@ -39,8 +44,8 @@ class MessageController extends Controller
         }
 
         $messages = $after
-            ? $booking->messages()->where('id', '>', $after)->get()
-            : $booking->messages()->reorder()->orderByDesc('id')->limit(self::FIRST_LOAD)->get()->reverse()->values();
+            ? $booking->messages()->with('images')->where('id', '>', $after)->get()
+            : $booking->messages()->with('images')->reorder()->orderByDesc('id')->limit(self::FIRST_LOAD)->get()->reverse()->values();
 
         return response()->json([
             'data' => $messages->map(fn (Message $message) => $this->present($message, $user))->values(),
@@ -53,19 +58,44 @@ class MessageController extends Controller
         $user = $request->user();
         $this->ensureParticipant($booking, $user);
 
-        $body = trim((string) $request->validate([
-            'body' => ['required', 'string', 'max:'.Message::MAX_LENGTH],
+        $max = Message::MAX_PHOTOS;
+        $data = $request->validate([
+            'body' => ['nullable', 'string', 'max:'.Message::MAX_LENGTH],
+            'images' => ['nullable', 'array', "max:{$max}"],
+            'images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ], [
-            'body.required' => 'Type a message first.',
             'body.max' => 'Messages can be up to '.Message::MAX_LENGTH.' characters.',
-        ])['body']);
-        abort_if($body === '', 422, 'Type a message first.');
+            'images.max' => "You can send up to {$max} photos in one message.",
+            'images.*.max' => 'Each photo must be 5 MB or smaller.',
+            'images.*.image' => 'Photos must be images (JPG, PNG or WebP).',
+            'images.*.mimes' => 'Photos must be images (JPG, PNG or WebP).',
+        ]);
+        $body = trim((string) ($data['body'] ?? ''));
+        $images = $request->file('images', []);
+        if ($body === '' && $images === []) {
+            throw ValidationException::withMessages(['body' => 'Type a message or add a photo.']);
+        }
 
         if ($reason = $booking->messagingClosedReason()) {
             abort(409, $reason);
         }
 
-        $message = $booking->messages()->create(['sender_id' => $user->id, 'body' => $body]);
+        $stored = [];
+        try {
+            $message = DB::transaction(function () use ($booking, $user, $body, $images, &$stored) {
+                $message = $booking->messages()->create(['sender_id' => $user->id, 'body' => $body === '' ? null : $body]);
+                foreach ($images as $image) {
+                    $path = $image->store('message-images', 'local'); // private disk
+                    $stored[] = $path;
+                    $message->images()->create(['image_path' => $path]);
+                }
+
+                return $message->load('images');
+            });
+        } catch (Throwable $e) {
+            Storage::disk('local')->delete($stored);
+            throw $e;
+        }
 
         $recipient = $booking->otherParticipant($user);
         if ($recipient) {
@@ -92,7 +122,7 @@ class MessageController extends Controller
 
         $page = (clone $scope)
             ->whereHas('messages')
-            ->with(['latestMessage', 'providerService.service', 'providerService.provider.user', 'resident.user'])
+            ->with(['latestMessage.images', 'providerService.service', 'providerService.provider.user', 'resident.user'])
             ->withCount(['messages as unread_count' => $unread])
             ->addSelect(['last_message_id' => Message::select('id')->whereColumn('booking_id', 'bookings.id')->latest('id')->limit(1)])
             ->orderByDesc('last_message_id')
@@ -116,7 +146,8 @@ class MessageController extends Controller
                     'otherParty' => $this->otherParty($booking, $user),
                     'unreadCount' => (int) $booking->unread_count,
                     'lastMessage' => $latest ? [
-                        'body' => Str::limit($latest->body, 120),
+                        'body' => $latest->preview(),
+                        'photos' => $latest->images->count(),
                         'mine' => $latest->sender_id === $user->id,
                         'createdAt' => $latest->created_at?->toIso8601String(),
                     ] : null,
@@ -145,6 +176,7 @@ class MessageController extends Controller
             'canSend' => $closedReason === null,
             'closedReason' => $closedReason,
             'maxLength' => Message::MAX_LENGTH,
+            'maxPhotos' => Message::MAX_PHOTOS,
             'otherParty' => $this->otherParty($booking, $user),
         ];
     }
@@ -173,6 +205,7 @@ class MessageController extends Controller
         return [
             'id' => $message->id,
             'body' => $message->body,
+            'images' => $message->images->map->toData()->values(),
             'mine' => $mine,
             // For my own messages: has the other person seen it?
             'read' => $mine ? $message->read_at !== null : true,

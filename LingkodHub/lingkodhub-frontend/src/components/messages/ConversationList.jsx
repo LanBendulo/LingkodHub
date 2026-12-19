@@ -72,7 +72,7 @@ const ConversationList = ({ bookingPath }) => {
                 </span>
                 <span className="cl-preview">
                   <span className="cl-preview-text">
-                    {item.lastMessage?.mine && 'You: '}{item.lastMessage?.body}
+                    {item.lastMessage?.mine && 'You: '}{item.lastMessage?.photos > 0 && <i className="bi bi-image me-1" aria-hidden="true"></i>}{item.lastMessage?.body}
                   </span>
                   {item.unreadCount > 0 && <span className="cl-unread" aria-label={`${item.unreadCount} unread`}>{item.unreadCount}</span>}
                 </span>

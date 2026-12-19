@@ -2,9 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import api, { getErrorMessage } from '../../api/client';
 import { useNotifications } from '../../hooks/useNotifications';
 import { formatMessageDay, formatMessageTime } from '../../utils/messages';
+import MessagePhotos from './MessagePhotos';
 import './Messages.css';
 
 const POLL_MS = 5000;
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 /**
  * Chat with the other person in a booking (resident <-> provider).
@@ -20,8 +23,10 @@ const BookingChat = ({ bookingId, autoFocus = false, cardClassName = 'section-ca
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
+  const [photos, setPhotos] = useState([]); // [{ file, preview }] waiting to be sent
   const listRef = useRef(null);
   const inputRef = useRef(null);
+  const fileRef = useRef(null);
   const sectionRef = useRef(null);
 
   // Load the thread (again on every tick). Opening it marks the other person's messages as read.
@@ -61,17 +66,49 @@ const BookingChat = ({ bookingId, autoFocus = false, cardClassName = 'section-ca
     inputRef.current?.focus({ preventScroll: true });
   }, [autoFocus, loaded]);
 
+  // Free the previews' memory when photos are removed, sent, or the chat closes.
+  const photosRef = useRef(photos);
+  useEffect(() => { photosRef.current = photos; }, [photos]);
+  useEffect(() => () => photosRef.current.forEach((p) => URL.revokeObjectURL(p.preview)), []);
+
+  const maxPhotos = meta?.maxPhotos ?? 3;
+  const addPhotos = (files) => {
+    setSendError('');
+    const chosen = [...files];
+    const bad = chosen.find((file) => !PHOTO_TYPES.includes(file.type));
+    const big = chosen.find((file) => file.size > MAX_PHOTO_BYTES);
+    if (bad) { setSendError('Photos must be images (JPG, PNG or WebP).'); return; }
+    if (big) { setSendError('Each photo must be 5 MB or smaller.'); return; }
+    const room = maxPhotos - photos.length;
+    if (chosen.length > room) setSendError(`You can send up to ${maxPhotos} photos in one message.`);
+    setPhotos((current) => [...current, ...chosen.slice(0, Math.max(0, room)).map((file) => ({ file, preview: URL.createObjectURL(file) }))]);
+  };
+  const removePhoto = (index) => {
+    URL.revokeObjectURL(photos[index].preview);
+    setPhotos((current) => current.filter((_, i) => i !== index));
+    setSendError('');
+  };
+
   const send = async () => {
     const body = draft.trim();
-    if (!body || sending) return;
+    if ((!body && photos.length === 0) || sending) return;
     setSending(true);
     setSendError('');
     try {
-      const { data } = await api.post(path, { body });
+      let payload = { body };
+      if (photos.length) {
+        payload = new FormData();
+        payload.append('body', body);
+        photos.forEach((p) => payload.append('images[]', p.file));
+      }
+      const { data } = await api.post(path, payload);
       setThread((value) => ({ ...value, messages: [...value.messages, data.data] }));
       setDraft('');
+      photos.forEach((p) => URL.revokeObjectURL(p.preview));
+      setPhotos([]);
     } catch (err) {
-      setSendError(getErrorMessage(err));
+      const errors = err.response?.data?.errors;
+      setSendError(errors ? Object.values(errors)[0][0] : getErrorMessage(err));
       if (err.response?.status === 409) setTick((value) => value + 1); // the conversation closed: reload to show why
     } finally {
       setSending(false);
@@ -116,8 +153,9 @@ const BookingChat = ({ bookingId, autoFocus = false, cardClassName = 'section-ca
               <div key={message.id}>
                 {showDay && <div className="bc-day">{day}</div>}
                 <div className={`bc-row ${message.mine ? 'is-mine' : ''}`}>
-                  <div className="bc-bubble">
-                    <span className="bc-text">{message.body}</span>
+                  <div className={`bc-bubble ${message.images?.length ? 'has-photos' : ''}`}>
+                    <MessagePhotos images={message.images} />
+                    {message.body && <span className="bc-text">{message.body}</span>}
                     <span className="bc-time">{formatMessageTime(message.createdAt)}</span>
                   </div>
                 </div>
@@ -128,8 +166,38 @@ const BookingChat = ({ bookingId, autoFocus = false, cardClassName = 'section-ca
         )}
       </div>
 
+      {loaded && meta.canSend && photos.length > 0 && (
+        <div className="bc-pending" aria-label="Photos to send">
+          {photos.map((p, index) => (
+            <div key={p.preview} className="bc-pending-photo">
+              <img src={p.preview} alt={`Photo ${index + 1} to send`} />
+              <button type="button" onClick={() => removePhoto(index)} disabled={sending} aria-label={`Remove photo ${index + 1}`}>
+                <i className="bi bi-x"></i>
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
       {loaded && (meta.canSend ? (
         <div className="bc-composer">
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            multiple
+            hidden
+            onChange={(e) => { addPhotos(e.target.files); e.target.value = ''; }}
+          />
+          <button
+            type="button"
+            className="bc-attach"
+            onClick={() => fileRef.current?.click()}
+            disabled={sending || photos.length >= maxPhotos}
+            aria-label="Add photos"
+            title={photos.length >= maxPhotos ? `Up to ${maxPhotos} photos per message` : 'Add photos'}
+          >
+            <i className="bi bi-image"></i>
+          </button>
           <textarea
             ref={inputRef}
             className="bc-input"
@@ -138,11 +206,11 @@ const BookingChat = ({ bookingId, autoFocus = false, cardClassName = 'section-ca
             value={draft}
             onChange={(e) => { setDraft(e.target.value); setSendError(''); }}
             onKeyDown={onKeyDown}
-            placeholder={`Message ${meta.otherParty.name}…`}
+            placeholder={photos.length ? 'Add a caption (optional)…' : `Message ${meta.otherParty.name}…`}
             aria-label="Message"
             disabled={sending}
           />
-          <button type="button" className="bc-send" onClick={send} disabled={sending || !draft.trim()} aria-label="Send message">
+          <button type="button" className="bc-send" onClick={send} disabled={sending || (!draft.trim() && photos.length === 0)} aria-label="Send message">
             <i className="bi bi-send-fill"></i>
           </button>
         </div>
@@ -154,8 +222,13 @@ const BookingChat = ({ bookingId, autoFocus = false, cardClassName = 'section-ca
       ))}
       {loaded && meta.canSend && (
         <div className="bc-hint">
-          <span>{sendError ? <span style={{ color: '#dc2626' }}>{sendError}</span> : 'Enter to send · Shift+Enter for a new line'}</span>
+          <span>{sendError ? <span style={{ color: '#dc2626' }}>{sendError}</span> : `Enter to send · Shift+Enter for a new line · Up to ${maxPhotos} photos`}</span>
           {draft.length > maxLength - 200 && <span>{draft.length}/{maxLength}</span>}
+        </div>
+      )}
+      {loaded && (
+        <div className="bc-notice">
+          <i className="bi bi-shield-check"></i> LingkodHub may read this chat, including photos, to settle a problem with the booking.
         </div>
       )}
     </div>

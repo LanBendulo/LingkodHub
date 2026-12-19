@@ -7,6 +7,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\BookingResource;
 use App\Models\Booking;
 use App\Services\BookingCompletion;
+use App\Services\ChatTranscript;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -18,6 +20,12 @@ class BookingMonitorController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         return $this->listBookings($request, Booking::query());
+    }
+
+    /** The booking's chat, read only. Every time an admin opens it is recorded in the activity log. */
+    public function messages(Request $request, Booking $booking): JsonResponse
+    {
+        return response()->json(ChatTranscript::forAdmin($request, $booking, 'Booking Monitoring'));
     }
 
     public function show(Booking $booking): BookingResource

@@ -174,6 +174,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('/bookings', [BookingMonitorController::class, 'index']);
         Route::get('/bookings/{booking}', [BookingMonitorController::class, 'show']);
+        Route::get('/bookings/{booking}/messages', [BookingMonitorController::class, 'messages']);
         Route::post('/bookings/{booking}/cancel', [BookingMonitorController::class, 'cancel']);
 
         Route::get('/disputes', [DisputeController::class, 'index']);

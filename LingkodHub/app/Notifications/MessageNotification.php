@@ -5,7 +5,6 @@ namespace App\Notifications;
 use App\Models\Booking;
 use App\Models\Message;
 use App\Models\User;
-use Illuminate\Support\Str;
 
 /**
  * New chat message. Only one unread message notification is kept per booking:
@@ -56,7 +55,7 @@ class MessageNotification extends AppNotification
         return [
             'kind' => self::KIND,
             'title' => "New message from {$this->senderName}",
-            'message' => Str::limit($this->message->body, 120),
+            'message' => $this->message->preview(),
             'link' => $this->recipientRole === 'provider'
                 ? "/provider/booking/{$bookingId}?chat=1"
                 : "/resident/bookings/{$bookingId}?chat=1",

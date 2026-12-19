@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\BookingDispute;
-use App\Models\Message;
 use App\Notifications\PaymentNotification;
 use App\Services\BookingCompletion;
+use App\Services\ChatTranscript;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -56,17 +56,10 @@ class DisputeController extends Controller
     }
 
     /** The booking's chat, read-only, so the admin can see what both sides said. */
-    public function messages(BookingDispute $dispute): JsonResponse
+    /** The booking's chat, read only (logged: see ChatTranscript). */
+    public function messages(Request $request, BookingDispute $dispute): JsonResponse
     {
-        $booking = $dispute->booking()->with(['resident.user', 'providerService.provider'])->firstOrFail();
-        $residentUserId = $booking->resident->user_id;
-
-        return response()->json(['data' => $booking->messages()->limit(500)->get()->map(fn (Message $m) => [
-            'id' => $m->id,
-            'from' => $m->sender_id === $residentUserId ? 'resident' : 'provider',
-            'body' => $m->body,
-            'createdAt' => $m->created_at?->toIso8601String(),
-        ])->values()]);
+        return response()->json(ChatTranscript::forAdmin($request, $dispute->booking()->firstOrFail(), 'problem report'));
     }
 
     public function resolve(Request $request, BookingDispute $dispute, BookingCompletion $completion): JsonResponse
