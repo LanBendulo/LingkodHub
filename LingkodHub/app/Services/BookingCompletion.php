@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Booking;
 use App\Models\BookingDispute;
+use App\Models\BookingImage;
 use App\Models\PriceAdjustment;
 use App\Models\Refund;
 use App\Models\Setting;
@@ -12,12 +13,17 @@ use App\Notifications\BookingNotification;
 use App\Notifications\DisputeNotification;
 use App\Notifications\PaymentNotification;
 use App\Notifications\RefundNotification;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 /**
  * The end of a job, after the provider marks it done:
  * the resident confirms (or it is confirmed automatically), or reports a problem that an admin resolves.
+ * A problem can also be reported up to BookingDispute::LATE_REPORT_DAYS days after the job was completed;
+ * then the job stays completed and the admin either closes the report or sends an amount back.
+ * The provider can answer a report once, with photos.
  * Also lets admins cancel a booking that is still active.
  *
  * Each change locks the booking, checks its status again, then notifies people once it is saved.
@@ -69,21 +75,101 @@ class BookingCompletion
         return $done;
     }
 
-    public function report(Booking $booking, User $resident, string $reason, string $details): BookingDispute
+    /**
+     * The resident reports a problem: while the job waits for their confirmation (the booking becomes 'disputed'),
+     * or within a few days after it was completed (it stays 'completed').
+     *
+     * @param  array<UploadedFile>  $photos
+     */
+    public function report(Booking $booking, User $resident, string $reason, string $details, array $photos = []): BookingDispute
     {
-        $dispute = $this->change($booking, [Booking::STATUS_FOR_CONFIRMATION], 'You can report a problem while the job is waiting for your confirmation.',
-            function (Booking $locked) use ($resident, $reason, $details) {
-                $locked->changeStatus(Booking::STATUS_DISPUTED, $resident, BookingDispute::REASONS[$reason]);
+        $dispute = $this->withPhotos(function (array &$stored) use ($booking, $resident, $reason, $details, $photos) {
+            return DB::transaction(function () use ($booking, $resident, $reason, $details, $photos, &$stored) {
+                $locked = Booking::query()->lockForUpdate()->findOrFail($booking->id);
+                if ($locked->dispute()->exists()) {
+                    abort(409, 'You have already reported a problem with this booking.');
+                }
 
-                return $locked->dispute()->create([
-                    'reported_by' => $resident->id, 'reason' => $reason, 'details' => $details, 'status' => BookingDispute::OPEN,
+                $late = $locked->status === Booking::STATUS_COMPLETED;
+                if ($late && ! $locked->lateReportUntil()?->isFuture()) {
+                    abort(409, 'Problems can be reported up to '.BookingDispute::LATE_REPORT_DAYS.' days after the job is completed.');
+                }
+                if (! $late && $locked->status !== Booking::STATUS_FOR_CONFIRMATION) {
+                    abort(409, 'You can report a problem once the provider marks the job as done.');
+                }
+
+                if (! $late) {
+                    $locked->changeStatus(Booking::STATUS_DISPUTED, $resident, BookingDispute::REASONS[$reason]);
+                }
+                $dispute = $locked->dispute()->create([
+                    'reported_by' => $resident->id, 'reason' => $reason, 'details' => $details,
+                    'status' => BookingDispute::OPEN, 'after_completion' => $late,
                 ]);
-            });
+                $this->storePhotos($locked, $resident, BookingImage::STAGE_PROBLEM, $photos, $stored);
 
-        BookingNotification::send($booking->refresh(), BookingNotification::DISPUTED, $dispute->reasonLabel());
+                return $dispute;
+            });
+        });
+
+        BookingNotification::send($booking->refresh(), $dispute->after_completion ? BookingNotification::DISPUTED_LATE : BookingNotification::DISPUTED,
+            $dispute->reasonLabel());
         DisputeNotification::toAdmins($dispute);
 
         return $dispute;
+    }
+
+    /**
+     * The provider's one answer to an open report, with optional photos. The resident and the admins are told.
+     *
+     * @param  array<UploadedFile>  $photos
+     */
+    public function answer(Booking $booking, User $provider, string $text, array $photos = []): BookingDispute
+    {
+        $dispute = $this->withPhotos(function (array &$stored) use ($booking, $provider, $text, $photos) {
+            return DB::transaction(function () use ($booking, $provider, $text, $photos, &$stored) {
+                $locked = Booking::query()->lockForUpdate()->findOrFail($booking->id);
+                $dispute = BookingDispute::query()->lockForUpdate()->where('booking_id', $locked->id)->first();
+                abort_unless($dispute, 404, 'There is no reported problem on this booking.');
+                abort_unless($dispute->isOpen(), 409, 'This report has already been resolved.');
+                abort_if($dispute->responded_at !== null, 409, 'You have already answered this report.');
+
+                $dispute->update(['response' => $text, 'responded_at' => now()]);
+                $this->storePhotos($locked, $provider, BookingImage::STAGE_ANSWER, $photos, $stored);
+
+                return $dispute;
+            });
+        });
+
+        BookingNotification::sendTo($booking->refresh(), 'resident', BookingNotification::DISPUTE_ANSWERED);
+        DisputeNotification::toAdmins($dispute, DisputeNotification::ANSWERED);
+
+        return $dispute;
+    }
+
+    /**
+     * Runs $save with a list it fills with the paths of stored files; if saving fails, those files are deleted
+     * so none are left without a database row.
+     */
+    private function withPhotos(callable $save): mixed
+    {
+        $stored = [];
+        try {
+            return $save($stored);
+        } catch (\Throwable $e) {
+            Storage::disk('local')->delete($stored);
+
+            throw $e;
+        }
+    }
+
+    /** @param  array<UploadedFile>  $photos */
+    private function storePhotos(Booking $booking, User $by, string $stage, array $photos, array &$stored): void
+    {
+        foreach ($photos as $photo) {
+            $path = $photo->store('booking-images', 'local'); // private disk
+            $stored[] = $path;
+            $booking->images()->create(['uploaded_by' => $by->id, 'image_path' => $path, 'stage' => $stage]);
+        }
     }
 
     /**
@@ -94,6 +180,10 @@ class BookingCompletion
     public function resolve(BookingDispute $dispute, User $admin, string $outcome, string $notes, ?float $reduction = null): BookingDispute
     {
         $reduction = $outcome === Booking::STATUS_COMPLETED && $reduction ? round($reduction, 2) : null;
+        if ($dispute->after_completion) {
+            return $this->resolveLate($dispute, $admin, $outcome, $notes, $reduction);
+        }
+
         [$refundDue, $refunds] = DB::transaction(function () use ($dispute, $admin, $outcome, $notes, $reduction) {
             $locked = Booking::query()->lockForUpdate()->findOrFail($dispute->booking_id);
             $dispute = BookingDispute::query()->lockForUpdate()->findOrFail($dispute->id);
@@ -139,6 +229,49 @@ class BookingCompletion
         foreach ($refunds as $refund) {
             RefundNotification::due($refund);
         }
+
+        return $dispute->refresh();
+    }
+
+    /**
+     * A report made after the job was completed. The job stays completed: the admin closes the report with no change,
+     * or sends an amount back (up to the whole service price), which comes off the provider's share; the fee stays.
+     */
+    private function resolveLate(BookingDispute $dispute, User $admin, string $outcome, string $notes, ?float $reduction): BookingDispute
+    {
+        if ($outcome !== Booking::STATUS_COMPLETED) {
+            throw ValidationException::withMessages(['outcome' => 'This problem was reported after the job was completed, so the booking '
+                .'stays completed. Close the report, or send an amount back.']);
+        }
+
+        $refund = DB::transaction(function () use ($dispute, $admin, $notes, $reduction) {
+            $locked = Booking::query()->lockForUpdate()->findOrFail($dispute->booking_id);
+            $dispute = BookingDispute::query()->lockForUpdate()->findOrFail($dispute->id);
+            abort_unless($dispute->isOpen(), 409, 'This report has already been resolved.');
+
+            if ($reduction !== null && $reduction > $locked->servicePrice() + 0.001) {
+                throw ValidationException::withMessages(['amount' => 'The amount to send back can be at most the service price ('
+                    .PaymentNotification::peso($locked->servicePrice()).').']);
+            }
+
+            $dispute->update([
+                'status' => BookingDispute::RESOLVED, 'resolution' => Booking::STATUS_COMPLETED, 'resolution_notes' => $notes,
+                'price_reduction' => $reduction, 'resolved_by' => $admin->id, 'resolved_at' => now(),
+            ]);
+            if ($reduction === null) {
+                return null;
+            }
+
+            $newTotal = round((float) $locked->total_amount - $reduction, 2);
+            $locked->update(['total_amount' => $newTotal]);
+            $this->payments->applyPriceChange($locked, $newTotal);
+
+            return $this->payments->settleOverpayment($locked, Refund::SOURCE_DISPUTE, $notes, $admin);
+        });
+
+        BookingNotification::sendToBoth($dispute->booking->refresh(), BookingNotification::RESOLVED_LATE,
+            $reduction === null ? $notes : PaymentNotification::peso($reduction).' sent back. '.$notes);
+        RefundNotification::due($refund);
 
         return $dispute->refresh();
     }

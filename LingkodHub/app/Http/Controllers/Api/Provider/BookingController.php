@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Provider;
 
 use App\Http\Controllers\Api\BookingController as ResidentBookingController;
 use App\Http\Controllers\Api\Concerns\ListsBookings;
+use App\Http\Controllers\Api\Concerns\ReportPhotos;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\BookingResource;
 use App\Models\Booking;
@@ -12,6 +13,7 @@ use App\Models\PriceAdjustment;
 use App\Models\ProviderProfile;
 use App\Models\Setting;
 use App\Notifications\BookingNotification;
+use App\Services\BookingCompletion;
 use App\Services\BookingSchedule;
 use App\Services\PaymentService;
 use App\Services\PriceChanges;
@@ -28,6 +30,7 @@ use Illuminate\Validation\ValidationException;
 class BookingController extends Controller
 {
     use ListsBookings;
+    use ReportPhotos;
 
     public function __construct(private PaymentService $payments, private BookingSchedule $schedule)
     {
@@ -215,10 +218,30 @@ class BookingController extends Controller
         return $this->bookingDetail($booking)->additional(['message' => $count === 1 ? 'Photo added.' : "{$count} photos added."]);
     }
 
+    /** The provider's one answer to a problem the resident reported, with optional photos. */
+    public function answerReport(Request $request, Booking $booking, BookingCompletion $completion): BookingResource
+    {
+        $this->ensureOwn($request, $booking);
+        $data = $request->validate([
+            'answer' => ['required', 'string', 'min:10', 'max:2000'],
+            ...self::photoRules(),
+        ], [
+            'answer.required' => 'Write your side of the story.',
+            'answer.min' => 'Please explain in a bit more detail (at least 10 characters).',
+            ...self::photoMessages(),
+        ]);
+
+        $completion->answer($booking, $request->user(), trim($data['answer']), $request->file('images', []));
+
+        return $this->bookingDetail($booking)
+            ->additional(['message' => 'Your answer was sent. LingkodHub will read both sides before deciding.']);
+    }
+
     public function deletePhoto(Request $request, Booking $booking, BookingImage $image): BookingResource
     {
         $this->ensureOwn($request, $booking);
-        abort_unless($image->booking_id === $booking->id && $image->uploaded_by === $request->user()->id && $image->stage !== 'before', 404);
+        abort_unless($image->booking_id === $booking->id && $image->uploaded_by === $request->user()->id
+            && in_array($image->stage, BookingImage::WORK_STAGES, true), 404);
         abort_unless($booking->status === Booking::STATUS_IN_PROGRESS, 409, 'Photos can only be removed while the job is in progress.');
 
         $path = $image->getRawOriginal('image_path');

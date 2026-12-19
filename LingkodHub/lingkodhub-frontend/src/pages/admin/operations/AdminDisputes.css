@@ -27,3 +27,9 @@
 .ad-outcome span { display: flex; flex-direction: column; gap: 0.125rem; }
 .ad-partial { margin: 0 0 0.75rem; }
 .ad-partial-preview { margin: 0.5rem 0 0; font-size: 0.8125rem; line-height: 1.45; }
+.ad-badges { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.375rem; }
+.ad-badge-late { color: #9a3412; background: #ffedd5; }
+.ad-answer { margin-top: 0.625rem; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 0.5rem; padding: 0.75rem 0.875rem; }
+.ad-answer .ad-label { color: #1e40af; text-transform: none; letter-spacing: 0; font-size: 0.8125rem; }
+.ad-answer p { margin: 0.25rem 0 0; white-space: pre-wrap; color: #1e293b; }
+.ad-waiting { margin-top: 0.625rem; font-size: 0.8125rem; color: #64748b; }

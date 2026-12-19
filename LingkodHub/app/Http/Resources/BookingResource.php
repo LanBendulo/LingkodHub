@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Booking;
+use App\Models\BookingImage;
 use App\Models\BookingReschedule;
 use App\Models\Payment;
 use App\Models\PriceAdjustment;
@@ -12,7 +13,6 @@ use App\Services\BookingSchedule;
 use App\Services\PaymentService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * A booking, shaped for whoever is looking at it (resident, provider or admin).
@@ -25,8 +25,6 @@ use Illuminate\Support\Facades\Storage;
  */
 class BookingResource extends JsonResource
 {
-    private const PHOTO_LINK_MINUTES = 30;
-
     public function toArray(Request $request): array
     {
         $viewer = $request->user()?->role;
@@ -89,7 +87,10 @@ class BookingResource extends JsonResource
             'createdAt' => $this->created_at?->toIso8601String(),
             'markedDoneAt' => $this->marked_done_at?->toIso8601String(),
             'autoConfirmAt' => $this->autoConfirmAt()?->toIso8601String(),
-            'dispute' => $this->whenLoaded('dispute', fn () => $this->dispute?->toData()),
+            'dispute' => $this->whenLoaded('dispute', fn () => $this->dispute?->toData($this->relationLoaded('images') ? $this->images : null)),
+            // A completed job can still be reported until then (detail page only, when there is no report yet).
+            // (whenLoaded would skip the callback when there is no dispute, so check the relation directly.)
+            'reportUntil' => $this->when($this->relationLoaded('dispute'), fn () => $this->dispute ? null : $this->lateReportUntil()?->toIso8601String()),
             'updatedAt' => $this->updated_at?->toIso8601String(),
             'service' => [
                 'id' => $providerService->id,
@@ -147,9 +148,9 @@ class BookingResource extends JsonResource
                 'caption' => $image->caption,
                 'by' => $image->uploaded_by === $residentUser->id ? 'resident' : 'provider',
                 'createdAt' => $image->created_at?->toIso8601String(),
-                'url' => $this->photoUrl($image->image_path),
+                'url' => BookingImage::signedPath($image->image_path),
                 // Providers can remove their own work photos while the job is in progress.
-                'canDelete' => $viewer === 'provider' && $image->stage !== 'before'
+                'canDelete' => $viewer === 'provider' && in_array($image->stage, BookingImage::WORK_STAGES, true)
                     && $image->uploaded_by === $request->user()?->id && $this->status === Booking::STATUS_IN_PROGRESS,
             ])->values()),
             'history' => $this->whenLoaded('history', fn () => $this->history->map(fn ($entry) => [
@@ -188,7 +189,9 @@ class BookingResource extends JsonResource
                 'withdrawReschedule' => $askedBy === 'resident',
                 'review' => $status === Booking::STATUS_COMPLETED && ! $this->review,
                 'confirm' => $status === Booking::STATUS_FOR_CONFIRMATION,
-                'report' => $status === Booking::STATUS_FOR_CONFIRMATION,
+                // Before confirming, or (detail page, no report yet) within a few days after completion.
+                'report' => $status === Booking::STATUS_FOR_CONFIRMATION
+                    || ($this->relationLoaded('dispute') && ! $this->dispute && $this->lateReportUntil()?->isFuture()),
                 'pay' => $awaiting && in_array($status, Booking::PAYABLE_STATUSES, true),
                 'receipt' => $receipt,
                 'respondToPrice' => $inProgress && $pendingPrice,
@@ -209,6 +212,7 @@ class BookingResource extends JsonResource
                 'confirmCash' => $stage === Payment::STAGE_CASH_DUE
                     && in_array($status, Booking::STARTED_STATUSES, true),
                 'receipt' => $receipt,
+                'answerReport' => $this->relationLoaded('dispute') && $this->dispute?->isOpen() && $this->dispute->responded_at === null,
             ],
             'admin' => [
                 'cancel' => in_array($status, Booking::ACTIVE_STATUSES, true),
@@ -284,13 +288,5 @@ class BookingResource extends JsonResource
         return $full
             ? trim("{$user->first_name} {$user->last_name}")
             : trim($user->first_name.' '.mb_substr($user->last_name, 0, 1).'.');
-    }
-
-    private function photoUrl(string $path): string
-    {
-        $url = Storage::disk('local')->temporaryUrl($path, now()->addMinutes(self::PHOTO_LINK_MINUTES));
-        $parts = parse_url($url);
-
-        return $parts['path'].(isset($parts['query']) ? '?'.$parts['query'] : '');
     }
 }

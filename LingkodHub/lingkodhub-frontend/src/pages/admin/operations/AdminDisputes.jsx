@@ -5,6 +5,7 @@ import api, { getErrorMessage } from '../../../api/client';
 import { formatBookingDate, formatBookingTime, formatDateTime, statusMeta } from '../../../utils/bookings';
 import { peso } from '../../../utils/providers';
 import { stageMeta } from '../../../utils/payments';
+import { PhotoStrip } from '../../../components/bookings/ReportPhotos';
 import '../../../components/payments/Payments.css';
 import './AdminDisputes.css';
 
@@ -31,11 +32,28 @@ const OUTCOMES = [
   },
 ];
 
-/** What a partial outcome would mean in money, for the dialog. */
-const partialPreview = (booking, amount) => {
+/** For reports made after the job was completed: the booking stays completed. */
+const LATE_OUTCOMES = [
+  {
+    value: 'completed',
+    label: 'Close the report, no change',
+    hint: 'The job stays completed and nothing is refunded.',
+  },
+  {
+    value: 'partial',
+    label: 'Send an amount back',
+    hint: 'Up to the whole service price. It comes off the provider\'s earnings for this job (their balance can go below zero); the platform fee stays. Money already paid is refunded (Payments → Refunds due); if nothing was paid yet, the resident pays less.',
+  },
+];
+
+const isPast = (iso) => new Date(iso).getTime() < Date.now();
+
+/** What a partial outcome would mean in money, for the dialog. Late reports can send back the whole service price. */
+const partialPreview = (booking, amount, late) => {
   const off = Number(amount);
   if (!amount || !Number.isFinite(off) || off <= 0) return null;
-  if (off >= booking.servicePrice) return { error: `The amount must be less than the service price (${peso(booking.servicePrice)}). To give everything back, cancel the booking instead.` };
+  if (late && off > booking.servicePrice) return { error: `The amount can be at most the service price (${peso(booking.servicePrice)}).` };
+  if (!late && off >= booking.servicePrice) return { error: `The amount must be less than the service price (${peso(booking.servicePrice)}). To give everything back, cancel the booking instead.` };
   const newTotal = booking.totalAmount - off;
   const refunded = (booking.refunds ?? []).reduce((sum, r) => sum + r.amount, 0);
   const refund = Math.max(0, Math.round((booking.paidAmount - refunded - newTotal) * 100) / 100);
@@ -102,13 +120,13 @@ const AdminDisputes = () => {
   const loading = result.key !== requestKey;
   const switchTab = (id) => { setNotice(''); setChatOpen(null); setSearchParams(id === 'open' ? {} : { tab: id }); };
   const openResolve = (dispute) => { setDialog(dispute); setOutcome(''); setNotes(''); setAmount(''); setFormError(''); };
-  const preview = dialog && outcome === 'partial' ? partialPreview(dialog.booking, amount) : null;
+  const preview = dialog && outcome === 'partial' ? partialPreview(dialog.booking, amount, dialog.afterCompletion) : null;
   const close = () => { if (!saving) setDialog(null); };
 
   const resolve = async (e) => {
     e.preventDefault();
     if (!outcome) { setFormError('Choose how to resolve this report.'); return; }
-    if (outcome === 'partial' && !preview) { setFormError('Enter the amount to take off the service price.'); return; }
+    if (outcome === 'partial' && !preview) { setFormError(dialog.afterCompletion ? 'Enter the amount to send back.' : 'Enter the amount to take off the service price.'); return; }
     if (preview?.error) { setFormError(preview.error); return; }
     if (!notes.trim()) { setFormError('Explain the decision. The resident and the provider will both see it.'); return; }
     setSaving(true);
@@ -140,7 +158,7 @@ const AdminDisputes = () => {
             <span>Disputes</span>
           </div>
           <h1 className="page-title">Disputes</h1>
-          <p className="page-subtitle">Problems residents reported instead of confirming a job. Read the report and the chat, then decide.</p>
+          <p className="page-subtitle">Problems residents reported, before confirming a job or up to 7 days after it was completed. Read the report, the provider&apos;s answer and the chat, then decide.</p>
         </div>
       </div>
 
@@ -191,9 +209,14 @@ const AdminDisputes = () => {
                   <strong className="ad-ref">{d.booking.reference}</strong>
                   <span className="ad-sub">{d.booking.service} · {formatBookingDate(d.booking.date)} at {formatBookingTime(d.booking.time)}</span>
                 </div>
-                <span className="ad-badge" style={{ color: badge.color, background: badge.bg }}>
-                  <i className={`bi ${badge.icon}`}></i> {badge.label}
-                </span>
+                <div className="ad-badges">
+                  {d.afterCompletion && (
+                    <span className="ad-badge ad-badge-late"><i className="bi bi-clock-history"></i> Reported after completion</span>
+                  )}
+                  <span className="ad-badge" style={{ color: badge.color, background: badge.bg }}>
+                    <i className={`bi ${badge.icon}`}></i> {badge.label}
+                  </span>
+                </div>
               </div>
 
               <div className="ad-grid">
@@ -222,16 +245,36 @@ const AdminDisputes = () => {
               <div className="ad-report">
                 <div className="ad-label">
                   <i className="bi bi-flag-fill"></i> {d.reasonLabel} · reported {formatDateTime(d.createdAt)}
-                  {d.booking.markedDoneAt && <> (job marked done {formatDateTime(d.booking.markedDoneAt)})</>}
+                  {d.afterCompletion && d.booking.completedAt
+                    ? <> (job completed {formatDateTime(d.booking.completedAt)})</>
+                    : d.booking.markedDoneAt && <> (job marked done {formatDateTime(d.booking.markedDoneAt)})</>}
                 </div>
                 <p>{d.details}</p>
+                <PhotoStrip photos={d.photos} label="Report photo" />
               </div>
+
+              {d.answer ? (
+                <div className="ad-answer">
+                  <div className="ad-label"><i className="bi bi-chat-left-text"></i> Provider&apos;s answer · {formatDateTime(d.answer.at)}</div>
+                  <p>{d.answer.text}</p>
+                  <PhotoStrip photos={d.answer.photos} label="Answer photo" />
+                </div>
+              ) : d.status === 'open' && (
+                <div className="ad-waiting">
+                  <i className="bi bi-hourglass-split"></i>{' '}
+                  {d.answerBy && !isPast(d.answerBy)
+                    ? <>Waiting for the provider&apos;s answer until {formatDateTime(d.answerBy)}. You can still decide now.</>
+                    : 'The provider has not answered.'}
+                </div>
+              )}
 
               {d.status === 'resolved' && (
                 <div className="ad-resolution">
                   <strong>
-                    {d.resolution === 'cancelled' ? 'Booking cancelled'
-                      : d.priceReduction ? `Counted as done, ${peso(d.priceReduction)} off the price` : 'Counted as done'}
+                    {d.afterCompletion
+                      ? (d.priceReduction ? `Closed, ${peso(d.priceReduction)} sent back` : 'Closed, no change')
+                      : d.resolution === 'cancelled' ? 'Booking cancelled'
+                        : d.priceReduction ? `Counted as done, ${peso(d.priceReduction)} off the price` : 'Counted as done'}
                   </strong>
                   {' '}by {d.resolvedBy ?? 'an admin'} on {formatDateTime(d.resolvedAt)}
                   <p>{d.resolutionNotes}</p>
@@ -259,14 +302,14 @@ const AdminDisputes = () => {
           <div className="pc-modal" role="dialog" aria-modal="true" aria-label="Resolve report" onClick={(e) => e.stopPropagation()}>
             <h3>Resolve {dialog.booking.reference}</h3>
             <p className="pc-message">
-              {dialog.resident.name} reported: <strong>{dialog.reasonLabel}</strong>. {dialog.provider.businessName} ·{' '}
+              {dialog.resident.name} reported{dialog.afterCompletion ? ' after the job was completed' : ''}: <strong>{dialog.reasonLabel}</strong>. {dialog.provider.businessName} ·{' '}
               {peso(dialog.booking.totalAmount)} by {dialog.booking.payment?.methodLabel}
               {' '}({peso(dialog.booking.servicePrice)} service + {peso(dialog.booking.platformFee)} fee), {dialog.booking.paidAmount > 0 ? `${peso(dialog.booking.paidAmount)} paid so far` : 'not paid yet'}.
             </p>
             <form onSubmit={resolve} noValidate>
               <fieldset className="ad-outcomes" disabled={saving}>
                 <legend className="ad-label">Decision</legend>
-                {OUTCOMES.map((o) => (
+                {(dialog.afterCompletion ? LATE_OUTCOMES : OUTCOMES).map((o) => (
                   <label key={o.value} className={`ad-outcome ${outcome === o.value ? 'active' : ''}`}>
                     <input type="radio" name="outcome" value={o.value} checked={outcome === o.value} onChange={() => { setOutcome(o.value); setFormError(''); }} />
                     <span>
@@ -278,10 +321,11 @@ const AdminDisputes = () => {
               </fieldset>
               {outcome === 'partial' && (
                 <div className="ad-partial">
-                  <label htmlFor="ad-amount">Amount to take off the service price</label>
-                  <input id="ad-amount" className="pc-input" type="number" min="1" step="0.01" max={dialog.booking.servicePrice - 0.01}
+                  <label htmlFor="ad-amount">{dialog.afterCompletion ? 'Amount to send back' : 'Amount to take off the service price'}</label>
+                  <input id="ad-amount" className="pc-input" type="number" min="1" step="0.01"
+                    max={dialog.afterCompletion ? dialog.booking.servicePrice : dialog.booking.servicePrice - 0.01}
                     value={amount} onChange={(e) => { setAmount(e.target.value); setFormError(''); }} disabled={saving}
-                    placeholder={`Less than ${peso(dialog.booking.servicePrice)}`} />
+                    placeholder={dialog.afterCompletion ? `Up to ${peso(dialog.booking.servicePrice)}` : `Less than ${peso(dialog.booking.servicePrice)}`} />
                   {preview && !preview.error && (
                     <p className="pc-muted ad-partial-preview">
                       New price {peso(preview.newPrice)} + {peso(dialog.booking.platformFee)} fee = <strong>{peso(preview.newTotal)}</strong>.{' '}

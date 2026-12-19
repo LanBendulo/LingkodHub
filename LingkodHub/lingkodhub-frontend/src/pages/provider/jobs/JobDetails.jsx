@@ -164,7 +164,7 @@ const JobDetails = () => {
 
       <div className="provider-detail-grid">
         <div className="provider-detail-main">
-          <JobConfirmation booking={booking} viewer="provider" onUpdated={() => {}} cardClassName="detail-card-provider" titleClassName="detail-card-title" />
+          <JobConfirmation booking={booking} viewer="provider" onUpdated={(updated, message) => { setBooking(updated); setNotice(message); }} cardClassName="detail-card-provider" titleClassName="detail-card-title" />
 
           {booking.review && (
             <div className="detail-card-provider">

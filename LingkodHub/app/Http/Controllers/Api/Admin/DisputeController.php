@@ -13,9 +13,17 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-/** Problems residents reported instead of confirming a job, for admins to resolve. */
+/**
+ * Problems residents reported (instead of confirming a job, or within a few days after it was completed),
+ * with the provider's answer, for admins to resolve.
+ */
 class DisputeController extends Controller
 {
+    private const RELATIONS = [
+        'booking.providerService.service', 'booking.providerService.provider.user', 'booking.resident.user', 'booking.payment',
+        'booking.extraPayments', 'booking.refunds', 'booking.images', 'resolver',
+    ];
+
     /** ?tab=open (oldest first, default) or resolved (newest first), ?q= booking reference or name. */
     public function index(Request $request): JsonResponse
     {
@@ -27,7 +35,7 @@ class DisputeController extends Controller
         $tab = $filters['tab'] ?? 'open';
 
         $page = BookingDispute::query()
-            ->with(['booking.providerService.service', 'booking.providerService.provider.user', 'booking.resident.user', 'booking.payment', 'booking.extraPayments', 'booking.refunds', 'resolver'])
+            ->with(self::RELATIONS)
             ->where('status', $tab === 'open' ? BookingDispute::OPEN : BookingDispute::RESOLVED)
             ->when($filters['q'] ?? null, fn (Builder $q, string $term) => $this->search($q, mb_strtolower(trim($term))))
             ->when($tab === 'open', fn ($q) => $q->orderBy('created_at'), fn ($q) => $q->orderByDesc('resolved_at'))
@@ -78,11 +86,15 @@ class DisputeController extends Controller
 
         $dispute = $completion->resolve($dispute, $request->user(), $partial ? Booking::STATUS_COMPLETED : $data['outcome'],
             trim($data['notes']), $partial ? (float) $data['amount'] : null);
-        $dispute->load(['booking.providerService.service', 'booking.providerService.provider.user', 'booking.resident.user', 'booking.payment', 'booking.extraPayments', 'booking.refunds', 'resolver']);
+        $dispute->load(self::RELATIONS);
 
         return response()->json([
             'data' => $this->present($dispute),
-            'message' => match ($data['outcome']) {
+            'message' => $dispute->after_completion ? match ($data['outcome']) {
+                'partial' => 'Closed: '.PaymentNotification::peso($data['amount']).' goes back to the resident, taken from the provider\'s earnings.'
+                    .($dispute->booking->refunds->whereNull('refunded_at')->isNotEmpty() ? ' The refund is listed under Payments > Refunds due.' : ''),
+                default => 'Closed: the job stays completed with no change.',
+            } : match ($data['outcome']) {
                 'partial' => 'Resolved: the job counts as done, with '.PaymentNotification::peso($data['amount']).' taken off the price.'
                     .($dispute->booking->refunds->whereNull('refunded_at')->isNotEmpty() ? ' The refund is listed under Payments > Refunds due.' : ''),
                 Booking::STATUS_COMPLETED => 'Resolved: the job counts as done.',
@@ -114,7 +126,7 @@ class DisputeController extends Controller
         $provider = $booking->providerService->provider;
         $payment = $booking->payment;
 
-        return $dispute->toData() + [
+        return $dispute->toData($booking->images) + [
             'resolvedBy' => $dispute->resolver ? trim($dispute->resolver->first_name.' '.$dispute->resolver->last_name) : null,
             'booking' => [
                 'id' => $booking->id,
@@ -131,6 +143,7 @@ class DisputeController extends Controller
                     ->filter(fn ($p) => $p->status === 'paid' || $p->status === 'refunded')->sum('amount'), 2),
                 'refunds' => $booking->refunds->map->toData()->values(),
                 'markedDoneAt' => $booking->marked_done_at?->toIso8601String(),
+                'completedAt' => $booking->completed_at?->toIso8601String(),
                 'payment' => $payment ? [
                     'methodLabel' => $payment->methodLabel(),
                     'stage' => $payment->stage($booking),

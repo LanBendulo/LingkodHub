@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Api\Concerns\ListsBookings;
+use App\Http\Controllers\Api\Concerns\ReportPhotos;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreBookingRequest;
 use App\Http\Resources\BookingResource;
@@ -34,6 +35,7 @@ use Throwable;
 class BookingController extends Controller
 {
     use ListsBookings;
+    use ReportPhotos;
 
     public function index(Request $request): AnonymousResourceCollection
     {
@@ -255,16 +257,19 @@ class BookingController extends Controller
         $data = $request->validate([
             'reason' => ['required', Rule::in(array_keys(BookingDispute::REASONS))],
             'details' => ['required', 'string', 'min:10', 'max:2000'],
+            ...self::photoRules(),
         ], [
             'reason.required' => 'Please choose what went wrong.',
             'details.required' => 'Please describe the problem.',
             'details.min' => 'Please describe the problem in a bit more detail (at least 10 characters).',
+            ...self::photoMessages(),
         ]);
 
-        $completion->report($booking, $request->user(), $data['reason'], trim($data['details']));
+        $dispute = $completion->report($booking, $request->user(), $data['reason'], trim($data['details']), $request->file('images', []));
 
-        return $this->bookingDetail($booking)
-            ->additional(['message' => 'Problem reported. LingkodHub will look into it and get back to you.']);
+        return $this->bookingDetail($booking)->additional(['message' => $dispute->after_completion
+            ? 'Problem reported. The provider can answer, and LingkodHub will look into it and get back to you.'
+            : 'Problem reported. LingkodHub will look into it and get back to you.']);
     }
 
     /** Approve or decline the new price the provider proposed for extra work. */

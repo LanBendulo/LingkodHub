@@ -125,6 +125,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/bookings/{booking}/price-change/withdraw', [ProviderBookingController::class, 'withdrawPrice']);
         Route::post('/bookings/{booking}/photos', [ProviderBookingController::class, 'addPhotos'])->middleware('throttle:20,1');
         Route::delete('/bookings/{booking}/photos/{image}', [ProviderBookingController::class, 'deletePhoto']);
+        Route::post('/bookings/{booking}/report-answer', [ProviderBookingController::class, 'answerReport'])->middleware('throttle:10,1');
         Route::post('/bookings/{booking}/reschedule', [ProviderBookingController::class, 'reschedule'])->middleware('throttle:20,1');
         Route::post('/bookings/{booking}/reschedule/respond', [ProviderBookingController::class, 'respondToReschedule']);
         Route::post('/bookings/{booking}/reschedule/withdraw', [ProviderBookingController::class, 'withdrawReschedule']);

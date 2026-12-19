@@ -14,7 +14,8 @@ const STAGES = [
  * `onUpdated(booking, message)` gets the refreshed booking after a change.
  */
 const WorkPhotos = ({ booking, viewer, onUpdated, cardClassName = 'section-card', titleClassName = 'section-title' }) => {
-  const images = booking.images ?? [];
+  // Photos sent with a problem report or the provider's answer are shown with the report instead.
+  const images = (booking.images ?? []).filter((image) => STAGES.some((stage) => stage.id === image.stage));
   const canAdd = viewer === 'provider' && booking.can?.addPhotos;
   // An inspection with no accepted quote ends without a repair: a photo of what was found is enough.
   const inspectionOnly = !!booking.quote?.inspectionOnly;

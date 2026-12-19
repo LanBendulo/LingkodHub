@@ -91,6 +91,7 @@ class Booking extends Model
             'reminder_sent_at' => 'datetime',
             'overdue_notified_at' => 'datetime',
             'marked_done_at' => 'datetime',
+            'completed_at' => 'datetime',
             'auto_confirm_at' => 'datetime',
             'late_cancellation' => 'boolean',
             'quote_based' => 'boolean',
@@ -219,6 +220,14 @@ class Booking extends Model
         return $this->hasOne(BookingDispute::class);
     }
 
+    /** Last moment the resident can report a problem with a completed job (null unless completed). */
+    public function lateReportUntil(): ?Carbon
+    {
+        return $this->status === self::STATUS_COMPLETED && $this->completed_at
+            ? $this->completed_at->copy()->addDays(BookingDispute::LATE_REPORT_DAYS)
+            : null;
+    }
+
     /**
      * When a job marked done will be confirmed automatically (null unless waiting for the resident). The deadline is
      * saved when the job is marked done, so changing the rule later does not move it.
@@ -320,6 +329,9 @@ class Booking extends Model
     public function changeStatus(string $status, ?User $by, ?string $remarks = null): void
     {
         $this->status = $status;
+        if ($status === self::STATUS_COMPLETED) {
+            $this->completed_at ??= now();
+        }
         $this->save();
 
         $this->history()->create(['status' => $status, 'remarks' => $remarks, 'changed_by' => $by?->id]);

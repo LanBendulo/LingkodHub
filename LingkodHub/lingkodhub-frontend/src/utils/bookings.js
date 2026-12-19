@@ -22,6 +22,7 @@ export const DISPUTE_REASONS = [
   { value: 'poor-quality', label: 'Poor quality of work' },
   { value: 'damage', label: 'Something was damaged' },
   { value: 'overcharged', label: 'Asked to pay more than agreed' },
+  { value: 'returned', label: 'The problem came back' },
   { value: 'other', label: 'Something else' },
 ];
 
