@@ -1,15 +1,15 @@
 import { useState, useEffect } from 'react';
 import api, { tokenStorage } from '../api/client';
 import { AuthContext } from './authContextObject';
+import { initialsAvatar } from '../utils/avatar';
 
 // Read it with useAuth() from hooks/useAuth.
 
 // Adds the display fields the pages expect (e.g. avatar) to the user from the API.
+// Without a photo, the avatar is an initials picture made locally (no outside service sees the name).
 const toAppUser = (apiUser) => ({
   ...apiUser,
-  avatar:
-    apiUser.profilePhoto ||
-    `https://ui-avatars.com/api/?name=${encodeURIComponent(apiUser.name)}&background=2563eb&color=fff`,
+  avatar: apiUser.profilePhoto || initialsAvatar(apiUser.name),
 });
 
 export const AuthProvider = ({ children }) => {

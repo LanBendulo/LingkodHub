@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
             BarangaySeeder::class,
             ServiceCatalogSeeder::class,
             DemoUserSeeder::class,
+            DemoProviderDocumentsSeeder::class,
         ]);
     }
 }

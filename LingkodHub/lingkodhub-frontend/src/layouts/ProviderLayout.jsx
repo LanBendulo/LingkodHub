@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import api from '../api/client';
+import { useRefreshSignal } from '../hooks/useRefreshSignal';
 import PortalLayout from './PortalLayout';
 
 const SEARCHES = [
@@ -24,15 +25,17 @@ const ACCOUNT_LINKS = [
 const ProviderLayout = ({ children }) => {
   const location = useLocation();
   const [pendingRequests, setPendingRequests] = useState(0);
+  const signal = useRefreshSignal();
 
-  // Checked again on every page change so the badge follows accepts and declines.
+  // Checked again on every page change, after anything is saved and every minute, so the badge follows
+  // accepts and declines and shows new requests.
   useEffect(() => {
     let cancelled = false;
     api.get('/provider/bookings', { params: { status: 'pending', per_page: 1 } })
       .then(({ data }) => { if (!cancelled) setPendingRequests(data.meta?.total ?? 0); })
       .catch(() => {});
     return () => { cancelled = true; };
-  }, [location.pathname]);
+  }, [location.pathname, signal]);
 
   const sections = [
     {

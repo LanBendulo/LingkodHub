@@ -19,3 +19,6 @@ Artisan::command('bookings:sweep', function (BookingSweeper $sweeper) {
 
 // Needs the scheduler running: `php artisan schedule:work` while developing, or a cron entry for `schedule:run` on a server.
 Schedule::command('bookings:sweep')->everyFiveMinutes()->withoutOverlapping();
+
+// Logins expire after 30 days (config/sanctum.php); delete them a day after they expire.
+Schedule::command('sanctum:prune-expired --hours=24')->daily();

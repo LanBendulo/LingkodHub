@@ -50,7 +50,9 @@ return [
     |
     */
 
-    'expiration' => null,
+    // LingkodHub: a login lasts 30 days, then the person signs in again. Expired logins are deleted daily
+    // (sanctum:prune-expired in routes/console.php).
+    'expiration' => 60 * 24 * 30,
 
     /*
     |--------------------------------------------------------------------------

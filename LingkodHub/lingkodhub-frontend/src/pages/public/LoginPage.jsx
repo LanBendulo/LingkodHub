@@ -22,8 +22,11 @@ const LoginPage = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  // After a password reset, ResetPassword sends a notice and the email along.
-  const notice = location.state?.notice;
+  // After a password reset, ResetPassword sends a notice and the email along. An expired login comes back here
+  // with ?session=expired&next=<the page it was on>.
+  const query = new URLSearchParams(location.search);
+  const expired = query.get('session') === 'expired';
+  const notice = location.state?.notice ?? (expired ? 'Your session ended. Please sign in again.' : null);
   const [formData, setFormData] = useState({ email: location.state?.email || '', password: '' });
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -43,7 +46,7 @@ const LoginPage = () => {
       const user = await login(formData.email, formData.password);
       // Go back to the page that asked for a login, if it belongs to this user's role;
       // otherwise to the dashboard for the role stored in the user's account.
-      const from = location.state?.from?.pathname;
+      const from = location.state?.from?.pathname ?? (expired ? query.get('next') : null);
       const target = from?.startsWith(`/${user.role}/`) ? from : `/${user.role}/dashboard`;
       navigate(target, { replace: true });
     } catch (err) {
