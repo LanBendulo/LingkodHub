@@ -51,6 +51,7 @@ import AdminNotifications from './pages/admin/system/AdminNotifications';
 import Settings from './pages/admin/system/Settings';
 import AdminPayments from './pages/admin/operations/AdminPayments';
 import AdminDisputes from './pages/admin/operations/AdminDisputes';
+import AdminRequests from './pages/admin/operations/AdminRequests';
 import PaymentReceipt from './pages/common/PaymentReceipt';
 
 function App() {
@@ -112,6 +113,7 @@ function App() {
           <Route path="/admin/bookings" element={<BookingMonitoring />} />
           <Route path="/admin/payments" element={<AdminPayments />} />
           <Route path="/admin/disputes" element={<AdminDisputes />} />
+          <Route path="/admin/requests" element={<AdminRequests />} />
           <Route path="/admin/reports" element={<Reports />} />
           <Route path="/admin/reports/print" element={<ReportPrint />} />
           <Route path="/admin/notifications" element={<AdminNotifications />} />

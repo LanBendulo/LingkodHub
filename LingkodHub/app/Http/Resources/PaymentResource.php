@@ -43,7 +43,7 @@ class PaymentResource extends JsonResource
                 'status' => $booking->status,
                 'date' => $booking->booking_date->format('Y-m-d'),
                 'service' => $booking->providerService->service->name,
-                'provider' => $booking->providerService->provider->business_name,
+                'provider' => $booking->providerName(),
                 'servicePrice' => round((float) $booking->total_amount - (float) $booking->platform_fee, 2),
                 'platformFee' => (float) $booking->platform_fee,
             ],

@@ -70,7 +70,7 @@ class BookingController extends Controller
                     'id' => $booking->id,
                     'reference' => $booking->reference(),
                     'service' => $booking->providerService?->service?->name,
-                    'provider' => $booking->providerService?->provider?->business_name,
+                    'provider' => $booking->providerName(),
                     'date' => $booking->booking_date->toDateString(),
                     'time' => substr((string) $booking->booking_time, 0, 5),
                     'action' => $action,

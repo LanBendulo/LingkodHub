@@ -4,6 +4,8 @@ import api, { getErrorMessage } from '../../../api/client';
 import {
   PROVIDER_PRICE_NOTE, PROVIDER_QUOTE_NOTE, isQuote, perUnit, peso, priceRange,
 } from '../../../utils/providers';
+import { useProviderRequests } from '../../../hooks/useProviderRequests';
+import { SuggestServiceDialog, SuggestionList } from '../../../components/provider/ProviderRequests';
 import '../ProviderPages.css';
 import '../../../styles/cards-and-charts.css';
 
@@ -13,7 +15,7 @@ const firstError = (err) => {
 };
 
 /** Add a service, or edit an offered one: price (inside the service's range) and experience. */
-const ServiceDialog = ({ catalog, editing, onClose, onSaved }) => {
+const ServiceDialog = ({ catalog, editing, onClose, onSaved, onSuggest }) => {
   const [serviceId, setServiceId] = useState(editing ? editing.serviceId : '');
   const [price, setPrice] = useState(editing ? String(editing.price) : '');
   const [experience, setExperience] = useState(editing?.experience ?? '');
@@ -67,6 +69,11 @@ const ServiceDialog = ({ catalog, editing, onClose, onSaved }) => {
               </select>
             </div>
           )}
+          {!editing && onSuggest && (
+            <p className="pv-hint" style={{ marginTop: '-0.25rem' }}>
+              Not in the list? <button type="button" className="pq-link" onClick={onSuggest} disabled={saving}>Suggest a service</button>
+            </p>
+          )}
           {service && (
             <p className="pv-hint" style={{ marginTop: 0 }}>
               {service.description} · Usually takes {service.estimatedDuration}.
@@ -113,7 +120,7 @@ const ServiceDialog = ({ catalog, editing, onClose, onSaved }) => {
   );
 };
 
-/** The services a provider offers: prices, show/hide, and adding more from LingkodHub's catalog. */
+/** The services a provider offers: prices, show/hide, adding more from LingkodHub's catalog, and suggesting new ones. */
 const ServicesManagement = () => {
   const [data, setData] = useState(null);
   const [loadError, setLoadError] = useState('');
@@ -121,6 +128,21 @@ const ServicesManagement = () => {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState(null);
+  const [suggesting, setSuggesting] = useState(false);
+  const requests = useProviderRequests();
+  const canSuggest = requests.payload?.meta.services.canSuggest;
+  const suggestHint = requests.payload && !canSuggest
+    ? (requests.payload.meta.approved
+      ? `You have ${requests.payload.meta.services.max} suggestions waiting. Wait for LingkodHub's answer before suggesting more.`
+      : 'You can suggest services once your application is approved.')
+    : '';
+  const onRequests = (next, message) => { requests.setPayload(next); setNotice(message); setError(''); };
+  const openSuggest = () => {
+    setDialog(null);
+    setNotice('');
+    if (canSuggest) setSuggesting(true);
+    else setError(requests.error || suggestHint || 'Your requests are still loading. Try again in a moment.');
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -163,6 +185,9 @@ const ServicesManagement = () => {
         </div>
         {data && (
           <div className="header-actions-right">
+            <button type="button" className="pv-button pv-outline" onClick={openSuggest} title={suggestHint || undefined}>
+              <i className="bi bi-lightbulb"></i> Suggest a service
+            </button>
             <button type="button" className="pv-button pv-primary" onClick={() => { setDialog({}); setNotice(''); }} disabled={data.catalog.length === 0}>
               <i className="bi bi-plus-lg"></i> Add a service
             </button>
@@ -263,6 +288,8 @@ const ServicesManagement = () => {
               </article>
             ))}
           </div>
+
+          <SuggestionList payload={requests.payload} onChange={onRequests} onError={setError} />
         </>
       )}
 
@@ -272,6 +299,15 @@ const ServicesManagement = () => {
           editing={dialog.editing}
           onClose={() => setDialog(null)}
           onSaved={(next, message) => { setData(next); setNotice(message); setDialog(null); }}
+          onSuggest={openSuggest}
+        />
+      )}
+
+      {suggesting && requests.payload && (
+        <SuggestServiceDialog
+          meta={requests.payload.meta}
+          onClose={() => setSuggesting(false)}
+          onSaved={(next, message) => { setSuggesting(false); onRequests(next, message); }}
         />
       )}
     </ProviderLayout>

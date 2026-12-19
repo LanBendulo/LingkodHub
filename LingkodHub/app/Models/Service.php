@@ -98,6 +98,30 @@ class Service extends Model
         ];
     }
 
+    /** "45–60 mins", "1–2 hours", "45 mins–1 hour", "1.5–3 hours" or "1 hour", in the catalogue's style. */
+    public static function durationLabel(int $from, int $to): string
+    {
+        $part = function (int $minutes): array {
+            if ($minutes < 60) {
+                return [(string) $minutes, 'mins'];
+            }
+            $hours = rtrim(rtrim(number_format($minutes / 60, 1, '.', ''), '0'), '.');
+
+            return [$hours, $minutes === 60 ? 'hour' : 'hours'];
+        };
+        [$a, $aUnit] = $part($from);
+        [$b, $bUnit] = $part($to);
+
+        if ($from >= $to) {
+            return "{$b} {$bUnit}";
+        }
+        if ($aUnit === $bUnit || ($aUnit !== 'mins' && $bUnit !== 'mins')) {
+            return "{$a}–{$b} {$bUnit}";
+        }
+
+        return "{$a} {$aUnit}–{$b} {$bUnit}";
+    }
+
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);

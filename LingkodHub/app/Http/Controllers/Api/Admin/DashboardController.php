@@ -9,6 +9,7 @@ use App\Models\BookingDispute;
 use App\Models\BookingStatusHistory;
 use App\Models\Payment;
 use App\Models\ProviderProfile;
+use App\Models\ProviderRequest;
 use App\Models\User;
 use App\Services\PlatformStats;
 use Carbon\CarbonImmutable;
@@ -69,6 +70,7 @@ class DashboardController extends Controller
             'payments' => Payment::query()->forVerification()->count(),
             'refunds' => PaymentController::refundsDueCount(),
             'disputes' => BookingDispute::where('status', BookingDispute::OPEN)->count(),
+            'requests' => ProviderRequest::where('status', ProviderRequest::PENDING)->count(),
         ];
     }
 

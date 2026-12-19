@@ -11,6 +11,7 @@ const ACTIONS = [
   { label: 'Review provider applications', icon: 'bi-person-check', path: '/admin/providers', keywords: 'approve verify id selfie' },
   { label: 'Verify payments and refunds', icon: 'bi-wallet2', path: '/admin/payments', keywords: 'gcash receipt' },
   { label: 'Handle open disputes', icon: 'bi-flag', path: '/admin/disputes' },
+  { label: 'Answer provider requests', icon: 'bi-inbox', path: '/admin/requests', keywords: 'business name change new service catalogue' },
   { label: 'Make a report', icon: 'bi-printer', path: '/admin/reports', keywords: 'pdf print' },
   { label: 'Change fees and booking rules', icon: 'bi-sliders', path: '/admin/settings', keywords: 'commission settings' },
 ];
@@ -41,6 +42,7 @@ const AdminLayout = ({ children }) => {
         { path: '/admin/payments', label: 'Payments', icon: 'bi-wallet2', ...badge(money, 'to verify or refund') },
         { path: '/admin/disputes', label: 'Disputes', icon: 'bi-flag', activeIcon: 'bi-flag-fill', ...badge(attention?.disputes, 'open') },
         { path: '/admin/providers', label: 'Provider Management', icon: 'bi-briefcase', activeIcon: 'bi-briefcase-fill', ...badge(attention?.applications, 'to review') },
+        { path: '/admin/requests', label: 'Provider Requests', icon: 'bi-inbox', activeIcon: 'bi-inbox-fill', ...badge(attention?.requests, 'waiting') },
         { path: '/admin/users', label: 'User Management', icon: 'bi-people', activeIcon: 'bi-people-fill' },
       ],
     },

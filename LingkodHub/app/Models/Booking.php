@@ -78,6 +78,24 @@ class Booking extends Model
         'cancelled_by', 'late_cancellation',
     ];
 
+    /** Every booking keeps the business name it was made under (see providerName()). */
+    protected static function booted(): void
+    {
+        static::creating(function (Booking $booking) {
+            $booking->provider_name ??= ProviderService::with('provider:id,business_name')
+                ->find($booking->provider_service_id)?->provider?->business_name;
+        });
+    }
+
+    /**
+     * The business name to show for this booking: the name it was made under. When a provider is renamed,
+     * bookings still under way switch to the new name; finished ones (and their receipts) keep the old one.
+     */
+    public function providerName(): ?string
+    {
+        return $this->provider_name ?: $this->providerService?->provider?->business_name;
+    }
+
     protected function casts(): array
     {
         return [

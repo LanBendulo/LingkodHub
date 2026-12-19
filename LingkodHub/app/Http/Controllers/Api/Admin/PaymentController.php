@@ -105,7 +105,7 @@ class PaymentController extends Controller
                 'status' => $booking->status,
                 'date' => $booking->booking_date->format('Y-m-d'),
                 'service' => $booking->providerService->service->name,
-                'provider' => $booking->providerService->provider->business_name,
+                'provider' => $booking->providerName(),
                 'totalAmount' => (float) $booking->total_amount,
                 'platformFee' => (float) $booking->platform_fee,
             ],

@@ -4,6 +4,8 @@ import ProviderLayout from '../../../layouts/ProviderLayout';
 import api, { getErrorMessage } from '../../../api/client';
 import { formatDateTime } from '../../../utils/bookings';
 import { formatRating, initials, isQuote, peso, priceSuffix } from '../../../utils/providers';
+import { useProviderRequests } from '../../../hooks/useProviderRequests';
+import { NameChangeCard } from '../../../components/provider/ProviderRequests';
 import '../ProviderPages.css';
 import '../../../styles/cards-and-charts.css';
 
@@ -23,7 +25,7 @@ const toForm = (p) => ({
   introduction: p.introduction ?? '',
 });
 
-/** The provider's business profile. Everything but the business name can be changed here. */
+/** The provider's business profile. The business name changes through a request LingkodHub approves. */
 const BusinessProfile = () => {
   const [profile, setProfile] = useState(null);
   const [barangays, setBarangays] = useState([]);
@@ -34,6 +36,7 @@ const BusinessProfile = () => {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const logoInput = useRef(null);
+  const requests = useProviderRequests();
 
   useEffect(() => {
     let cancelled = false;
@@ -154,9 +157,11 @@ const BusinessProfile = () => {
                 : <div className="pv-logo" aria-hidden="true">{initials(profile.businessName)}</div>}
               <div style={{ flex: 1, minWidth: 220 }}>
                 <h2 style={{ fontSize: '1.375rem', fontWeight: 700, margin: 0, color: '#0f172a' }}>{profile.businessName}</h2>
-                <div className="pv-hint" style={{ marginTop: '0.125rem' }}>
-                  <i className="bi bi-lock me-1"></i>The business name was approved by LingkodHub. To change it, message LingkodHub support.
-                </div>
+                <NameChangeCard
+                  payload={requests.payload}
+                  formerName={profile.formerName}
+                  onChange={(next, message) => { requests.setPayload(next); setNotice(message); setError(''); }}
+                />
                 <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
                   <span className="pv-badge" style={{ color: status.color, background: status.bg }}><i className={`bi ${status.icon} me-1`}></i>{status.label}</span>
                   <span className="pv-badge" style={{ color: '#1e293b', background: '#f1f5f9' }}>★ {formatRating(profile.averageRating)} · {profile.totalReviews} reviews</span>

@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\Admin\BookingMonitorController;
 use App\Http\Controllers\Api\Admin\DisputeController;
 use App\Http\Controllers\Api\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Api\Admin\SettlementController;
+use App\Http\Controllers\Api\Admin\ProviderRequestController as AdminProviderRequestController;
 use App\Http\Controllers\Api\Admin\ProviderReviewController;
 use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\Admin\DashboardController as AdminDashboardController;
@@ -22,6 +23,7 @@ use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\Provider\BookingController as ProviderBookingController;
 use App\Http\Controllers\Api\Provider\EarningsController;
 use App\Http\Controllers\Api\Provider\InsightsController as ProviderInsightsController;
+use App\Http\Controllers\Api\Provider\RequestsController as ProviderRequestsController;
 use App\Http\Controllers\Api\Provider\ScheduleController as ProviderScheduleController;
 use App\Http\Controllers\Api\Provider\ServicesController as ProviderServicesController;
 use App\Http\Controllers\Api\Provider\ReviewController as ReceivedReviewController;
@@ -114,6 +116,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/services', [ProviderServicesController::class, 'index']);
         Route::post('/services', [ProviderServicesController::class, 'store']);
         Route::patch('/services/{providerService}', [ProviderServicesController::class, 'update']);
+        Route::get('/requests', [ProviderRequestsController::class, 'index']);
+        Route::post('/requests/business-name', [ProviderRequestsController::class, 'storeName'])->middleware('throttle:10,1');
+        Route::post('/requests/service', [ProviderRequestsController::class, 'storeService'])->middleware('throttle:10,1');
+        Route::post('/requests/{providerRequest}/withdraw', [ProviderRequestsController::class, 'withdraw'])->whereNumber('providerRequest');
 
         Route::get('/bookings', [ProviderBookingController::class, 'index']);
         Route::get('/bookings/{booking}', [ProviderBookingController::class, 'show']);
@@ -158,6 +164,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/providers/{provider}', [ProviderReviewController::class, 'show']);
         Route::post('/providers/{provider}/approve', [ProviderReviewController::class, 'approve']);
         Route::post('/providers/{provider}/reject', [ProviderReviewController::class, 'reject']);
+
+        Route::get('/requests', [AdminProviderRequestController::class, 'index']);
+        Route::post('/requests/{providerRequest}/approve', [AdminProviderRequestController::class, 'approve'])->whereNumber('providerRequest');
+        Route::post('/requests/{providerRequest}/decline', [AdminProviderRequestController::class, 'decline'])->whereNumber('providerRequest');
 
         Route::get('/bookings', [BookingMonitorController::class, 'index']);
         Route::get('/bookings/{booking}', [BookingMonitorController::class, 'show']);

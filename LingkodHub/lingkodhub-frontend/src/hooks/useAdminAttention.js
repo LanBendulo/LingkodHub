@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import api from '../api/client';
 
 /**
- * GET /admin/attention: { applications, payments, refunds, disputes } waiting on an admin.
+ * GET /admin/attention: { applications, payments, refunds, disputes, requests } waiting on an admin.
  * Loaded again on every page change so the sidebar badges follow what was just handled. Null until loaded.
  */
 export const useAdminAttention = () => {

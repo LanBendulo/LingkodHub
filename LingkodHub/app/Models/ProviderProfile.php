@@ -15,6 +15,7 @@ class ProviderProfile extends Model
     protected $fillable = [
         'user_id', 'business_name', 'business_phone', 'barangay_id', 'address', 'postal_code',
         'bio', 'introduction', 'logo', 'experience_years', 'is_verified', 'verification_status',
+        'previous_business_name', 'business_name_changed_at',
     ];
 
     protected function casts(): array
@@ -22,7 +23,21 @@ class ProviderProfile extends Model
         return [
             'average_rating' => 'decimal:2',
             'is_verified' => 'boolean',
+            'business_name_changed_at' => 'datetime',
         ];
+    }
+
+    public function requests(): HasMany
+    {
+        return $this->hasMany(ProviderRequest::class, 'provider_id');
+    }
+
+    /** The old business name, while it is still shown as "formerly ..." (ProviderRequest::FORMERLY_DAYS). */
+    public function formerName(): ?string
+    {
+        return $this->previous_business_name && $this->business_name_changed_at
+            && $this->business_name_changed_at->gt(now()->subDays(ProviderRequest::FORMERLY_DAYS))
+            ? $this->previous_business_name : null;
     }
 
     /** Includes archived accounts, so their past bookings, reviews and chats still show who they were. */

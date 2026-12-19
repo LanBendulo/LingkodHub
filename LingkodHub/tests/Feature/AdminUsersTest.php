@@ -186,7 +186,7 @@ class AdminUsersTest extends TestCase
         BookingDispute::create(['booking_id' => $disputed->id, 'reported_by' => $this->resident->id, 'reason' => 'unfinished', 'details' => 'Still leaking.', 'status' => BookingDispute::OPEN]);
 
         $this->admin()->getJson('/api/admin/attention')->assertOk()
-            ->assertJsonPath('data', ['applications' => 0, 'payments' => 1, 'refunds' => 0, 'disputes' => 1]);
+            ->assertJsonPath('data', ['applications' => 0, 'payments' => 1, 'refunds' => 0, 'disputes' => 1, 'requests' => 0]);
 
         $data = $this->admin()->getJson('/api/admin/dashboard?range=30d')->assertOk()->json('data');
         $this->assertSame(['residents' => 1, 'providers' => 1, 'bookingsToday' => 1, 'activeBookings' => 2], $data['totals']);

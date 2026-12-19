@@ -137,7 +137,7 @@ class ReportController extends Controller
                 $b->providerService?->service?->category?->name,
                 $b->barangay?->name,
                 self::name($b->resident?->user),
-                $b->providerService?->provider?->business_name,
+                $b->providerName(),
                 self::label($b->status),
                 $b->status === Booking::STATUS_CANCELLED ? self::label($b->cancelled_by) : '',
                 $b->status === Booking::STATUS_CANCELLED ? ($b->late_cancellation ? 'Yes' : 'No') : '',
@@ -186,7 +186,7 @@ class ReportController extends Controller
                 self::manila($p->refunded_at),
                 $p->refund_reference,
                 self::name($p->booking?->resident?->user),
-                $p->booking?->providerService?->provider?->business_name,
+                $p->booking?->providerName(),
             ]);
 
         // Partial refunds decided or sent in the period, after the payments (the job still counted as done).
@@ -208,7 +208,7 @@ class ReportController extends Controller
                 self::manila($r->refunded_at),
                 $r->refund_reference,
                 self::name($r->booking?->resident?->user),
-                $r->booking?->providerService?->provider?->business_name,
+                $r->booking?->providerName(),
             ]);
 
         return [$header, $rows->concat($refunds)];

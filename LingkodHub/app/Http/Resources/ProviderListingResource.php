@@ -20,6 +20,8 @@ class ProviderListingResource extends JsonResource
         return [
             'id' => $this->id,
             'businessName' => $this->business_name,
+            // The old name for a while after a rename, so residents still recognise the business.
+            'formerName' => $this->formerName(),
             // First name and last initial only, e.g. "Maria S."
             'ownerName' => trim($owner->first_name.' '.mb_substr($owner->last_name, 0, 1).'.'),
             'photo' => $photo ? '/storage/'.$photo : null,

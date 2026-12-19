@@ -15,6 +15,7 @@ class ProviderProfileResource extends JsonResource
         return [
             'id' => $this->id,
             'businessName' => $this->business_name,
+            'formerName' => $this->formerName(),
             'businessPhone' => $this->business_phone,
             'address' => $this->address,
             'barangay' => $this->barangay?->name,

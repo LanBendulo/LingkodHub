@@ -106,7 +106,7 @@ class BookingResource extends JsonResource
             ],
             'provider' => [
                 'id' => $provider->id,
-                'businessName' => $provider->business_name,
+                'businessName' => $this->resource->providerName(),
                 'ownerName' => $this->personName($providerOwner, $showContact),
                 'photo' => ($provider->logo ?: $providerOwner->profile_photo) ? '/storage/'.($provider->logo ?: $providerOwner->profile_photo) : null,
                 'isVerified' => $provider->verification_status === 'approved',

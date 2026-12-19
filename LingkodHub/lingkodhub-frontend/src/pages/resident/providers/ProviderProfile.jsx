@@ -148,6 +148,7 @@ const ProviderProfile = () => {
                     </span>
                   )}
                 </div>
+                {provider.formerName && <div className="provider-former-name">Formerly {provider.formerName}</div>}
 
                 <div className="provider-meta-row">
                   <div className="rating-hero">

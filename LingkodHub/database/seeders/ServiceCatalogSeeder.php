@@ -8,6 +8,7 @@ use Illuminate\Database\Seeder;
 /**
  * Loads the 4 categories and 32 services from data/service_catalog.json
  * (exported from the frontend's src/data/servicesData.js).
+ * Services admins add from provider suggestions live only in the database and are left alone.
  * Safe to run more than once: rows are matched by slug / name and updated.
  */
 class ServiceCatalogSeeder extends Seeder

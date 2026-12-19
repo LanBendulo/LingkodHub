@@ -7,6 +7,7 @@ use App\Http\Resources\ProviderListingResource;
 use App\Http\Resources\ProviderPublicProfileResource;
 use App\Models\Booking;
 use App\Models\ProviderProfile;
+use App\Models\ProviderRequest;
 use App\Models\ProviderService;
 use App\Models\Review;
 use App\Services\BookingSchedule;
@@ -186,6 +187,9 @@ class ProviderDirectoryController extends Controller
 
         $query->where(function ($q) use ($like) {
             $q->whereRaw('lower(business_name) like ?', [$like])
+                // A recently renamed business can still be found by its old name.
+                ->orWhere(fn ($old) => $old->whereRaw('lower(previous_business_name) like ?', [$like])
+                    ->where('business_name_changed_at', '>', now()->subDays(ProviderRequest::FORMERLY_DAYS)))
                 ->orWhereHas('user', fn ($u) => $u->whereRaw("lower(first_name || ' ' || last_name) like ?", [$like]))
                 ->orWhereHas('bookableServices.service', fn ($s) => $s->whereRaw('lower(name) like ?', [$like])
                     ->orWhereHas('category', fn ($c) => $c->whereRaw('lower(name) like ?', [$like])));

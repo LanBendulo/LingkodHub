@@ -20,6 +20,7 @@ const ATTENTION = [
   { key: 'payments', label: 'E-wallet payments', note: 'to verify', to: '/admin/payments', icon: 'bi-wallet2' },
   { key: 'refunds', label: 'Refunds', note: 'to send back', to: '/admin/payments?tab=refunds', icon: 'bi-arrow-counterclockwise' },
   { key: 'disputes', label: 'Reported problems', note: 'to resolve', to: '/admin/disputes', icon: 'bi-flag' },
+  { key: 'requests', label: 'Provider requests', note: 'to answer', to: '/admin/requests', icon: 'bi-inbox' },
 ];
 
 const BY = { resident: 'resident', provider: 'provider', admin: 'admin', system: 'LingkodHub' };

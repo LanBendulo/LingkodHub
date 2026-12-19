@@ -1364,3 +1364,10 @@
 .review-card .rv-reply {
   background: #ffffff;
 }
+
+/* Shown for 90 days after a business is renamed. */
+.provider-former-name {
+  margin: -0.75rem 0 1rem;
+  font-size: 0.875rem;
+  color: #64748b;
+}
