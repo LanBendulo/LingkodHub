@@ -128,6 +128,9 @@ class BookingController extends Controller
         }
 
         $provider = $providerService->provider;
+        if ($provider->user_id === $request->user()->id) {
+            throw ValidationException::withMessages(['provider_service_id' => "You can't book your own service."]);
+        }
         $barangayId = Barangay::where('name', $data['barangay'])->value('id');
         if (! $schedule->servesBarangay($provider, $barangayId)) {
             throw ValidationException::withMessages([

@@ -10,7 +10,7 @@ const ResidentMessages = () => (
           <h1>Messages</h1>
           <p>Your conversations with providers, one for each booking.</p>
         </div>
-        <ConversationList bookingPath={(id) => `/resident/bookings/${id}`} />
+        <ConversationList side="resident" bookingPath={(id) => `/resident/bookings/${id}`} />
       </div>
     </div>
   </MarketplaceLayout>

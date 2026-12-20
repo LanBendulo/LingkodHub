@@ -295,6 +295,38 @@
   color: #dc2626;
 }
 
+/* Switch to the account's business side (or start one). */
+.marketplace-header .dropdown-item.mp-switch-item {
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+.mp-avatar-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+/* "Something new on the other side." */
+.mp-switch-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #f59e0b;
+}
+
+.mp-avatar-wrap .mp-switch-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  box-shadow: 0 0 0 2px #0f172a;
+}
+
+.mp-switch-item .mp-switch-dot {
+  margin-left: auto;
+}
+
 /* ========== MAIN CONTENT ========== */
 .marketplace-content {
   flex: 1;

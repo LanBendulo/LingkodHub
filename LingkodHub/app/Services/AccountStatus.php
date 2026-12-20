@@ -26,14 +26,16 @@ class AccountStatus
 
     public function __construct(private BookingCompletion $completion) {}
 
-    /** All bookings the user is part of, as resident or as provider. */
+    /** All bookings the user is part of, as resident or as provider (an account can be both). */
     public static function bookingsOf(User $user): Builder
     {
-        return match ($user->role) {
-            'resident' => Booking::query()->where('resident_id', $user->residentProfile?->id ?? 0),
-            'provider' => Booking::query()->whereHas('providerService', fn ($q) => $q->where('provider_id', $user->providerProfile?->id ?? 0)),
-            default => Booking::query()->whereRaw('1 = 0'),
-        };
+        if ($user->role === 'admin') {
+            return Booking::query()->whereRaw('1 = 0');
+        }
+
+        return Booking::query()->where(fn (Builder $q) => $q
+            ->where(fn (Builder $q) => $q->onSide($user, 'resident'))
+            ->orWhere(fn (Builder $q) => $q->onSide($user, 'provider')));
     }
 
     /** @return array{cancelled: int, underWay: int} */
@@ -115,13 +117,13 @@ class AccountStatus
     /** @return array{cancelled: int, underWay: int} */
     private function closeBookings(User $user, User $admin): array
     {
-        // The other side sees a plain reason; the admin's own reason stays on the account.
-        $reason = $user->role === 'provider'
-            ? 'The provider is no longer available on LingkodHub.'
-            : "The resident's account is no longer active on LingkodHub.";
-
+        // The other party sees a plain reason; the admin's own reason stays on the account.
+        // Suspending an account closes the bookings of both its sides.
         $cancelled = 0;
         foreach (self::bookingsOf($user)->whereIn('status', self::CANCELLABLE)->get() as $booking) {
+            $reason = $booking->participantRole($user) === 'provider'
+                ? 'The provider is no longer available on LingkodHub.'
+                : "The resident's account is no longer active on LingkodHub.";
             // Only while it still hasn't started (it may have moved on since the list was read).
             try {
                 $this->completion->adminCancel($booking, $admin, $reason, self::CANCELLABLE);

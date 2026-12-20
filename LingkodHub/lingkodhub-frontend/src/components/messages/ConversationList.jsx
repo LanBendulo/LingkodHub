@@ -9,25 +9,26 @@ import './Messages.css';
 
 /**
  * The user's conversations (one per booking with messages), newest first.
+ * `side` is the side of the account whose chats to show (resident or provider);
  * `bookingPath(id)` is where a conversation opens: the booking page with the chat.
  */
-const ConversationList = ({ bookingPath }) => {
+const ConversationList = ({ side, bookingPath }) => {
   const navigate = useNavigate();
   const { unreadCount } = useNotifications();
   const [page, setPage] = useState(1);
   const [reloadKey, setReloadKey] = useState(0);
-  const requestKey = `${page}:${reloadKey}`;
+  const requestKey = `${page}:${reloadKey}:${side}`;
   const [result, setResult] = useState({ key: null, items: [], meta: null, error: '' });
 
   useEffect(() => {
     let cancelled = false;
-    api.get('/conversations', { params: { page } })
+    api.get('/conversations', { params: { page, as: side } })
       .then(({ data }) => { if (!cancelled) setResult({ key: requestKey, items: data.data, meta: data.meta, error: '' }); })
       .catch((err) => {
         if (!cancelled) setResult((current) => ({ ...current, key: requestKey, error: getErrorMessage(err, 'Could not load your messages.') }));
       });
     return () => { cancelled = true; };
-  }, [page, requestKey]);
+  }, [page, side, requestKey]);
 
   // A new message also makes a notification: reload when the bell's unread count changes.
   const [seenUnread, setSeenUnread] = useState(unreadCount);

@@ -1,8 +1,38 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import MarketplaceLayout from '../../../layouts/MarketplaceLayout';
 import api, { getErrorMessage } from '../../../api/client';
 import { useAuth } from '../../../hooks/useAuth';
+import { hasSide } from '../../../utils/sides';
 import '../../../styles/resident-account.css';
+
+const BUSINESS_STATUS = {
+  pending: 'Your application is waiting for an admin to review it. You can keep booking services meanwhile.',
+  approved: 'Residents can find and book you. Switch to your business to answer requests and manage your services.',
+  rejected: 'Your application was not approved. The reason is on your business profile.',
+};
+
+/** The account's business side: start one, or go to it. */
+const BusinessCard = ({ user }) => {
+  const hasBusiness = hasSide(user, 'provider');
+  return (
+    <section className="ra-card">
+      <div className="ra-card-head">
+        <div>
+          <h2><i className="bi bi-shop"></i> {hasBusiness ? 'Your business' : 'Offer your services'}</h2>
+          <p>
+            {hasBusiness
+              ? BUSINESS_STATUS[user.providerStatus] ?? BUSINESS_STATUS.pending
+              : 'Good with repairs, cleaning or other home services? Add a business to this account and get booked by residents near you. An admin checks your ID first.'}
+          </p>
+        </div>
+      </div>
+      <Link to={hasBusiness ? '/provider/dashboard' : '/resident/become-provider'} className="ra-button ra-primary">
+        {hasBusiness ? <>Switch to my business <i className="bi bi-arrow-left-right"></i></> : <>Add a business <i className="bi bi-arrow-right"></i></>}
+      </Link>
+    </section>
+  );
+};
 
 const fieldErrors = (err) => {
   const errors = err.response?.status === 422 ? err.response.data.errors : null;
@@ -308,6 +338,8 @@ const ResidentProfile = () => {
                     </form>
                   )}
                 </section>
+
+                <BusinessCard user={user} />
 
                 <section className="ra-card">
                   <div className="ra-card-head">

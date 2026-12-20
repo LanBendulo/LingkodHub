@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\Admin\JobTimesController as AdminJobTimesController
 use App\Http\Controllers\Api\Admin\ProviderRequestController as AdminProviderRequestController;
 use App\Http\Controllers\Api\Admin\ProviderReviewController;
 use App\Http\Controllers\Api\AccountController;
+use App\Http\Controllers\Api\AccountSidesController;
 use App\Http\Controllers\Api\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Api\Admin\DemandController;
 use App\Http\Controllers\Api\Admin\ReportController;
@@ -58,6 +59,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // Login details (every role); both need the current password
     Route::put('/account/email', [AccountController::class, 'updateEmail'])->middleware('throttle:10,1');
     Route::put('/account/password', [AccountController::class, 'updatePassword'])->middleware('throttle:10,1');
+    // One account, two sides: a resident applies to become a provider; a provider adds a resident side.
+    Route::post('/account/provider-side', [AccountSidesController::class, 'provider'])->middleware(['role:resident', 'throttle:5,1']);
+    Route::post('/account/resident-side', [AccountSidesController::class, 'resident'])->middleware(['role:provider', 'throttle:10,1']);
 
     // In-app notifications (every role)
     Route::get('/notifications', [NotificationController::class, 'index']);

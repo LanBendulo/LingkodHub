@@ -6,12 +6,13 @@ import './Register.css';
  * the form on the right. On phones the panel is replaced by a short progress bar.
  *
  * steps: [{ label, hint }], current: 1-based step number.
+ * layout: the page frame (the public one by default; a signed-in user adding a side keeps their own).
  */
-const RegisterShell = ({ kicker, title, intro, steps, current, note, children }) => {
+const RegisterShell = ({ kicker, title, intro, steps, current, note, layout: Frame = PublicLayout, children }) => {
   const step = steps[current - 1];
 
   return (
-    <PublicLayout>
+    <Frame>
       <section className="rg">
         <div className="pl-container">
           <div className="rg-card">
@@ -59,7 +60,7 @@ const RegisterShell = ({ kicker, title, intro, steps, current, note, children })
           </div>
         </div>
       </section>
-    </PublicLayout>
+    </Frame>
   );
 };
 

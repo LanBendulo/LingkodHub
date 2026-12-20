@@ -67,6 +67,8 @@ class ProviderDirectoryController extends Controller
 
         $query = ProviderProfile::query()
             ->listed()
+            // Your own business isn't in your search results (you can't book yourself).
+            ->where('user_id', '!=', $request->user()->id)
             ->whereHas('bookableServices', $matchingServices)
             ->with(['user', 'barangay', 'bookableServices.service.category'])
             // Null when every matching service is quoted after an inspection.

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { getErrorMessage } from '../../api/client';
+import { hasSide, homeOf, lastSide, sideOfPath } from '../../utils/sides';
 import PublicLayout from '../../layouts/PublicLayout';
 import './LoginPage.css';
 
@@ -44,10 +45,11 @@ const LoginPage = () => {
 
     try {
       const user = await login(formData.email, formData.password);
-      // Go back to the page that asked for a login, if it belongs to this user's role;
-      // otherwise to the dashboard for the role stored in the user's account.
+      // Go back to the page that asked for a login, if it belongs to a side of this account;
+      // otherwise to the side used last on this device (or the one they signed up as).
       const from = location.state?.from?.pathname ?? (expired ? query.get('next') : null);
-      const target = from?.startsWith(`/${user.role}/`) ? from : `/${user.role}/dashboard`;
+      const fromSide = sideOfPath(from);
+      const target = fromSide && hasSide(user, fromSide) ? from : homeOf(lastSide(user));
       navigate(target, { replace: true });
     } catch (err) {
       setError(getErrorMessage(err, 'Invalid credentials. Please try again.'));

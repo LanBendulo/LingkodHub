@@ -47,6 +47,7 @@ There are three kinds of users, and both parts are organized around them:
 | Partial refunds (price lowered after paying; a reported problem settled with an amount off) | `refunds` table and `app/Models/Refund.php`; created by `PaymentService::settleOverpayment()` when a job is completed (and when a payment is checked after that); dispute outcome in `BookingCompletion::resolve()`; charged to the provider in `ProviderBalance`; admin list on the Payments page, Refunds due tab |
 | Days off (holidays, leave): what adding them does to bookings | `app/Services/DaysOff.php` (declines unanswered requests, refuses over accepted jobs); `provider_days_off` table; checked in `BookingSchedule::dayOff()`; page card `pages/provider/business/DaysOffCard.jsx` |
 | How long a job blocks the provider, and the travel gap between jobs | `duration_minutes` in `service_catalog.json` (the longer end of `estimated_duration`, per unit for per-unit services); `bookings.duration_minutes` is the saved length; `BookingSchedule::GAP_MINUTES` |
+| One account with two sides (resident and provider) | A side is a profile: `User::hasSide()`, `sides()`, `hasBothSides()`; `role` stays the sign-up role. `role:` middleware checks sides (`EnsureUserHasRole`). Adding a side: `POST /account/provider-side` (`BecomeProviderRequest`, same checks as a provider sign-up through `App\Services\ProviderApplications`) and `POST /account/resident-side` (`AccountSidesController`). Each side's chats and notifications: `GET /conversations?as=`, `GET /notifications?side=` (by the link's `/resident` or `/provider` prefix) with `meta.unreadBySide`; bookings by side: `Booking::scopeOnSide()`. You can't book your own service (`BookingController::store`), your own business is left out of your search and marked `isMine`. Frontend: `utils/sides.js` (last side used, remembered per account on the device), `hooks/useSideSwitch.js` (the switch button and its dot), pages `resident/account/BecomeProvider.jsx` (reuses `RegisterProvider.jsx` with `upgrade`) and `provider/account/AddResidentSide.jsx` |
 | Which services are booked as an inspection, then quoted on site (and the inspection fee range) | `inspection_min_price` / `inspection_max_price` in `service_catalog.json` (null = a normal price); `Service::isQuoteBased()`, `bookings.quote_based`; quotes are `price_adjustments` with `kind` = `quote` (see `PriceChanges`); frontend helpers `isQuote`, `priceRange`, `QUOTE_NOTE` in `utils/providers.js` |
 | Demo accounts, barangays, service catalogue | `database/seeders/` |
 | Tests | `tests/Feature/` (one file per feature, e.g. `PaymentTest.php`) |
@@ -157,6 +158,7 @@ pages/               one file per screen, by role, then by topic (table below)
 | `/resident/book-service` | `bookings/BookService.jsx` |
 | `/resident/bookings`, `/resident/bookings/:id` | `bookings/MyBookings.jsx`, `bookings/BookingDetails.jsx` |
 | `/resident/profile`, `/resident/reviews` | `account/ResidentProfile.jsx`, `account/ResidentReviews.jsx` |
+| `/resident/become-provider` | `account/BecomeProvider.jsx` (add a business to this account) |
 | `/resident/messages`, `/resident/notifications` | `inbox/ResidentMessages.jsx`, `inbox/ResidentNotifications.jsx` |
 
 **Provider:** `pages/provider/`
@@ -170,6 +172,7 @@ pages/               one file per screen, by role, then by topic (table below)
 | `/provider/services`, `/provider/schedule`, `/provider/profile` | `business/ServicesManagement.jsx`, `business/WorkingHours.jsx`, `business/BusinessProfile.jsx` |
 | `/provider/earnings`, `/provider/analytics`, `/provider/reviews` | `insights/ProviderEarnings.jsx`, `insights/ProviderAnalytics.jsx`, `insights/ProviderReviews.jsx` |
 | `/provider/messages`, `/provider/notifications` | `inbox/ProviderMessages.jsx`, `inbox/ProviderNotifications.jsx` |
+| `/provider/book-services` | `account/AddResidentSide.jsx` (add a home address to book services) |
 
 **Admin:** `pages/admin/`, grouped like the admin sidebar
 
@@ -190,7 +193,7 @@ pages/               one file per screen, by role, then by topic (table below)
   Newer styles use a short prefix to avoid clashes: `pv-` (cards and charts), `ra-` (resident account),
   `rr-` (resident lists), `pc-` (payments), `wp-` (work photos), `ts-` (time slots), `rs-` (reschedule), `pa-` (price change), `bk-` (quantity picker on the booking page),
   `mp-` (the resident phone tab bar), `lkh-` (the logo), `shl-` (the admin/provider frame), `rg-` (the registration pages; their older form classes are restyled
-  under `.rg-main`).
+  under `.rg-main`), `sd-` (account sides: your own business seen from the booking side).
 - Older stylesheets share plain names such as `.user-name`, `.provider-name`, `.provider-rating`, `.price-value`
   and `.section-title`, and those rules leak between pages. A component that uses such names scopes its rules
   under its own root class (see `ProviderCard.css`, the "Scoped fixes" at the end of `ProviderProfile.css`,

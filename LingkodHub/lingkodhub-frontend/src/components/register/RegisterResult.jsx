@@ -1,9 +1,12 @@
 import PublicLayout from '../../layouts/PublicLayout';
 import './Register.css';
 
-/** A centred result card after signing up (or when sign-ups are closed). tone: success | muted */
-const RegisterResult = ({ icon, tone = 'success', title, lead, children }) => (
-  <PublicLayout>
+/**
+ * A centred result card after signing up (or when sign-ups are closed). tone: success | muted.
+ * layout: the page frame (the public one by default).
+ */
+const RegisterResult = ({ icon, tone = 'success', title, lead, layout: Frame = PublicLayout, children }) => (
+  <Frame>
     <section className="rg">
       <div className="pl-container">
         <div className="rg-done">
@@ -14,7 +17,7 @@ const RegisterResult = ({ icon, tone = 'success', title, lead, children }) => (
         </div>
       </div>
     </section>
-  </PublicLayout>
+  </Frame>
 );
 
 export default RegisterResult;

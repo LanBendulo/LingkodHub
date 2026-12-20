@@ -24,6 +24,8 @@ class ProviderPublicProfileResource extends ProviderListingResource
             'startingPrice' => $this->bookableServices->reject(fn ($ps) => $ps->service->isQuoteBased())
                 ->min(fn ($ps) => (float) $ps->price),
             'bio' => $this->bio,
+            // The viewer's own business: shown, but they can't book it.
+            'isMine' => $request->user()?->id === $this->user_id,
             'introduction' => $this->introduction,
             'memberSince' => $this->created_at?->toIso8601String(),
             // Bookings are only taken in these barangays (the provider's own if they never listed any).

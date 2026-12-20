@@ -334,6 +334,19 @@ class Booking extends Model
         return null;
     }
 
+    /**
+     * The bookings $user takes part in on one side of their account: as the resident
+     * who booked ('resident') or as the provider doing the job ('provider').
+     */
+    public function scopeOnSide(Builder $query, User $user, string $side): void
+    {
+        if ($side === 'provider') {
+            $query->forProvider($user->providerProfile?->id ?? 0);
+        } else {
+            $query->where('resident_id', $user->residentProfile?->id ?? 0);
+        }
+    }
+
     /** Bookings for any of this provider's services. */
     public function scopeForProvider(Builder $query, int $providerId): void
     {

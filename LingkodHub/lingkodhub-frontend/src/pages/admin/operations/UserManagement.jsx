@@ -23,6 +23,8 @@ const STATUS = {
 };
 
 const ROLE = { resident: 'Resident', provider: 'Provider', admin: 'Admin' };
+// An account can be a resident and a provider at once ("Resident + Provider").
+const sidesLabel = (user) => (user.sides?.length ? user.sides : [user.role]).map((side) => ROLE[side]).join(' + ');
 
 const shortDate = (iso) => (iso ? new Date(iso).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }) : '—');
 
@@ -84,10 +86,10 @@ const UserDialog = ({ userId, onClose, onChanged }) => {
   const consequences = user && (
     <ul style={{ margin: '0 0 0.75rem', paddingLeft: '1.25rem', fontSize: '0.875rem', color: '#334155' }}>
       <li>They are signed out on every device and can&apos;t log in{action === 'archive' ? ' (their email stays taken)' : ''}.</li>
-      {user.role === 'provider' && <li>{user.provider.businessName} disappears from search and can&apos;t get new requests.</li>}
+      {user.provider && <li>{user.provider.businessName} disappears from search and can&apos;t get new requests.</li>}
       <li>
         {user.affected.cancellable > 0
-          ? `${plural(user.affected.cancellable, 'request or accepted job that hasn\'t started is', 'requests and accepted jobs that haven\'t started are')} cancelled, and the ${user.role === 'provider' ? 'residents are' : 'provider is'} notified. Paid bookings become refunds to make.`
+          ? `${plural(user.affected.cancellable, 'request or accepted job that hasn\'t started is', 'requests and accepted jobs that haven\'t started are')} cancelled, and the ${user.provider && user.resident ? 'other person on each is' : user.provider ? 'residents are' : 'provider is'} notified. Paid bookings become refunds to make.`
           : 'They have no requests or upcoming jobs to cancel.'}
       </li>
       {user.affected.underWay > 0 && (
@@ -111,7 +113,7 @@ const UserDialog = ({ userId, onClose, onChanged }) => {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <h3 id="um-title" style={{ margin: 0 }}>{user.provider?.businessName ?? user.name}</h3>
                 <div className="pv-hint" style={{ marginTop: 0 }}>
-                  {ROLE[user.role]}{user.provider ? ` · owner ${user.name}` : ''} · joined {shortDate(user.joinedAt)}
+                  {sidesLabel(user)}{user.provider ? ` · owner ${user.name}` : ''} · joined {shortDate(user.joinedAt)}
                 </div>
               </div>
               <StatusBadge status={user.status} />
@@ -327,7 +329,7 @@ const UserManagement = () => {
                       </div>
                     </td>
                     <td>
-                      {ROLE[u.role]}
+                      {sidesLabel(u)}
                       {u.provider && <div className="pv-hint" style={{ marginTop: 0 }}>{u.provider.businessName}</div>}
                     </td>
                     <td>{shortDate(u.joinedAt)}</td>

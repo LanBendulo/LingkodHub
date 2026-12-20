@@ -10,6 +10,7 @@ use App\Models\ProviderProfile;
 use App\Models\ProviderService;
 use App\Models\ProviderSettlement;
 use App\Models\Refund;
+use App\Models\ResidentProfile;
 use App\Models\Review;
 use App\Models\Service;
 use App\Models\User;
@@ -110,8 +111,9 @@ class PlatformStats
             'completed' => $this->jobsDone()->count(),
             'paidByResidents' => round((float) $this->jobsDone()->sum('total_amount'), 2),
             'platformFees' => round((float) $this->jobsDone()->sum('platform_fee'), 2),
-            'newResidents' => $this->createdIn(User::where('role', 'resident'))->count(),
-            'newProviders' => $this->createdIn(User::where('role', 'provider'))->count(),
+            // By side: someone who signs up as a resident and later adds a business counts as both.
+            'newResidents' => $this->createdIn(ResidentProfile::query())->count(),
+            'newProviders' => $this->createdIn(ProviderProfile::query())->count(),
             'reviews' => (clone $reviews)->count(),
             'averageRating' => ($avg = (clone $reviews)->avg('rating')) !== null ? round((float) $avg, 1) : null,
         ];

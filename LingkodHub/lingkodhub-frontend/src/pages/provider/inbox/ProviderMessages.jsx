@@ -16,7 +16,7 @@ const ProviderMessages = () => (
         <p className="page-subtitle">Conversations with residents, one for each booking</p>
       </div>
     </div>
-    <ConversationList bookingPath={(id) => `/provider/booking/${id}`} />
+    <ConversationList side="provider" bookingPath={(id) => `/provider/booking/${id}`} />
   </ProviderLayout>
 );
 

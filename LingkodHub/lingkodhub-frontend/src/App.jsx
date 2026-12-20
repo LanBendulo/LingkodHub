@@ -23,6 +23,7 @@ import ResidentReviews from './pages/resident/account/ResidentReviews';
 import ResidentNotifications from './pages/resident/inbox/ResidentNotifications';
 import ResidentMessages from './pages/resident/inbox/ResidentMessages';
 import ResidentProfile from './pages/resident/account/ResidentProfile';
+import BecomeProvider from './pages/resident/account/BecomeProvider';
 
 // Provider Pages
 import ProviderDashboard from './pages/provider/ProviderDashboard';
@@ -34,6 +35,7 @@ import WorkingHours from './pages/provider/business/WorkingHours';
 import ServicesManagement from './pages/provider/business/ServicesManagement';
 import ProviderNotifications from './pages/provider/inbox/ProviderNotifications';
 import ProviderMessages from './pages/provider/inbox/ProviderMessages';
+import AddResidentSide from './pages/provider/account/AddResidentSide';
 import ProviderReviews from './pages/provider/insights/ProviderReviews';
 import ProviderAnalytics from './pages/provider/insights/ProviderAnalytics';
 import BusinessProfile from './pages/provider/business/BusinessProfile';
@@ -83,6 +85,7 @@ function App() {
           <Route path="/resident/notifications" element={<ResidentNotifications />} />
           <Route path="/resident/messages" element={<ResidentMessages />} />
           <Route path="/resident/profile" element={<ResidentProfile />} />
+          <Route path="/resident/become-provider" element={<BecomeProvider />} />
         </Route>
 
         {/* Provider Routes */}
@@ -102,6 +105,7 @@ function App() {
           <Route path="/provider/profile" element={<BusinessProfile />} />
           <Route path="/provider/notifications" element={<ProviderNotifications />} />
           <Route path="/provider/messages" element={<ProviderMessages />} />
+          <Route path="/provider/book-services" element={<AddResidentSide />} />
         </Route>
 
         {/* Admin Routes */}

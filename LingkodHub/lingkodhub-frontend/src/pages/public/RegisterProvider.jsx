@@ -10,6 +10,8 @@ import SelfieCapture from '../../components/provider/SelfieCapture';
 import { useServiceCategories } from '../../hooks/useServiceCategories';
 import { usePlatform } from '../../hooks/usePlatform';
 import api, { getErrorMessage } from '../../api/client';
+import { useAuth } from '../../hooks/useAuth';
+import MarketplaceLayout from '../../layouts/MarketplaceLayout';
 import { isQuote, peso, priceRange, priceSuffix } from '../../utils/providers';
 import './RegisterProvider.css';
 
@@ -49,8 +51,15 @@ const PROVIDER_STEPS = [
   { label: 'Review and submit', hint: 'Check, then send for review' },
 ];
 
-const RegisterProvider = () => {
+/**
+ * The provider application. With `upgrade`, a signed-in resident adds a business to their account:
+ * the account step is skipped (they already have one) and the rest is the same, reviewed by an admin.
+ */
+const RegisterProvider = ({ upgrade = false }) => {
   const navigate = useNavigate();
+  const { user, updateUser } = useAuth();
+  const firstStep = upgrade ? 2 : 1;
+  const Frame = upgrade ? MarketplaceLayout : undefined;
   const platform = usePlatform();
   const barangays = useBarangays();
 
@@ -82,7 +91,7 @@ const RegisterProvider = () => {
       priceUnit: service.priceUnit,
     })),
   }));
-  const [currentStep, setCurrentStep] = useState(1);
+  const [currentStep, setCurrentStep] = useState(firstStep);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -101,7 +110,7 @@ const RegisterProvider = () => {
     // Step 2: Business Information
     businessName: '',
     businessDescription: '',
-    businessContactNumber: '',
+    businessContactNumber: upgrade ? (user?.phone ?? '') : '',
     yearsOfExperience: '',
     houseNo: '',
     street: '',
@@ -434,6 +443,10 @@ const RegisterProvider = () => {
       introduction: formData.shortIntroduction.trim(),
       terms_accepted: formData.termsAccepted ? '1' : '0',
     };
+    if (upgrade) {
+      // The account already exists: only the business is sent.
+      ['first_name', 'last_name', 'email', 'phone', 'password', 'password_confirmation'].forEach((key) => delete fields[key]);
+    }
     Object.entries(fields).forEach(([key, value]) => body.append(key, value));
 
     Object.entries(formData.selectedServices).forEach(([serviceId, { price }], index) => {
@@ -445,7 +458,7 @@ const RegisterProvider = () => {
     body.append('id_back', formData.idBackImage);
     if (formData.businessLogo) body.append('logo', formData.businessLogo);
     body.append('selfie', formData.selfieImage);
-    if (formData.profilePhoto) body.append('profile_photo', formData.profilePhoto);
+    if (formData.profilePhoto && !upgrade) body.append('profile_photo', formData.profilePhoto);
     return body;
   };
 
@@ -462,7 +475,12 @@ const RegisterProvider = () => {
     setErrors({});
 
     try {
-      await api.post('/register/provider', buildRequestBody());
+      if (upgrade) {
+        const { data } = await api.post('/account/provider-side', buildRequestBody());
+        updateUser(data.user);
+      } else {
+        await api.post('/register/provider', buildRequestBody());
+      }
       setShowSuccess(true);
       window.scrollTo(0, 0);
     } catch (err) {
@@ -482,12 +500,56 @@ const RegisterProvider = () => {
         setCurrentStep(firstStep);
         focusFirstError();
       } else {
-        setErrors({ submit: getErrorMessage(err, 'Registration failed. Please try again.') });
+        setErrors({ submit: getErrorMessage(err, upgrade ? 'Could not send your application. Please try again.' : 'Registration failed. Please try again.') });
       }
     } finally {
       setLoading(false);
     }
   };
+
+  if (showSuccess && upgrade) {
+    return (
+      <RegisterResult
+        layout={Frame}
+        icon="bi-check-lg"
+        title="Application submitted"
+        lead="An admin will check your business details and compare your selfie with your ID. Meanwhile you can keep booking services as usual."
+      >
+        <span className="rg-done-badge"><i className="bi bi-clock-history"></i> Waiting for admin review</span>
+        <ol className="rg-timeline">
+          <li className="is-done">
+            <span className="rg-timeline-icon"><i className="bi bi-check-lg"></i></span>
+            <div>
+              <strong>Business, ID and selfie sent</strong>
+              <p>Your ID and selfie are kept private: only LingkodHub admins can see them.</p>
+            </div>
+          </li>
+          <li>
+            <span className="rg-timeline-icon"><i className="bi bi-person-check"></i></span>
+            <div>
+              <strong>Admin review</strong>
+              <p>You will get a notification. If something needs fixing, the reason shows on your business profile.</p>
+            </div>
+          </li>
+          <li>
+            <span className="rg-timeline-icon"><i className="bi bi-arrow-left-right"></i></span>
+            <div>
+              <strong>Switch any time</strong>
+              <p>Use "Switch to my business" in your account menu to move between booking and your business.</p>
+            </div>
+          </li>
+        </ol>
+        <div className="rg-done-actions">
+          <button type="button" className="pl-btn pl-btn-primary pl-btn-lg" onClick={() => navigate('/provider/profile')}>
+            Go to my business <i className="bi bi-arrow-right"></i>
+          </button>
+          <button type="button" className="pl-btn pl-btn-ghost pl-btn-lg" onClick={() => navigate('/resident/dashboard')}>
+            Keep booking services
+          </button>
+        </div>
+      </RegisterResult>
+    );
+  }
 
   if (showSuccess) {
     const serviceCount = Object.keys(formData.selectedServices).length;
@@ -553,13 +615,20 @@ const RegisterProvider = () => {
   if (platform && !platform.providerSignupsOpen) {
     return (
       <RegisterResult
+        layout={Frame}
         icon="bi-door-closed"
         tone="muted"
         title="Provider sign-ups are closed for now"
-        lead="We are not taking new service providers at the moment. Please check back later. Already registered? You can still log in."
+        lead={upgrade
+          ? 'We are not taking new service providers at the moment. Please check back later.'
+          : 'We are not taking new service providers at the moment. Please check back later. Already registered? You can still log in.'}
       >
         <div className="rg-done-actions">
-          <button type="button" className="pl-btn pl-btn-primary pl-btn-lg" onClick={() => navigate('/login')}>Log in</button>
+          {upgrade ? (
+            <button type="button" className="pl-btn pl-btn-primary pl-btn-lg" onClick={() => navigate('/resident/dashboard')}>Back to home</button>
+          ) : (
+            <button type="button" className="pl-btn pl-btn-primary pl-btn-lg" onClick={() => navigate('/login')}>Log in</button>
+          )}
           <button type="button" className="pl-btn pl-btn-ghost pl-btn-lg" onClick={() => navigate('/')}>Back to home</button>
         </div>
       </RegisterResult>
@@ -568,11 +637,14 @@ const RegisterProvider = () => {
 
   return (
     <RegisterShell
-      kicker="Provider application"
+      layout={Frame}
+      kicker={upgrade ? 'Add a business' : 'Provider application'}
       title="Get booked by residents near you."
-      intro="About ten minutes. Have a valid government ID and your phone camera ready."
-      steps={PROVIDER_STEPS}
-      current={currentStep}
+      intro={upgrade
+        ? 'Your account stays the same; this adds a business side to it. Have a valid government ID and your phone camera ready.'
+        : 'About ten minutes. Have a valid government ID and your phone camera ready.'}
+      steps={upgrade ? PROVIDER_STEPS.slice(1) : PROVIDER_STEPS}
+      current={currentStep - firstStep + 1}
       note={(
         <>
           <strong><i className="bi bi-lock"></i> Your ID stays private</strong>
@@ -1187,15 +1259,15 @@ const RegisterProvider = () => {
                   <div className="review-grid">
                     <div className="review-item">
                       <span className="review-label">Name</span>
-                      <span className="review-value">{formData.firstName} {formData.lastName}</span>
+                      <span className="review-value">{upgrade ? user?.name : `${formData.firstName} ${formData.lastName}`}</span>
                     </div>
                     <div className="review-item">
                       <span className="review-label">Email</span>
-                      <span className="review-value">{formData.email}</span>
+                      <span className="review-value">{upgrade ? user?.email : formData.email}</span>
                     </div>
                     <div className="review-item">
                       <span className="review-label">Mobile</span>
-                      <span className="review-value">{formData.mobileNumber}</span>
+                      <span className="review-value">{upgrade ? user?.phone : formData.mobileNumber}</span>
                     </div>
                   </div>
                 </div>
@@ -1320,7 +1392,7 @@ const RegisterProvider = () => {
 
             {/* Navigation Buttons */}
             <div className="registration-actions">
-              {currentStep > 1 && (
+              {currentStep > firstStep && (
                 <button
                   type="button"
                   className="btn btn-back"
@@ -1364,6 +1436,7 @@ const RegisterProvider = () => {
           </form>
 
           {/* Footer Links */}
+          {!upgrade && (
           <div className="registration-footer">
             <p className="footer-text">
               Already have an account? <Link to="/login" className="footer-link">Log in</Link>
@@ -1372,6 +1445,7 @@ const RegisterProvider = () => {
               Looking for help at home? <Link to="/register/resident" className="footer-link">Create a resident account</Link>
             </p>
           </div>
+          )}
     </RegisterShell>
   );
 };

@@ -10,23 +10,23 @@ const PER_PAGE = 15;
 /** Full notification list with All/Unread tabs, "mark all as read" and pages. Used by each role's Notifications page. */
 const NotificationList = () => {
   const navigate = useNavigate();
-  const { unreadCount, refresh, markRead, markAllRead } = useNotifications();
+  const { side, unreadCount, refresh, markRead, markAllRead } = useNotifications();
   const [filter, setFilter] = useState('all');
   const [page, setPage] = useState(1);
   const [reloadKey, setReloadKey] = useState(0);
-  const requestKey = `${filter}:${page}:${reloadKey}`;
+  const requestKey = `${filter}:${page}:${reloadKey}:${side}`;
   const [result, setResult] = useState({ key: null, items: [], meta: null, error: '' });
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    api.get('/notifications', { params: { filter, page, per_page: PER_PAGE } })
+    api.get('/notifications', { params: { filter, page, per_page: PER_PAGE, ...(side ? { side } : {}) } })
       .then(({ data }) => { if (!cancelled) setResult({ key: requestKey, items: data.data, meta: data.meta, error: '' }); })
       .catch((err) => {
         if (!cancelled) setResult((current) => ({ ...current, key: requestKey, error: getErrorMessage(err, 'Could not load notifications.') }));
       });
     return () => { cancelled = true; };
-  }, [filter, page, requestKey]);
+  }, [filter, page, side, requestKey]);
 
   const loading = result.key !== requestKey;
   const items = result.items;

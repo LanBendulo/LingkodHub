@@ -7,6 +7,8 @@ import Logo from '../components/common/Logo';
 import { dropdownMenuProps, useDropdown } from '../hooks/useDropdown';
 import { useSignOut } from '../hooks/useSignOut';
 import { useResidentOverview } from '../hooks/useResidentOverview';
+import { useSideSwitch } from '../hooks/useSideSwitch';
+import { hasSide } from '../utils/sides';
 import './MarketplaceLayout.css';
 
 const MarketplaceLayout = ({ children, showSearch = true, searchPlaceholder = "Search services, providers..." }) => {
@@ -18,6 +20,9 @@ const MarketplaceLayout = ({ children, showSearch = true, searchPlaceholder = "S
   const [signOut, signingOut] = useSignOut();
   const overview = useResidentOverview();
   const todo = overview?.needsAction.length ?? 0;
+  // A business on the same account: switch to it, or (without one) offer to start one.
+  const sideSwitch = useSideSwitch('resident');
+  const canStartBusiness = !hasSide(user, 'provider');
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -87,7 +92,10 @@ const MarketplaceLayout = ({ children, showSearch = true, searchPlaceholder = "S
 
             <div className="dropdown" ref={menuRef}>
               <button type="button" className="user-menu-btn" onClick={toggleMenu} aria-haspopup="true" aria-expanded={menuOpen}>
-                <img src={user?.avatar} alt={user?.name} />
+                <span className="mp-avatar-wrap">
+                  <img src={user?.avatar} alt={user?.name} />
+                  {sideSwitch?.dot && <span className="mp-switch-dot" aria-hidden="true"></span>}
+                </span>
                 <span className="user-menu-name">{user?.name}</span>
                 <i className="bi bi-chevron-down"></i>
               </button>
@@ -98,6 +106,23 @@ const MarketplaceLayout = ({ children, showSearch = true, searchPlaceholder = "S
                     <div className="dropdown-user-email">{user?.email}</div>
                   </div>
                 </li>
+                {sideSwitch && (
+                  <li>
+                    <Link to={sideSwitch.to} className="dropdown-item mp-switch-item">
+                      <i className={`bi ${sideSwitch.icon}`}></i>
+                      {sideSwitch.label}
+                      {sideSwitch.dot && <span className="mp-switch-dot" aria-label={sideSwitch.dotLabel}></span>}
+                    </Link>
+                  </li>
+                )}
+                {canStartBusiness && (
+                  <li>
+                    <Link to="/resident/become-provider" className="dropdown-item mp-switch-item">
+                      <i className="bi bi-shop"></i>
+                      Offer your services
+                    </Link>
+                  </li>
+                )}
                 <li><hr className="dropdown-divider" /></li>
                 <li>
                   <Link to="/resident/profile" className="dropdown-item">

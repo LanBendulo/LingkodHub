@@ -72,6 +72,38 @@ class User extends Authenticatable
         return $this->belongsTo(User::class, 'status_changed_by')->withTrashed();
     }
 
+    /**
+     * Whether the account can use one side of LingkodHub: 'resident' (book services), 'provider' (offer them) or
+     * 'admin'. One account can have both the resident and the provider side (like a shopper who also sells): a side
+     * exists once its profile does. `role` is the side the account signed up with, and admins have no other side.
+     */
+    public function hasSide(string $side): bool
+    {
+        return match ($side) {
+            'admin' => $this->role === 'admin',
+            'resident' => $this->role !== 'admin' && $this->residentProfile !== null,
+            'provider' => $this->role !== 'admin' && $this->providerProfile !== null,
+            default => false,
+        };
+    }
+
+    /** @return list<string> the sides this account has, the one it signed up with first */
+    public function sides(): array
+    {
+        if ($this->role === 'admin') {
+            return ['admin'];
+        }
+        $sides = array_values(array_filter(['resident', 'provider'], fn ($side) => $this->hasSide($side)));
+        usort($sides, fn ($a, $b) => ($b === $this->role) <=> ($a === $this->role));
+
+        return $sides;
+    }
+
+    public function hasBothSides(): bool
+    {
+        return $this->hasSide('resident') && $this->hasSide('provider');
+    }
+
     public function residentProfile(): HasOne
     {
         return $this->hasOne(ResidentProfile::class);

@@ -17,7 +17,11 @@ class UserResource extends JsonResource
             'name' => trim("{$this->first_name} {$this->last_name}"),
             'email' => $this->email,
             'phone' => $this->phone,
+            // The side the account signed up with; `sides` lists every side it can use (resident and/or provider).
             'role' => $this->role,
+            'sides' => $this->sides(),
+            // The provider side's review state (pending, approved, rejected), or null without a provider side.
+            'providerStatus' => $this->role === 'admin' ? null : $this->providerProfile?->verification_status,
             'status' => $this->status,
             // Relative URL, served by Laravel from storage/app/public (needs `php artisan storage:link`).
             'profilePhoto' => $this->profile_photo ? '/storage/'.$this->profile_photo : null,

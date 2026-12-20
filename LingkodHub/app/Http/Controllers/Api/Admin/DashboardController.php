@@ -46,7 +46,7 @@ class DashboardController extends Controller
             'since' => $stats->fromDate,
             'attention' => $this->attentionCounts(),
             'totals' => [
-                'residents' => User::where('role', 'resident')->where('status', 'active')->count(),
+                'residents' => User::where('role', '!=', 'admin')->whereHas('residentProfile')->where('status', 'active')->count(),
                 'providers' => ProviderProfile::query()->listed()->count(),
                 'bookingsToday' => Booking::query()->whereDate('booking_date', $today->toDateString())
                     ->whereIn('status', [...Booking::ACTIVE_STATUSES, Booking::STATUS_COMPLETED])->count(),

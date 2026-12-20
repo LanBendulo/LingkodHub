@@ -398,3 +398,9 @@
     width: 100%;
   }
 }
+
+a.ra-button {
+  flex-shrink: 0;
+  white-space: nowrap;
+  text-decoration: none;
+}

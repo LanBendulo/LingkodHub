@@ -27,6 +27,8 @@ const Avatar = ({ user, className }) => {
 /**
  * The frame shared by the admin and provider portals: a dark sidebar (collapsible on desktop,
  * a drawer on phones and tablets), a top bar with search (Ctrl/⌘ K), notifications and the account menu.
+ * sideSwitch ({ to, label, short, icon, dot, dotLabel }): the button to the account's other side, if it has one.
+ * banner: an optional notice above every page (e.g. an application still under review).
  */
 const PortalLayout = ({
   children,
@@ -38,6 +40,8 @@ const PortalLayout = ({
   notificationsPath,
   searches = [],
   actions = [],
+  sideSwitch = null,
+  banner = null,
 }) => {
   const { user } = useAuth();
   const location = useLocation();
@@ -118,6 +122,24 @@ const PortalLayout = ({
         </nav>
 
         <div className="shl-sidebar-foot">
+          {sideSwitch && (
+            <Link
+              to={sideSwitch.to}
+              className="shl-switch"
+              title={collapsed ? sideSwitch.label : undefined}
+              onClick={() => setDrawerOpen(false)}
+            >
+              <span className="shl-switch-icon">
+                <i className={`bi ${sideSwitch.icon}`} aria-hidden="true"></i>
+                {sideSwitch.dot && <span className="shl-switch-dot" aria-label={sideSwitch.dotLabel}></span>}
+              </span>
+              <span className="shl-nav-label shl-switch-text">
+                <small>Switch to</small>
+                {sideSwitch.short}
+              </span>
+              <i className="bi bi-arrow-left-right shl-switch-arrow" aria-hidden="true"></i>
+            </Link>
+          )}
           <div className="shl-account">
             <Avatar user={user} className="shl-account-avatar" />
             <div className="shl-account-text">
@@ -168,7 +190,10 @@ const PortalLayout = ({
 
             <div className="shl-user dropdown" ref={menuRef}>
               <button type="button" className="shl-user-btn" onClick={toggleMenu} aria-haspopup="true" aria-expanded={menuOpen}>
-                <Avatar user={user} className="shl-user-avatar" />
+                <span className="shl-user-avatar-wrap">
+                  <Avatar user={user} className="shl-user-avatar" />
+                  {sideSwitch?.dot && <span className="shl-switch-dot" aria-hidden="true"></span>}
+                </span>
                 <span className="shl-user-text">
                   <span className="shl-user-name">{user?.name}</span>
                   <span className="shl-user-role">{roleName}</span>
@@ -183,6 +208,14 @@ const PortalLayout = ({
                     <div className="shl-user-email">{user?.email}</div>
                   </div>
                 </li>
+                {sideSwitch && (
+                  <li>
+                    <Link to={sideSwitch.to} className="dropdown-item shl-switch-item">
+                      <i className={`bi ${sideSwitch.icon}`} aria-hidden="true"></i>{sideSwitch.label}
+                      {sideSwitch.dot && <span className="shl-switch-dot" aria-label={sideSwitch.dotLabel}></span>}
+                    </Link>
+                  </li>
+                )}
                 {accountLinks.map((link) => (
                   <li key={link.to}>
                     <Link to={link.to} className="dropdown-item">
@@ -202,6 +235,7 @@ const PortalLayout = ({
         </header>
 
         <main className="shl-content admin-content">
+          {banner}
           {children}
         </main>
       </div>

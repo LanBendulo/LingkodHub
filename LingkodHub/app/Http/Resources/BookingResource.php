@@ -28,7 +28,10 @@ class BookingResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
-        $viewer = $request->user()?->role;
+        // Which side of the booking the viewer is on: one account can be the resident on
+        // some bookings and the provider on others, so it comes from the booking itself.
+        $user = $request->user();
+        $viewer = $user?->role === 'admin' ? 'admin' : ($user ? ($this->participantRole($user) ?? $user->role) : null);
         $isAdmin = $viewer === 'admin';
         $showContact = $isAdmin || $this->contactVisible();
 

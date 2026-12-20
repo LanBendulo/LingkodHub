@@ -173,6 +173,15 @@ const ProviderProfile = () => {
                   </div>
                 </div>
 
+                {provider.isMine ? (
+                  <div className="provider-actions-hero">
+                    <span className="sd-own-note"><i className="bi bi-shop"></i> This is your business. You can't book your own services.</span>
+                    <button type="button" className="btn-message-hero" onClick={() => navigate('/provider/profile')}>
+                      <i className="bi bi-pencil"></i>
+                      Manage my business
+                    </button>
+                  </div>
+                ) : (
                 <div className="provider-actions-hero">
                   <button type="button" className="btn-book-hero" onClick={() => handleBookService(provider.services[0])}>
                     <i className="bi bi-calendar-check"></i>
@@ -189,6 +198,7 @@ const ProviderProfile = () => {
                     Send Message
                   </button>
                 </div>
+                )}
               </div>
             </div>
           </div>
@@ -253,10 +263,12 @@ const ProviderProfile = () => {
                           {pricingNote(service)}
                         </p>
                       </div>
-                      <button type="button" className="btn-book-service" onClick={() => handleBookService(service)}>
-                        Book Now
-                        <i className="bi bi-arrow-right"></i>
-                      </button>
+                      {!provider.isMine && (
+                        <button type="button" className="btn-book-service" onClick={() => handleBookService(service)}>
+                          Book Now
+                          <i className="bi bi-arrow-right"></i>
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>

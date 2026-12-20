@@ -179,6 +179,153 @@
   border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 
+/* A notice above every page (e.g. "application under review"). */
+.shl-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  margin-bottom: 1.25rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid;
+  border-radius: 12px;
+  font-size: 0.875rem;
+}
+
+.shl-banner > i {
+  flex-shrink: 0;
+  font-size: 1.25rem;
+}
+
+.shl-banner > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.shl-banner strong {
+  display: block;
+  margin-bottom: 0.125rem;
+}
+
+.shl-banner.is-pending {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: #78350f;
+}
+
+.shl-banner.is-rejected {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #7f1d1d;
+}
+
+.shl-banner-link {
+  flex-shrink: 0;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .shl-banner {
+    flex-wrap: wrap;
+  }
+}
+
+/* The button to the account's other side (booking services <-> my business). */
+.shl-switch {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: 48px;
+  padding: 0 0.75rem;
+  margin-bottom: 0.5rem;
+  border: 1px solid rgba(96, 165, 250, 0.35);
+  border-radius: 10px;
+  background: rgba(59, 130, 246, 0.12);
+  color: #e2e8f0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.shl-switch:hover {
+  background: rgba(59, 130, 246, 0.22);
+  border-color: rgba(96, 165, 250, 0.6);
+  color: #fff;
+}
+
+.shl-switch:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+}
+
+.shl-switch-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.shl-switch-text small {
+  color: #93c5fd;
+  font-size: 0.6875rem;
+  font-weight: 500;
+}
+
+.shl-switch-icon {
+  position: relative;
+  flex-shrink: 0;
+  width: 20px;
+  text-align: center;
+  font-size: 1.0625rem;
+  color: #93c5fd;
+}
+
+.shl-switch-arrow {
+  flex-shrink: 0;
+  font-size: 0.875rem;
+  color: #93c5fd;
+}
+
+/* "Something new on the other side." */
+.shl-switch-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #f59e0b;
+  box-shadow: 0 0 0 2px var(--shl-side-bg);
+}
+
+.shl-switch-icon .shl-switch-dot {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+}
+
+.shl-user-avatar-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.shl-user-avatar-wrap .shl-switch-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.shl-switch-item {
+  font-weight: 600;
+}
+
+.shl-switch-item .shl-switch-dot {
+  margin-left: auto;
+  box-shadow: none;
+}
+
 .shl-account {
   display: flex;
   align-items: center;
@@ -804,6 +951,15 @@
     padding: 0;
     border: 2px solid var(--shl-side-bg);
     font-size: 0;
+  }
+
+  .shl.is-collapsed .shl-switch {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .shl.is-collapsed .shl-switch-arrow {
+    display: none;
   }
 
   .shl.is-collapsed .shl-account {

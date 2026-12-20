@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import api from '../api/client';
 import { useRefreshSignal } from '../hooks/useRefreshSignal';
+import { useSideSwitch } from '../hooks/useSideSwitch';
+import { useAuth } from '../hooks/useAuth';
+import { hasSide } from '../utils/sides';
 import PortalLayout from './PortalLayout';
 
 const SEARCHES = [
@@ -21,11 +24,38 @@ const ACCOUNT_LINKS = [
   { to: '/provider/notifications', label: 'Notifications', icon: 'bi-bell' },
 ];
 
+// Shown to providers whose account can't book services yet.
+const BOOK_TOO_LINK = { to: '/provider/book-services', label: 'Book services too', icon: 'bi-house-add' };
+
+/** Shown on every provider page until an admin approves the business. */
+const ApplicationBanner = ({ status, canBook }) => {
+  if (status !== 'pending' && status !== 'rejected') return null;
+  const pending = status === 'pending';
+  return (
+    <div className={`shl-banner ${pending ? 'is-pending' : 'is-rejected'}`} role="status">
+      <i className={`bi ${pending ? 'bi-hourglass-split' : 'bi-x-circle'}`} aria-hidden="true"></i>
+      <div>
+        <strong>{pending ? 'Application under review' : 'Application not approved'}</strong>
+        <span>
+          {pending
+            ? "An admin is checking your details, ID and selfie. Residents can't find or book you until it's approved."
+            : 'Residents cannot find or book you. The reason is on your business profile.'}
+          {canBook && pending && ' You can keep booking services meanwhile.'}
+        </span>
+      </div>
+      <Link to="/provider/profile" className="shl-banner-link">Business profile</Link>
+    </div>
+  );
+};
+
 /** Provider portal frame: see PortalLayout. The requests badge counts requests waiting for an answer. */
 const ProviderLayout = ({ children }) => {
   const location = useLocation();
   const [pendingRequests, setPendingRequests] = useState(0);
   const signal = useRefreshSignal();
+  const { user } = useAuth();
+  const sideSwitch = useSideSwitch('provider');
+  const accountLinks = hasSide(user, 'resident') ? ACCOUNT_LINKS : [...ACCOUNT_LINKS, BOOK_TOO_LINK];
 
   // Checked again on every page change, after anything is saved and every minute, so the badge follows
   // accepts and declines and shows new requests.
@@ -80,7 +110,9 @@ const ProviderLayout = ({ children }) => {
       tag="Provider"
       roleName="Service provider"
       sections={sections}
-      accountLinks={ACCOUNT_LINKS}
+      accountLinks={accountLinks}
+      sideSwitch={sideSwitch}
+      banner={<ApplicationBanner status={user?.providerStatus} canBook={hasSide(user, 'resident')} />}
       notificationsPath="/provider/notifications"
       searches={SEARCHES}
       actions={ACTIONS}

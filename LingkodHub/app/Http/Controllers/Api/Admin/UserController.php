@@ -49,7 +49,7 @@ class UserController extends Controller
         $page = User::query()
             ->when($status === 'archived', fn ($q) => $q->onlyTrashed())
             ->when($status && $status !== 'archived', fn ($q) => $q->where('status', $status))
-            ->when($filters['role'] ?? null, fn ($q, $role) => $q->where('role', $role))
+            ->when($filters['role'] ?? null, fn ($q, $role) => self::withSide($q, $role))
             ->tap($search)
             ->with(['residentProfile.barangay', 'providerProfile.barangay'])
             ->orderByDesc('created_at')->orderByDesc('id')
@@ -57,7 +57,7 @@ class UserController extends Controller
             ->withQueryString();
 
         // Counts for the tabs follow the role and search, not the status.
-        $scope = fn () => User::query()->when($filters['role'] ?? null, fn ($q, $role) => $q->where('role', $role))->tap($search);
+        $scope = fn () => User::query()->when($filters['role'] ?? null, fn ($q, $role) => self::withSide($q, $role))->tap($search);
         $byStatus = $scope()->toBase()->groupBy('status')->selectRaw('status, count(*) as total')->pluck('total', 'status');
 
         return response()->json([
@@ -73,9 +73,22 @@ class UserController extends Controller
                     'inactive' => (int) ($byStatus['inactive'] ?? 0),
                     'archived' => $scope()->onlyTrashed()->count(),
                 ],
-                'roles' => User::query()->toBase()->whereNull('deleted_at')->groupBy('role')->selectRaw('role, count(*) as total')->pluck('total', 'role'),
+                // An account with both sides counts once under each.
+                'roles' => collect(['resident', 'provider', 'admin'])
+                    ->mapWithKeys(fn (string $side) => [$side => self::withSide(User::query(), $side)->count()])
+                    ->filter(),
             ],
         ]);
+    }
+
+    /** Accounts that have this side: residents and providers by their profile, admins by role. */
+    private static function withSide(Builder $query, string $side): Builder
+    {
+        return match ($side) {
+            'admin' => $query->where('role', 'admin'),
+            'provider' => $query->where('role', '!=', 'admin')->whereHas('providerProfile'),
+            default => $query->where('role', '!=', 'admin')->whereHas('residentProfile'),
+        };
     }
 
     /** One account: the list row plus address, who changed its status, what suspending would affect, recent bookings. */
@@ -116,7 +129,7 @@ class UserController extends Controller
         $accounts->reactivate($user, $request->user());
         $this->log($request, $user, 'reactivated');
 
-        return $this->changed($user, $user->role === 'provider'
+        return $this->changed($user, $user->hasSide('provider')
             ? 'Account reactivated. The provider can log in and appears in search again.'
             : 'Account reactivated. They can log in again.');
     }
@@ -222,6 +235,7 @@ class UserController extends Controller
                 'email' => $user->email,
                 'phone' => $user->phone,
                 'role' => $user->role,
+                'sides' => $user->sides(),
                 'status' => $user->trashed() ? 'archived' : $user->status,
                 'statusReason' => $user->status_reason,
                 'statusChangedAt' => $user->status_changed_at?->toIso8601String(),

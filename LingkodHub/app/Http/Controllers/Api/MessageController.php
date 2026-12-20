@@ -108,15 +108,21 @@ class MessageController extends Controller
     /**
      * The user's conversations (bookings with at least one message), latest message first,
      * with each one's unread count. meta.unreadTotal counts every unread message.
+     * ?as=resident|provider picks the side of the account (default: the sign-up role);
+     * someone with both sides sees each side's chats separately.
      */
     public function conversations(Request $request): JsonResponse
     {
         $user = $request->user();
-        $perPage = (int) ($request->validate(['per_page' => ['nullable', 'integer', 'between:1,50']])['per_page'] ?? 20);
+        $input = $request->validate([
+            'per_page' => ['nullable', 'integer', 'between:1,50'],
+            'as' => ['nullable', 'in:resident,provider'],
+        ]);
+        $perPage = (int) ($input['per_page'] ?? 20);
+        $side = $input['as'] ?? $user->role;
+        abort_unless($user->hasSide($side), 403, 'This account has no '.$side.' side.');
 
-        $scope = $user->role === 'provider'
-            ? Booking::query()->forProvider($user->providerProfile?->id ?? 0)
-            : Booking::query()->where('resident_id', $user->residentProfile?->id ?? 0);
+        $scope = Booking::query()->onSide($user, $side);
 
         $unread = fn (Builder $q) => $q->where('sender_id', '!=', $user->id)->whereNull('read_at');
 

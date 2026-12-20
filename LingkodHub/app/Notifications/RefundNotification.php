@@ -61,7 +61,7 @@ class RefundNotification extends AppNotification
             $notifiable->role === 'admin' => ['Refund due',
                 "{$ref}: send {$amount} back to {$resident} ({$refund->sourceLabel()}, paid by {$method}).".($cash ? ' The provider kept the cash, so it is charged to their balance.' : ''),
                 '/admin/payments?tab=refunds', 'bi-arrow-counterclockwise', 'danger'],
-            $notifiable->role === 'provider' => ['Part of a payment refunded',
+            $booking->participantRole($notifiable) === 'provider' => ['Part of a payment refunded',
                 "{$amount} of {$resident}'s payment for {$service} ({$ref}) will be refunded: {$reason}"
                 .($cash ? ' You kept the cash, so it is taken from your balance with LingkodHub.' : ' It comes out of your share for this job.'),
                 '/provider/earnings', 'bi-arrow-counterclockwise', 'warning'],
