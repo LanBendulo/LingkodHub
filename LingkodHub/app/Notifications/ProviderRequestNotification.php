@@ -17,6 +17,11 @@ class ProviderRequestNotification extends AppNotification
         $this->request->loadMissing(['provider', 'service']);
     }
 
+    protected function emailed(): bool
+    {
+        return true;
+    }
+
     public static function toAdmins(ProviderRequest $request): void
     {
         $admins = User::query()->where('role', 'admin')->where('status', 'active')->get();

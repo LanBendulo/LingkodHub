@@ -132,6 +132,10 @@ class DemoDataSeeder extends Seeder
             $this->call(DatabaseSeeder::class); // barangays, catalog and the three demo accounts come first
         }
 
+        // Building the demo sends the usual notifications. Their emails must go nowhere: the demo addresses aren't
+        // real (demo.com is someone else's domain), and a real admin shouldn't get mail about made-up bookings.
+        config(['queue.default' => 'sync', 'mail.default' => 'array']);
+
         $this->start = CarbonImmutable::now();
         try {
             DB::transaction(function () use ($payments, $completion, $requests) {
@@ -259,6 +263,7 @@ class DemoDataSeeder extends Seeder
             'phone' => $data['phone'],
             'role' => $role,
             'status' => 'active',
+            'email_notifications' => false, // made-up address: never email it
         ]);
         $user->forceFill(['email_verified_at' => now()])->save();
 

@@ -590,6 +590,13 @@ const RegisterProvider = ({ upgrade = false }) => {
             </div>
           </li>
           <li>
+            <span className="rg-timeline-icon"><i className="bi bi-envelope"></i></span>
+            <div>
+              <strong>Confirm your email</strong>
+              <p>We sent a link to {formData.email}. Open it: an admin can approve you only after that. Check the spam folder if you don&apos;t see it.</p>
+            </div>
+          </li>
+          <li>
             <span className="rg-timeline-icon"><i className="bi bi-person-check"></i></span>
             <div>
               <strong>Admin review</strong>

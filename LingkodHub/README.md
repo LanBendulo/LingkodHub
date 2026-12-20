@@ -93,16 +93,45 @@ Don't leave the password in `.env` afterwards.
 > - The backup doesn't include uploaded files, so also copy the `storage\app` folder.
 > - To restore later: `pg_restore -h 127.0.0.1 -U postgres --clean --if-exists -d lingkodhub C:\Backups\lingkodhub.dump`
 
-## Email (password reset)
+## Sending emails
 
-"Forgot password?" emails a link to the website's `/reset-password` page. The link expires after 60 minutes and
-works once.
+LingkodHub sends these emails, all with the LingkodHub logo and colors:
 
-- `FRONTEND_URL` in `.env` must be the website's address, so the link opens the right page
-  (`http://localhost:5174` if you started with `start-dev.bat 8001 5174`).
-- With `MAIL_MAILER=log` (the default) nothing is sent: the email is written to `storage/logs/laravel.log`.
-  Search it for `reset-password?token` to find the link.
-- To send real email, set the SMTP settings in `.env`, for example for Gmail with an app password:
+- **Confirm your email:** after signing up and after changing the email. The link works for 24 hours. Until it is
+  opened, the person can look around but can't book, send messages or apply as a provider, and an admin can't approve
+  their business. A yellow bar at the top of every page offers **Resend link**. Accounts made before this feature count
+  as confirmed.
+- **Reset your password:** from "Forgot password?". The link works once, for 60 minutes.
+- **Important notifications:** a copy of the in-app notifications people must act on or must know about (a new
+  request, accepted, declined or cancelled jobs, reminders, reschedule and price or quote requests, payments, refunds,
+  problem reports, provider applications and requests, payouts). Chat messages and reviews are not emailed. Each person
+  can turn these off under **Email notifications** (residents and providers on their profile page, admins in
+  Settings > My emails). They only go to confirmed addresses. The demo accounts have them turned off, because their
+  addresses aren't real (and loading the demo data sends no emails).
+
+Notification emails wait in a queue and the scheduler sends them within about a minute (`start-dev.bat` starts the
+scheduler). The confirmation and password emails go out straight away.
+
+**While developing**, `MAIL_MAILER=log` (the default) sends nothing: every email is written to
+`storage/logs/laravel.log`. To confirm an account without the email, run:
+
+```
+php artisan email:confirm someone@example.com
+```
+
+`FRONTEND_URL` in `.env` must be the website's address so the links in emails open the right page
+(`http://localhost:5174` if you started with `start-dev.bat 8001 5174`).
+
+**To send real emails**, put the settings of an email account in `.env`, then clear the settings cache and send a
+test email:
+
+```
+php artisan config:clear
+php artisan mail:test you@example.com
+```
+
+- **Gmail** (good for testing, about 500 emails a day): turn on 2-Step Verification for the Google account, then
+  create an app password at https://myaccount.google.com/apppasswords.
   ```
   MAIL_MAILER=smtp
   MAIL_HOST=smtp.gmail.com
@@ -110,7 +139,22 @@ works once.
   MAIL_USERNAME=your.address@gmail.com
   MAIL_PASSWORD=your-16-character-app-password
   MAIL_FROM_ADDRESS=your.address@gmail.com
+  MAIL_FROM_NAME=LingkodHub
   ```
+- **Brevo** (free plan, about 300 emails a day, better for a live site): make an account at https://www.brevo.com,
+  add and confirm the sender address, then copy the SMTP login and create an SMTP key under SMTP & API.
+  ```
+  MAIL_MAILER=smtp
+  MAIL_HOST=smtp-relay.brevo.com
+  MAIL_PORT=587
+  MAIL_USERNAME=your-brevo-smtp-login
+  MAIL_PASSWORD=your-brevo-smtp-key
+  MAIL_FROM_ADDRESS=the-sender-you-confirmed@example.com
+  MAIL_FROM_NAME=LingkodHub
+  ```
+
+The password or key is a secret: it belongs only in `.env`, which is never committed. On a server, keep the scheduler
+running (a cron entry for `php artisan schedule:run` every minute), or run `php artisan queue:work` as a service.
 
 ## Automatic ID check
 

@@ -5,10 +5,13 @@ namespace App\Notifications;
 use App\Models\Booking;
 use App\Models\User;
 use App\Notifications\Channels\OrderedDatabaseChannel;
+use App\Notifications\Channels\QueuedMailChannel;
 use Illuminate\Notifications\Notification;
 
 /**
  * In-app notification saved to the notifications table (sent straight away, not queued).
+ * The important ones (emailed() returns true) are also emailed in the background, to users who confirmed their
+ * email and left the email switch on (User::wantsNotificationEmails()).
  * Rows get time-ordered ids, so the newest can be listed first even within the same second.
  *
  * Every notification stores the same shape so the pages can show any kind:
@@ -21,7 +24,21 @@ abstract class AppNotification extends Notification
 
     public function via(object $notifiable): array
     {
-        return [OrderedDatabaseChannel::class];
+        $channels = [OrderedDatabaseChannel::class];
+        if ($notifiable instanceof User && $this->emailed() && $notifiable->wantsNotificationEmails()) {
+            $channels[] = QueuedMailChannel::class;
+        }
+
+        return $channels;
+    }
+
+    /**
+     * Whether this notification is also emailed: only things people must act on or must know (a new request,
+     * accepted, cancelled, a payment checked...). Chat messages and reviews stay in the app.
+     */
+    protected function emailed(): bool
+    {
+        return false;
     }
 
     public function toArray(object $notifiable): array

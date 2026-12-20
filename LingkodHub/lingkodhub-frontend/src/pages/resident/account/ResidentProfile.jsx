@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import MarketplaceLayout from '../../../layouts/MarketplaceLayout';
+import EmailSettings from '../../../components/account/EmailSettings';
 import api, { getErrorMessage } from '../../../api/client';
 import { useAuth } from '../../../hooks/useAuth';
 import { hasSide } from '../../../utils/sides';
@@ -350,6 +351,8 @@ const ResidentProfile = () => {
                   </div>
                   <EmailForm currentEmail={profile.email} onChanged={(data) => { setProfile({ ...profile, email: data.user.email }); applied(data); }} />
                 </section>
+
+                <EmailSettings />
 
                 <section className="ra-card">
                   <div className="ra-card-head">

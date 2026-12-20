@@ -29,6 +29,7 @@ class AdminProviderResource extends JsonResource
                 'id' => $owner->id,
                 'name' => trim("{$owner->first_name} {$owner->last_name}"),
                 'email' => $owner->email,
+                'emailVerified' => $owner->hasVerifiedEmail(),
                 'phone' => $owner->phone,
                 'profilePhoto' => $owner->profile_photo ? '/storage/'.$owner->profile_photo : null,
                 'status' => $owner->status,

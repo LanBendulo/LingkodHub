@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import AdminLayout from '../../../layouts/AdminLayout';
+import EmailSettings from '../../../components/account/EmailSettings';
 import PaymentSettings from '../../../components/admin/PaymentSettings';
 import BookingRules from '../../../components/admin/BookingRules';
 import '../../../styles/data-tables.css';
@@ -8,10 +10,13 @@ import '../../../styles/cards-and-charts.css';
 const SECTIONS = [
   { id: 'payments', label: 'Payments & Fees', icon: 'bi-wallet2', note: 'Platform fee, GCash and Maya accounts' },
   { id: 'rules', label: 'Booking rules', icon: 'bi-calendar2-check', note: 'Late cancellations, auto-confirm, provider sign-ups' },
+  { id: 'email', label: 'My emails', icon: 'bi-envelope', note: 'Your own email notifications' },
 ];
 
 const Settings = () => {
-  const [active, setActive] = useState('payments');
+  // ?section=email opens a section directly (the "Turn them off" link in notification emails).
+  const [params] = useSearchParams();
+  const [active, setActive] = useState(() => (SECTIONS.some((s) => s.id === params.get('section')) ? params.get('section') : 'payments'));
 
   return (
     <AdminLayout>
@@ -60,7 +65,9 @@ const Settings = () => {
         </div>
 
         <div className="col-lg-9">
-          {active === 'payments' ? <PaymentSettings /> : <BookingRules />}
+          {active === 'payments' && <PaymentSettings />}
+          {active === 'rules' && <BookingRules />}
+          {active === 'email' && <EmailSettings />}
         </div>
       </div>
     </AdminLayout>

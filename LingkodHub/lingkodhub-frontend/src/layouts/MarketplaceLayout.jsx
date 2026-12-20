@@ -3,6 +3,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useNotifications } from '../hooks/useNotifications';
 import NotificationBell from '../components/notifications/NotificationBell';
 import Logo from '../components/common/Logo';
+import EmailBanner from '../components/account/EmailBanner';
 import { dropdownMenuProps, useDropdown } from '../hooks/useDropdown';
 import { useSignOut } from '../hooks/useSignOut';
 import { useResidentOverview } from '../hooks/useResidentOverview';
@@ -136,6 +137,7 @@ const MarketplaceLayout = ({ children }) => {
       </header>
 
       <main id="main" className="marketplace-content" tabIndex={-1}>
+        <div className="marketplace-container em-banner-slot"><EmailBanner /></div>
         {children}
       </main>
 

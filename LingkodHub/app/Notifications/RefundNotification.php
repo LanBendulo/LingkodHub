@@ -22,6 +22,11 @@ class RefundNotification extends AppNotification
         $this->refund->loadMissing(['booking.providerService.service', 'booking.providerService.provider.user', 'booking.resident.user', 'booking.payment']);
     }
 
+    protected function emailed(): bool
+    {
+        return true;
+    }
+
     /** A new refund is due: tells the admins, the resident and the provider. */
     public static function due(?Refund $refund): void
     {

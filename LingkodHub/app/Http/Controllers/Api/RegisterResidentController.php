@@ -7,6 +7,8 @@ use App\Http\Requests\RegisterResidentRequest;
 use App\Http\Resources\UserResource;
 use App\Models\Barangay;
 use App\Models\User;
+use App\Notifications\VerifyEmailNotification;
+use App\Services\EmailVerification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -20,7 +22,7 @@ class RegisterResidentController extends Controller
     /**
      * Create a resident account and resident profile, then log the new resident in.
      */
-    public function __invoke(RegisterResidentRequest $request): JsonResponse
+    public function __invoke(RegisterResidentRequest $request, EmailVerification $verification): JsonResponse
     {
         $data = $request->validated();
 
@@ -58,6 +60,7 @@ class RegisterResidentController extends Controller
             throw $e;
         }
 
+        $verification->send($user, VerifyEmailNotification::SIGNUP);
         $token = $user->createToken('lingkodhub-web')->plainTextToken;
 
         return response()->json([

@@ -34,8 +34,8 @@ class AdminProviderReviewTest extends TestCase
         parent::tearDown();
     }
 
-    /** Registers a provider through the real endpoint; returns their (pending) profile. */
-    private function pendingProvider(string $email = 'pedro@example.com', string $business = 'Garcia Plumbing'): ProviderProfile
+    /** Registers a provider through the real endpoint; returns their (pending) profile, with the email confirmed unless $confirmed is false. */
+    private function pendingProvider(string $email = 'pedro@example.com', string $business = 'Garcia Plumbing', bool $confirmed = true): ProviderProfile
     {
         $this->post('/api/register/provider', [
             'first_name' => 'Pedro', 'last_name' => 'Garcia', 'email' => $email,
@@ -51,7 +51,27 @@ class AdminProviderReviewTest extends TestCase
             'introduction' => 'Hi.', 'terms_accepted' => '1', 'id_check_consent' => '1',
         ], ['Accept' => 'application/json'])->assertCreated();
 
-        return ProviderProfile::whereHas('user', fn ($q) => $q->where('email', $email))->firstOrFail();
+        $provider = ProviderProfile::whereHas('user', fn ($q) => $q->where('email', $email))->firstOrFail();
+        if ($confirmed) {
+            $provider->user->markEmailAsVerified();
+        }
+
+        return $provider;
+    }
+
+    public function test_a_provider_must_confirm_their_email_before_approval(): void
+    {
+        $provider = $this->pendingProvider(confirmed: false);
+
+        $this->admin()->getJson("/api/admin/providers/{$provider->id}")->assertOk()
+            ->assertJsonPath('data.owner.emailVerified', false);
+        $this->admin()->postJson("/api/admin/providers/{$provider->id}/approve")
+            ->assertStatus(422)
+            ->assertJsonPath('message', fn ($m) => str_contains($m, "hasn't confirmed their email"));
+        $this->assertSame('pending', $provider->refresh()->verification_status);
+
+        $provider->user->markEmailAsVerified();
+        $this->admin()->postJson("/api/admin/providers/{$provider->id}/approve")->assertOk();
     }
 
     private function actingAsRole(string $email): static

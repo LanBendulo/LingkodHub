@@ -90,6 +90,12 @@ class ProviderReviewController extends Controller
     public function approve(Request $request, ProviderProfile $provider): JsonResponse
     {
         $data = $request->validate(['remarks' => ['nullable', 'string', 'max:1000']]);
+        // Residents and LingkodHub must be able to reach the business by email.
+        abort_unless(
+            $provider->user?->hasVerifiedEmail(),
+            422,
+            "This provider hasn't confirmed their email yet, so they can't be approved. They can send a new link after signing in.",
+        );
 
         return $this->decide($request, $provider, 'approved', $data['remarks'] ?? null);
     }

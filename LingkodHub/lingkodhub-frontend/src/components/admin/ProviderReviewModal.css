@@ -199,6 +199,27 @@
   color: #b91c1c;
 }
 
+.prm-alert-warn {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+}
+
+.prm-tag {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.0625rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  vertical-align: 0.0625rem;
+}
+
+.prm-tag-warn {
+  background: #fef3c7;
+  color: #92400e;
+}
+
 .prm-alert-success {
   background: rgba(22, 163, 74, 0.1);
   color: #15803d;

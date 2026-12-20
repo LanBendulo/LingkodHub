@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Notifications\VerifyEmailNotification;
 use App\Models\ProviderProfile;
 use App\Models\Service;
 use App\Models\Setting;
@@ -10,6 +11,7 @@ use Database\Seeders\BarangaySeeder;
 use Database\Seeders\ServiceCatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -63,6 +65,7 @@ class RegisterProviderApiTest extends TestCase
 
     public function test_provider_registration_creates_a_pending_application(): void
     {
+        Notification::fake([VerifyEmailNotification::class]);
         $this->register($this->validData())
             ->assertCreated()
             ->assertJsonPath('verificationStatus', 'pending')
@@ -78,6 +81,9 @@ class RegisterProviderApiTest extends TestCase
         $this->assertSame('Garcia Plumbing', $provider->business_name);
         $this->assertSame('pending', $provider->verification_status);
         $this->assertNotNull($provider->id_check_consent_at); // agreed to the automatic ID check
+        // The "confirm your email" link: an admin can approve the business only after it is opened.
+        $this->assertFalse($user->hasVerifiedEmail());
+        Notification::assertSentTo($user, VerifyEmailNotification::class, fn ($n) => $n->reason === VerifyEmailNotification::SIGNUP);
         $this->assertFalse($provider->is_verified);
         $this->assertSame('Buhangin Proper', $provider->barangay->name);
         $this->assertSame('7 Mabini St', $provider->address);

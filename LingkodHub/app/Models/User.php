@@ -2,7 +2,8 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Notifications\VerifyEmailNotification;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -12,7 +13,7 @@ use App\Notifications\ResetPasswordNotification;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasApiTokens, HasFactory, Notifiable, SoftDeletes;
@@ -34,6 +35,7 @@ class User extends Authenticatable
         'status_reason',
         'status_changed_at',
         'status_changed_by',
+        'email_notifications',
     ];
 
     /**
@@ -55,6 +57,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'email_notifications' => 'boolean',
             'password' => 'hashed',
             'status_changed_at' => 'datetime',
         ];
@@ -64,6 +67,24 @@ class User extends Authenticatable
     public function sendPasswordResetNotification($token): void
     {
         $this->notify(new ResetPasswordNotification($token));
+    }
+
+    /**
+     * The "confirm your email" link (sent when signing up and after changing the email). Use
+     * App\Services\EmailVerification::send(), which doesn't fail the request when the mail server is down.
+     */
+    public function sendEmailVerificationNotification(string $reason = VerifyEmailNotification::RESEND): void
+    {
+        $this->notify(new VerifyEmailNotification($reason));
+    }
+
+    /**
+     * Whether notification emails (bookings, payments...) may go to this account: the switch is on, the address was
+     * confirmed (an unconfirmed address may be a typo, someone else's inbox) and the account is active.
+     */
+    public function wantsNotificationEmails(): bool
+    {
+        return $this->email_notifications !== false && $this->hasVerifiedEmail() && $this->status === 'active';
     }
 
     /** The admin who last suspended, reactivated, archived or restored this account. */

@@ -33,9 +33,10 @@ class PasswordResetTest extends TestCase
             $mail = $n->toMail($user);
             $this->assertSame(
                 'https://lingkodhub.test/reset-password?token='.$n->token.'&email=maria%40example.com',
-                $mail->actionUrl,
+                $mail->action['url'],
             );
-            $this->assertSame('Reset your LingkodHub password', $mail->subject);
+            $this->assertSame('Reset your LingkodHub password', $mail->subjectLine);
+            $this->assertStringContainsString('Choose a new password', $mail->render()); // the branded email
 
             return true;
         });

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendNotificationEmail;
 use App\Models\Barangay;
 use App\Models\Booking;
 use App\Models\BookingDispute;
@@ -15,6 +16,8 @@ use App\Models\User;
 use Database\Seeders\CleanStartSeeder;
 use Database\Seeders\DemoDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -39,7 +42,14 @@ class DemoSeedersTest extends TestCase
 
     public function test_demo_data_fills_every_step_of_a_booking(): void
     {
+        Queue::fake();
+        Mail::fake();
         $this->seed(DemoDataSeeder::class); // runs the base seeders first on an empty database
+
+        // The demo addresses aren't real: building the demo emails nobody, and the accounts never get notification emails.
+        Queue::assertNotPushed(SendNotificationEmail::class);
+        Mail::assertNothingSent();
+        $this->assertSame(0, User::where('email_notifications', true)->count());
 
         $this->assertSame(11, User::count());
         $this->assertSame(5, ProviderProfile::where('verification_status', 'approved')->count());
@@ -101,6 +111,7 @@ class DemoSeedersTest extends TestCase
         $this->assertSame('rosa.admin@example.com', $admin->email);
         $this->assertSame('admin', $admin->role);
         $this->assertNotNull($admin->email_verified_at);
+        $this->assertTrue($admin->wantsNotificationEmails()); // a real admin gets the emails
         $this->assertDatabaseMissing('users', ['email' => 'resident@demo.com']);
 
         $this->postJson('/api/login', ['email' => 'rosa.admin@example.com', 'password' => 'a-strong-pass'])->assertOk();

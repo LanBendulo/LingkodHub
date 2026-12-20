@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ProviderLayout from '../../../layouts/ProviderLayout';
+import EmailSettings from '../../../components/account/EmailSettings';
 import api, { getErrorMessage } from '../../../api/client';
 import { formatDateTime } from '../../../utils/bookings';
 import { formatRating, initials, isQuote, peso, priceSuffix } from '../../../utils/providers';
@@ -261,6 +262,8 @@ const BusinessProfile = () => {
               <dt>Member since</dt><dd>{profile.memberSince ? formatDateTime(profile.memberSince) : '—'}</dd>
             </dl>
           </section>
+
+          <EmailSettings className="pv-email-settings" />
         </>
       )}
     </ProviderLayout>

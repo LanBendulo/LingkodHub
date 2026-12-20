@@ -10,6 +10,7 @@ import RegisterResident from './pages/public/RegisterResident';
 import RegisterProvider from './pages/public/RegisterProvider';
 import ForgotPassword from './pages/public/ForgotPassword';
 import ResetPassword from './pages/public/ResetPassword';
+import VerifyEmail from './pages/public/VerifyEmail';
 
 // Resident Pages
 import ResidentHome from './pages/resident/ResidentHome';
@@ -69,6 +70,7 @@ function App() {
         <Route path="/register/provider" element={<RegisterProvider />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
 
         {/* Resident Routes */}
         <Route element={<ProtectedRoute role="resident" />}>

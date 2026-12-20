@@ -6,6 +6,7 @@ import { dropdownMenuProps, useDropdown } from '../hooks/useDropdown';
 import NotificationBell from '../components/notifications/NotificationBell';
 import CommandPalette from '../components/portal/CommandPalette';
 import Logo from '../components/common/Logo';
+import EmailBanner from '../components/account/EmailBanner';
 import { initials } from '../utils/providers';
 import './PortalLayout.css';
 
@@ -235,6 +236,7 @@ const PortalLayout = ({
         </header>
 
         <main className="shl-content admin-content">
+          <EmailBanner />
           {banner}
           {children}
         </main>

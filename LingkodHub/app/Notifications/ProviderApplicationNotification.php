@@ -24,6 +24,11 @@ class ProviderApplicationNotification extends AppNotification
         $this->provider->loadMissing('user');
     }
 
+    protected function emailed(): bool
+    {
+        return true;
+    }
+
     /** New application: tell every active admin. */
     public static function toAdmins(ProviderProfile $provider): void
     {

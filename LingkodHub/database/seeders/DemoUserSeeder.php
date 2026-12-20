@@ -29,6 +29,7 @@ class DemoUserSeeder extends Seeder
                 'phone' => '09170000000',
                 'status' => 'active',
                 'email_verified_at' => now(),
+                'email_notifications' => false, // made-up address (demo.com is someone else's domain): never email it
             ]);
         }
 

@@ -4,6 +4,7 @@ import MarketplaceLayout from '../../../layouts/MarketplaceLayout';
 import ProviderAvatar from '../../../components/marketplace/ProviderAvatar';
 import TimeSlotPicker from '../../../components/bookings/TimeSlotPicker';
 import api, { getErrorMessage } from '../../../api/client';
+import { useAuth } from '../../../hooks/useAuth';
 import { useBarangays } from '../../../hooks/useBarangays';
 import { DAVAO_CITY } from '../../../data/davaoCity';
 import {
@@ -49,6 +50,9 @@ const PRICING_BADGES = {
 
 const BookService = () => {
   const navigate = useNavigate();
+  // Booking waits for a confirmed email (the API refuses it before that; the yellow bar above offers a new link).
+  const { user } = useAuth();
+  const unconfirmed = user?.emailVerified === false;
   const location = useLocation();
   const providerId = location.state?.provider?.id;
   const initialServiceId = location.state?.service?.id ?? null;
@@ -448,6 +452,13 @@ const BookService = () => {
               <p className="booking-subtitle">Complete your booking in 3 easy steps</p>
             </div>
           </div>
+
+          {unconfirmed && (
+            <div className="bk-email-note" role="note">
+              <i className="bi bi-envelope-exclamation" aria-hidden="true"></i>
+              <span>You can fill this in now, but you can send the booking only after you confirm your email. Use the yellow bar above to get the link again.</span>
+            </div>
+          )}
 
           {/* Progress Steps */}
           <div className="booking-progress-steps">
@@ -975,7 +986,7 @@ const BookService = () => {
                     Continue <i className="bi bi-arrow-right"></i>
                   </button>
                 ) : (
-                  <button key="submit" type="submit" form="booking-form" className="btn btn-submit" disabled={loading}>
+                  <button key="submit" type="submit" form="booking-form" className="btn btn-submit" disabled={loading || unconfirmed}>
                     {loading ? (
                       <>
                         <span className="spinner-border spinner-border-sm me-2"></span>

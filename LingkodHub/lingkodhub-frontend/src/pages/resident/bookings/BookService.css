@@ -2114,3 +2114,23 @@ textarea.form-input-enhanced {
   letter-spacing: 0;
   text-align: right;
 }
+
+/* Shown until the email is confirmed (booking needs it). */
+.bk-email-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #fde68a;
+  border-radius: 12px;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.bk-email-note i {
+  font-size: 1.125rem;
+  color: #d97706;
+}

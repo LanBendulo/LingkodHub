@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BarangayController;
 use App\Http\Controllers\Api\BookingController;
+use App\Http\Controllers\Api\EmailVerificationController;
 use App\Http\Controllers\Api\HighlightsController;
 use App\Http\Controllers\Api\MessageController;
 use App\Http\Controllers\Api\NotificationController;
@@ -44,6 +45,9 @@ Route::post('/register', RegisterResidentController::class)->middleware('throttl
 Route::post('/register/provider', RegisterProviderController::class)->middleware('throttle:10,1');
 Route::post('/forgot-password', [PasswordResetController::class, 'forgot'])->middleware('throttle:5,1');
 Route::post('/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:10,1');
+// The link in the "confirm your email" email; signed, so it works without signing in.
+Route::post('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+    ->whereNumber('id')->middleware('throttle:10,1')->name('verification.verify');
 Route::get('/service-categories', [ServiceCategoryController::class, 'index']);
 Route::get('/barangays', [BarangayController::class, 'index']);
 // Public platform rules (provider sign-ups open, late-cancel and auto-confirm hours).
@@ -59,8 +63,10 @@ Route::middleware('auth:sanctum')->group(function () {
     // Login details (every role); both need the current password
     Route::put('/account/email', [AccountController::class, 'updateEmail'])->middleware('throttle:10,1');
     Route::put('/account/password', [AccountController::class, 'updatePassword'])->middleware('throttle:10,1');
+    Route::put('/account/email-notifications', [AccountController::class, 'updateEmailNotifications'])->middleware('throttle:20,1');
+    Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])->middleware('throttle:3,5');
     // One account, two sides: a resident applies to become a provider; a provider adds a resident side.
-    Route::post('/account/provider-side', [AccountSidesController::class, 'provider'])->middleware(['role:resident', 'throttle:5,1']);
+    Route::post('/account/provider-side', [AccountSidesController::class, 'provider'])->middleware(['role:resident', 'email-confirmed', 'throttle:5,1']);
     Route::post('/account/resident-side', [AccountSidesController::class, 'resident'])->middleware(['role:provider', 'throttle:10,1']);
 
     // In-app notifications (every role)
@@ -80,13 +86,13 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('role:resident,provider')->group(function () {
         Route::get('/conversations', [MessageController::class, 'conversations']);
         Route::get('/bookings/{booking}/messages', [MessageController::class, 'index']);
-        Route::post('/bookings/{booking}/messages', [MessageController::class, 'store'])->middleware('throttle:30,1');
+        Route::post('/bookings/{booking}/messages', [MessageController::class, 'store'])->middleware(['email-confirmed', 'throttle:30,1']);
     });
 
     // Residents only: their own bookings and reviews
     Route::middleware('role:resident')->group(function () {
         Route::get('/bookings', [BookingController::class, 'index']);
-        Route::post('/bookings', [BookingController::class, 'store'])->middleware('throttle:20,1');
+        Route::post('/bookings', [BookingController::class, 'store'])->middleware(['email-confirmed', 'throttle:20,1']);
         Route::get('/bookings/{booking}', [BookingController::class, 'show']);
         Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel']);
         Route::post('/bookings/{booking}/confirm', [BookingController::class, 'confirm']);

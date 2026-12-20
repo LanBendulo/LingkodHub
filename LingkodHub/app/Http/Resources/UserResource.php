@@ -16,6 +16,9 @@ class UserResource extends JsonResource
             'lastName' => $this->last_name,
             'name' => trim("{$this->first_name} {$this->last_name}"),
             'email' => $this->email,
+            // Until confirmed, the user can't book, send messages or have a business approved.
+            'emailVerified' => $this->hasVerifiedEmail(),
+            'emailNotifications' => $this->email_notifications !== false,
             'phone' => $this->phone,
             // The side the account signed up with; `sides` lists every side it can use (resident and/or provider).
             'role' => $this->role,

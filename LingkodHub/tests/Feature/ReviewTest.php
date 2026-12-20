@@ -218,6 +218,7 @@ class ReviewTest extends TestCase
             'first_name' => 'Oscar', 'last_name' => 'Lim', 'email' => 'other@example.com', 'password' => Hash::make('secret123'),
             'phone' => '09173334444', 'role' => 'provider', 'status' => 'active',
         ]);
+        $other->markEmailAsVerified();
         ProviderProfile::create(['user_id' => $other->id, 'business_name' => 'Lim Repairs', 'verification_status' => 'approved', 'is_verified' => true]);
         $this->as('other@example.com')->getJson('/api/provider/reviews')->assertOk()
             ->assertJsonCount(0, 'data')
@@ -232,6 +233,7 @@ class ReviewTest extends TestCase
             'first_name' => 'Ana', 'last_name' => 'Reyes', 'email' => $email, 'password' => Hash::make('secret123'),
             'phone' => '09171112222', 'role' => 'resident', 'status' => 'active',
         ]);
+        $user->markEmailAsVerified();
         ResidentProfile::create(['user_id' => $user->id, 'barangay_id' => Barangay::first()->id, 'address' => '1 St', 'city' => 'Davao City', 'province' => 'Davao del Sur', 'postal_code' => '8000']);
 
         return $user;

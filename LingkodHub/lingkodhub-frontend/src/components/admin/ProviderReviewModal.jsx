@@ -111,6 +111,8 @@ const ProviderReviewModal = ({ providerId, onClose, onDecided }) => {
   };
 
   const isPending = provider?.verificationStatus === 'pending';
+  // The API refuses to approve someone whose email isn't confirmed (they must be reachable).
+  const emailUnconfirmed = provider?.owner?.emailVerified === false;
 
   return (
     <div className="prm-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget && !submitting) onClose(); }}>
@@ -140,7 +142,11 @@ const ProviderReviewModal = ({ providerId, onClose, onDecided }) => {
                   <h3>Owner</h3>
                   <dl>
                     <dt>Name</dt><dd>{provider.owner.name}</dd>
-                    <dt>Email</dt><dd>{provider.owner.email}</dd>
+                    <dt>Email</dt>
+                    <dd>
+                      {provider.owner.email}
+                      {emailUnconfirmed && <span className="prm-tag prm-tag-warn">Not confirmed yet</span>}
+                    </dd>
                     <dt>Phone</dt><dd>{provider.owner.phone || '—'}</dd>
                   </dl>
                 </div>
@@ -238,6 +244,12 @@ const ProviderReviewModal = ({ providerId, onClose, onDecided }) => {
                 </section>
               )}
 
+              {isPending && emailUnconfirmed && (
+                <div className="prm-alert prm-alert-warn">
+                  <i className="bi bi-envelope-exclamation" aria-hidden="true"></i> This applicant hasn&apos;t confirmed their email yet.
+                  You can approve them once they open the link we sent (they can resend it after signing in). You can still reject.
+                </div>
+              )}
               {actionError && <div className="prm-alert prm-alert-error">{actionError}</div>}
             </>
           )}
@@ -250,7 +262,13 @@ const ProviderReviewModal = ({ providerId, onClose, onDecided }) => {
               <button type="button" className="prm-button prm-button-reject" onClick={() => decide('reject')} disabled={!!submitting}>
                 {submitting === 'reject' ? 'Rejecting…' : 'Reject'}
               </button>
-              <button type="button" className="prm-button prm-button-approve" onClick={() => decide('approve')} disabled={!!submitting}>
+              <button
+                type="button"
+                className="prm-button prm-button-approve"
+                onClick={() => decide('approve')}
+                disabled={!!submitting || emailUnconfirmed}
+                title={emailUnconfirmed ? 'Waiting for the applicant to confirm their email' : undefined}
+              >
                 {submitting === 'approve' ? 'Approving…' : 'Approve provider'}
               </button>
             </>

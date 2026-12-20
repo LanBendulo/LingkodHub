@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
+use App\Notifications\VerifyEmailNotification;
+use App\Services\EmailVerification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -18,7 +20,8 @@ use Laravel\Sanctum\PersonalAccessToken;
  */
 class AccountController extends Controller
 {
-    public function updateEmail(Request $request): JsonResponse
+    /** Changes the login email. The new address must be confirmed again (a link is sent to it). */
+    public function updateEmail(Request $request, EmailVerification $verification): JsonResponse
     {
         $user = $request->user();
         $request->merge(['email' => is_string($request->email) ? strtolower(trim($request->email)) : $request->email]);
@@ -35,11 +38,29 @@ class AccountController extends Controller
         if ($data['email'] === $user->email) {
             throw ValidationException::withMessages(['email' => 'This is already your email.']);
         }
-        $user->update(['email' => $data['email']]);
+        $user->forceFill(['email' => $data['email'], 'email_verified_at' => null])->save();
+        $sent = $verification->send($user, VerifyEmailNotification::CHANGED);
 
         return response()->json([
             'user' => new UserResource($user),
-            'message' => "Email changed. Log in with {$data['email']} from now on.",
+            'message' => "Email changed. Log in with {$data['email']} from now on. "
+                .($sent ? 'We sent a link there: please open it to confirm the new address.'
+                    : 'We could not send the confirmation link just now: use "Resend link" at the top of the page.'),
+        ]);
+    }
+
+    /** The switch for notification emails (bookings, payments...). Verification and password emails always go out. */
+    public function updateEmailNotifications(Request $request): JsonResponse
+    {
+        $data = $request->validate(['enabled' => ['required', 'boolean']]);
+        $user = $request->user();
+        $user->update(['email_notifications' => $data['enabled']]);
+
+        return response()->json([
+            'user' => new UserResource($user),
+            'message' => $data['enabled']
+                ? 'Email notifications are on.'
+                : 'Email notifications are off. You still get notifications here in LingkodHub.',
         ]);
     }
 

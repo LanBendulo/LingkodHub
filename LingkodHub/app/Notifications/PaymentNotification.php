@@ -35,6 +35,12 @@ class PaymentNotification extends AppNotification
         $this->payment->loadMissing(['booking.providerService.service', 'booking.providerService.provider.user', 'booking.resident.user']);
     }
 
+    /** Emailed: everything except the provider confirming cash (the resident just handed it over). */
+    protected function emailed(): bool
+    {
+        return $this->event !== self::CASH_CONFIRMED;
+    }
+
     public static function send(Payment $payment, string $event, ?string $reason = null): void
     {
         $notification = new self($payment, $event, $reason);

@@ -18,6 +18,11 @@ class DisputeNotification extends AppNotification
         $this->dispute->loadMissing(['booking.providerService.service', 'booking.providerService.provider', 'booking.resident.user']);
     }
 
+    protected function emailed(): bool
+    {
+        return true;
+    }
+
     public static function toAdmins(BookingDispute $dispute, string $event = self::OPENED): void
     {
         $admins = User::query()->where('role', 'admin')->where('status', 'active')->get();

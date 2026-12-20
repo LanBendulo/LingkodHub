@@ -95,6 +95,22 @@ class BookingNotification extends AppNotification
         $this->booking->loadMissing(['providerService.service', 'providerService.provider', 'resident.user']);
     }
 
+    /** Emailed: the steps people must act on or must know about. Not emailed: small updates seen in the app anyway. */
+    private const EMAILED = [
+        self::REQUESTED, self::RESPONSE_REMINDER, self::ACCEPTED, self::DECLINED, self::EXPIRED, self::REMINDER,
+        self::COMPLETED, self::NO_SHOW,
+        self::CANCELLED_BY_RESIDENT, self::CANCELLED_BY_PROVIDER, self::CANCELLED_BY_ADMIN,
+        self::DISPUTED, self::DISPUTED_LATE, self::DISPUTE_ANSWERED,
+        self::RESOLVED_LATE, self::RESOLVED_COMPLETED, self::RESOLVED_CANCELLED,
+        self::PRICE_PROPOSED, self::QUOTE_SENT, self::QUOTE_APPROVED, self::QUOTE_DECLINED,
+        self::RESCHEDULED, self::RESCHEDULE_REQUESTED, self::RESCHEDULE_ACCEPTED, self::RESCHEDULE_DECLINED,
+    ];
+
+    protected function emailed(): bool
+    {
+        return in_array($this->event, self::EMAILED, true);
+    }
+
     /** Sends the notification for $event to whoever needs it (the provider or the resident). */
     public static function send(Booking $booking, string $event, ?string $reason = null): void
     {

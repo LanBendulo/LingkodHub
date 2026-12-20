@@ -12,6 +12,11 @@ class SettlementNotification extends AppNotification
     {
     }
 
+    protected function emailed(): bool
+    {
+        return true;
+    }
+
     protected function payload(User $notifiable): array
     {
         $amount = PaymentNotification::peso($this->settlement->amount);
