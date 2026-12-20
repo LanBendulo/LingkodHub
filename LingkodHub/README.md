@@ -19,11 +19,31 @@ everything lives and which file shows which page. The database diagram is in [do
    composer install
    php artisan key:generate
    php artisan migrate --seed
+   php artisan storage:link
    cd lingkodhub-frontend && npm install
    ```
+   `storage:link` makes uploaded profile photos and business logos viewable. Git doesn't keep that link, so every
+   new copy needs it once; without it those pictures show as broken images.
 3. Start everything with `start-dev.bat`: the API, the booking scheduler and the website. If ports 8000/5173 are
    taken, run `start-dev.bat 8001 5174`.
 4. Log in with a demo account (password `demo123`): `resident@demo.com`, `provider@demo.com` or `admin@demo.com`.
+
+## After pulling updates
+
+If you already had LingkodHub running and pulled newer code, run these once before starting it again:
+
+```
+composer install
+php artisan migrate
+php artisan db:seed --class=DemoProviderDocumentsSeeder
+cd lingkodhub-frontend && npm install
+```
+
+- `migrate` adds the new database tables and columns. Until it runs, the app shows errors.
+- `npm install` adds new website packages (for example the Inter font, which now ships with the app).
+- The seeder gives the demo provider a sample ID and selfie (marked "SAMPLE – DEMO DATA") if your database was set
+  up before they existed. It is safe to run again: nothing is added twice.
+- If photos and logos show as broken images, also run `php artisan storage:link`.
 
 ## Email (password reset)
 
