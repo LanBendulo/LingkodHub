@@ -1,0 +1,138 @@
+/* Booking progress stepper (bp- prefix). Done = blue, next = blue ring, still to come = grey outline. */
+
+.bp-steps {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bp-step {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 0 0.25rem;
+}
+
+/* The line to the previous step, drawn behind the dots */
+.bp-step + .bp-step::before {
+  content: '';
+  position: absolute;
+  top: 13px;
+  right: calc(50% + 15px);
+  left: calc(-50% + 15px);
+  height: 2px;
+  border-radius: 2px;
+  background: #e2e8f0;
+}
+
+.bp-step.is-done + .bp-step::before,
+.bp-step.is-done + .bp-step.is-current::before {
+  background: #2563eb;
+}
+
+.bp-step.is-done + .bp-step.is-closed::before {
+  background: #fca5a5;
+}
+
+.bp-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: #fff;
+  border: 2px solid #cbd5e1;
+  color: #fff;
+  font-size: 0.875rem;
+}
+
+.bp-step.is-done .bp-dot {
+  background: #2563eb;
+  border-color: #2563eb;
+}
+
+.bp-step.is-current .bp-dot {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 4px #dbeafe;
+}
+
+.bp-step.is-current .bp-dot::after {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #2563eb;
+}
+
+.bp-step.is-problem .bp-dot {
+  background: #ea580c;
+  border-color: #ea580c;
+  font-size: 0.75rem;
+  box-shadow: 0 0 0 4px #ffedd5;
+}
+
+.bp-step.is-closed .bp-dot {
+  background: #dc2626;
+  border-color: #dc2626;
+}
+
+.bp-label {
+  margin-top: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #94a3b8;
+}
+
+.bp-step.is-done .bp-label {
+  color: #0f172a;
+}
+
+.bp-step.is-current .bp-label {
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
+.bp-step.is-problem .bp-label {
+  color: #c2410c;
+  font-weight: 700;
+}
+
+.bp-step.is-closed .bp-label {
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+.bp-time {
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  color: #64748b;
+  line-height: 1.3;
+}
+
+.bp-now {
+  color: #2563eb;
+  font-weight: 600;
+}
+
+@media (max-width: 575.98px) {
+  .bp-step {
+    padding: 0 0.125rem;
+  }
+
+  .bp-label {
+    font-size: 0.6875rem;
+  }
+
+  /* Times don't fit five across on a phone; the History card has them. */
+  .bp-time:not(.bp-now) {
+    display: none;
+  }
+}

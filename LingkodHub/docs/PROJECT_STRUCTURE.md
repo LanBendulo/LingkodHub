@@ -160,7 +160,7 @@ pages/               one file per screen, by role, then by topic (table below)
 | `/resident/find-services` | `providers/FindServices.jsx` (search, categories, filters; the old `/resident/providers` directory forwards here) |
 | `/resident/provider/:id` | `providers/ProviderProfile.jsx` (a provider's public page) |
 | `/resident/book-service` | `bookings/BookService.jsx` |
-| `/resident/bookings`, `/resident/bookings/:id` | `bookings/MyBookings.jsx`, `bookings/BookingDetails.jsx` |
+| `/resident/bookings`, `/resident/bookings/:id` | `bookings/MyBookings.jsx`, `bookings/BookingDetails.jsx` (the "what happens next" banner text is in `bookings/nextStep.js`; the progress stepper is `components/bookings/BookingProgress.jsx`) |
 | `/resident/profile`, `/resident/reviews` | `account/ResidentProfile.jsx`, `account/ResidentReviews.jsx` |
 | `/resident/become-provider` | `account/BecomeProvider.jsx` (add a business to this account) |
 | `/resident/messages`, `/resident/notifications` | `inbox/ResidentMessages.jsx`, `inbox/ResidentNotifications.jsx` |
@@ -196,7 +196,7 @@ pages/               one file per screen, by role, then by topic (table below)
 - **All CSS is global.** Every stylesheet ends up in one bundle, so a class defined anywhere applies everywhere.
   Newer styles use a short prefix to avoid clashes: `pv-` (cards and charts), `ra-` (resident account),
   `rr-` (resident lists), `pc-` (payments), `wp-` (work photos), `ts-` (time slots), `rs-` (reschedule), `pa-` (price change), `bk-` (quantity picker on the booking page),
-  `mp-` (the resident frame: top bar, account menu, phone tab bar, footer), `rx-` (shared resident page pieces in `styles/resident-ui.css`), `rh-` (resident home), `rf-` (Find Services), `rb-` (My Bookings), `lkh-` (the logo), `shl-` (the admin/provider frame), `rg-` (the registration pages; their older form classes are restyled
+  `mp-` (the resident frame: top bar, account menu, phone tab bar, footer), `rx-` (shared resident page pieces in `styles/resident-ui.css`), `rh-` (resident home), `rf-` (Find Services), `rb-` (My Bookings), `bd-` (resident booking details), `bp-` (booking progress stepper), `lkh-` (the logo), `shl-` (the admin/provider frame), `rg-` (the registration pages; their older form classes are restyled
   under `.rg-main`), `sd-` (account sides: your own business seen from the booking side).
 - Older stylesheets share plain names such as `.user-name`, `.provider-name`, `.provider-rating`, `.price-value`
   and `.section-title`, and those rules leak between pages. A component that uses such names scopes its rules
