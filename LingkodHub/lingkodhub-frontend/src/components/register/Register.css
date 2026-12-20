@@ -1,5 +1,6 @@
 /* Sign-up pages (rg-): the shared frame for RegisterResident and RegisterProvider.
-   Tokens and buttons (--pl-*, pl-btn) come from layouts/PublicLayout.css; the look
+   Tokens and buttons (--pl-*, pl-btn) come from layouts/PublicLayout.css (which gives
+   .rg the tokens too, for the resident portal's "Become a provider" page); the look
    follows the login page (LoginPage.css).
 
    The form fields still use their older class names (form-input-enhanced,

@@ -1,7 +1,10 @@
 /* Public pages frame (pl-): header, mobile menu, footer, and the shared tokens and
-   buttons the landing and login pages use. Everything is scoped to .pl-root. */
+   buttons the landing and login pages use. Everything is scoped to .pl-root.
+   The sign-up form (.rg) also shows inside the resident portal ("Become a provider"),
+   outside .pl-root, so it gets the same tokens; without them its buttons have no color. */
 
-.pl-root {
+.pl-root,
+.rg {
   --pl-blue: #2563eb;
   --pl-blue-dark: #1d4ed8;
   --pl-blue-soft: #eff6ff;
@@ -13,7 +16,9 @@
   --pl-radius: 16px;
   --pl-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
   --pl-shadow-lg: 0 2px 4px rgba(15, 23, 42, 0.04), 0 24px 48px rgba(15, 23, 42, 0.12);
+}
 
+.pl-root {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
