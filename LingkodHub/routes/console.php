@@ -28,7 +28,8 @@ Artisan::command('ids:check {--limit=10 : How many IDs to check in one run}', fu
     foreach ($ids as $id) {
         $checks->check($id);
     }
-    $this->info(sprintf('Checked %d new ID(s)%s.', $ids->count(), $checks->aiEnabled() ? '' : ' (AI check off: no ANTHROPIC_API_KEY)'));
+    // File checks only: the AI check costs money, so it runs only when an admin presses Check with AI.
+    $this->info(sprintf('Checked %d new ID(s) (file checks only).', $ids->count()));
 })->purpose('Check the government IDs of new provider applications for signs of reuse or editing');
 
 // New applications get their ID checked within a minute, so the result is ready when an admin opens them.

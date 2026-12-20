@@ -27,7 +27,8 @@ return [
     // Optional AI check of uploaded government IDs (App\Services\IdCheckAi). Off while the key is empty.
     'anthropic' => [
         'key' => env('ANTHROPIC_API_KEY'),
-        'id_check_model' => env('ID_CHECK_MODEL', 'claude-opus-5-5'),
+        // Claude Haiku 5.5: a fraction of a US cent per check. claude-opus-5-5 is sharper and costs about 40 times more.
+        'id_check_model' => env('ID_CHECK_MODEL', 'claude-haiku-5-5'),
     ],
 
     'resend' => [

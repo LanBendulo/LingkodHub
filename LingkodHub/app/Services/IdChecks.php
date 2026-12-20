@@ -58,7 +58,11 @@ class IdChecks
         return $this->ai->enabled();
     }
 
-    public function check(GovernmentId $id): GovernmentId
+    /**
+     * Runs the free file checks, and the AI check too when $withAi is true. The AI costs money per check, so it runs
+     * only when an admin asks for it, never from the scheduled ids:check.
+     */
+    public function check(GovernmentId $id, bool $withAi = false): GovernmentId
     {
         $id->loadMissing('provider.user');
         $findings = [];
@@ -85,7 +89,9 @@ class IdChecks
         }
 
         array_push($findings, ...$this->sameFrontAndBack($id), ...$this->usedElsewhere($id));
-        $ai = $this->askAi($id, $photos);
+        $ai = $withAi
+            ? $this->askAi($id, $photos)
+            : ['result' => ['used' => false, 'skipped' => 'not-requested'], 'findings' => []];
         array_push($findings, ...($ai['findings'] ?? []));
 
         $risk = $this->risk($findings);

@@ -43,7 +43,7 @@ class IdChecksTest extends TestCase
         $this->assertNotNull($id->checked_at);
         $this->assertSame(64, strlen($id->front_sha256));
         $this->assertSame(16, strlen($id->front_dhash));
-        $this->assertSame(['off'], [$id->check_result['ai']['skipped']]);
+        $this->assertSame('not-requested', $id->check_result['ai']['skipped']);
         $this->assertContains('no-camera-data', array_column($id->check_result['findings'], 'code'));
     }
 
@@ -127,7 +127,7 @@ class IdChecksTest extends TestCase
         ])))]);
         $id = $this->idWith($this->photo(1), $this->photo(2), consent: true);
 
-        app(IdChecks::class)->check($id);
+        app(IdChecks::class)->check($id, withAi: true);
 
         $id->refresh();
         $this->assertSame(GovernmentId::RISK_HIGH, $id->check_risk);
@@ -137,13 +137,14 @@ class IdChecksTest extends TestCase
         $this->assertContains('The birth date uses a different font.', $ai->pluck('message'));
         $this->assertContains('ai-verdict', $ai->pluck('code'));
 
-        // The request: both photos, the chosen ID type and name, structured output and server-side fallbacks.
+        // The request: Claude Haiku 5.5 (no server-side fallbacks there), both photos, the chosen ID type and name, structured output.
         $this->assertCount(1, $this->sent);
         $request = $this->sent[0]['request'];
-        $this->assertStringContainsString('server-side-fallback-2026-07-01', $request->getHeaderLine('anthropic-beta'));
+        $this->assertStringNotContainsString('server-side-fallback', $request->getHeaderLine('anthropic-beta'));
         $body = json_decode((string) $request->getBody(), true);
-        $this->assertSame('claude-opus-5-5', $body['model']);
-        $this->assertSame('default', $body['fallbacks']);
+        $this->assertSame('claude-haiku-5-5', $body['model']);
+        $this->assertArrayNotHasKey('fallbacks', $body);
+        $this->assertSame(['type' => 'adaptive'], $body['thinking']);
         $this->assertSame('json_schema', $body['output_config']['format']['type']);
         $images = collect($body['messages'][0]['content'])->where('type', 'image');
         $this->assertCount(2, $images);
@@ -151,12 +152,28 @@ class IdChecksTest extends TestCase
         $this->assertStringContainsString('Maria Santos', collect($body['messages'][0]['content'])->last()['text']);
     }
 
+    public function test_a_model_with_server_side_fallbacks_asks_for_them(): void
+    {
+        config(['services.anthropic.id_check_model' => 'claude-opus-5-5']);
+        $this->fakeAi([new Response(200, ['Content-Type' => 'application/json'], json_encode($this->aiMessage($this->genuineAnswer())))]);
+        $id = $this->idWith($this->photo(1), $this->photo(2), consent: true);
+
+        app(IdChecks::class)->check($id, withAi: true);
+
+        $request = $this->sent[0]['request'];
+        $this->assertStringContainsString('server-side-fallback-2026-07-01', $request->getHeaderLine('anthropic-beta'));
+        $body = json_decode((string) $request->getBody(), true);
+        $this->assertSame('claude-opus-5-5', $body['model']);
+        $this->assertSame('default', $body['fallbacks']);
+        $this->assertTrue($id->refresh()->check_result['ai']['used']);
+    }
+
     public function test_no_photo_is_sent_without_the_applicants_agreement(): void
     {
         $this->fakeAi([]);
         $id = $this->idWith($this->photo(1), $this->photo(2), consent: false);
 
-        app(IdChecks::class)->check($id);
+        app(IdChecks::class)->check($id, withAi: true);
 
         $this->assertSame([], $this->sent);
         $this->assertSame('no-consent', $id->refresh()->check_result['ai']['skipped']);
@@ -169,7 +186,7 @@ class IdChecksTest extends TestCase
         ]))]);
         $id = $this->idWith($this->withMetadata($this->photo(1), 'Adobe Photoshop 25.0'), $this->photo(2), consent: true);
 
-        app(IdChecks::class)->check($id);
+        app(IdChecks::class)->check($id, withAi: true);
 
         $id->refresh();
         $this->assertSame('declined', $id->check_result['ai']['error']);
@@ -177,14 +194,17 @@ class IdChecksTest extends TestCase
         $this->assertSame(GovernmentId::RISK_HIGH, $id->check_risk);
     }
 
-    public function test_the_scheduled_command_checks_new_applications_only(): void
+    public function test_the_scheduled_command_checks_new_applications_only_and_never_asks_the_ai(): void
     {
-        $new = $this->idWith($this->photo(1), $this->photo(2));
+        $this->fakeAi([]); // the AI is set up and the applicant agreed, but each AI check costs money: only an admin starts one
+        $new = $this->idWith($this->photo(1), $this->photo(2), consent: true);
         $santos = ProviderProfile::firstWhere('business_name', 'Santos Home Services')->governmentIds()->first();
 
-        $this->artisan('ids:check')->expectsOutputToContain('Checked 1 new ID(s)')->assertSuccessful();
+        $this->artisan('ids:check')->expectsOutputToContain('Checked 1 new ID(s) (file checks only)')->assertSuccessful();
 
-        $this->assertNotNull($new->refresh()->checked_at);
+        $this->assertSame([], $this->sent);
+        $this->assertSame('not-requested', $new->refresh()->check_result['ai']['skipped']);
+        $this->assertNotNull($new->checked_at);
         $this->assertNull($santos->refresh()->checked_at); // approved before checks existed: left for an admin to run
         $this->artisan('ids:check')->expectsOutputToContain('Checked 0 new ID(s)')->assertSuccessful();
     }
@@ -211,6 +231,23 @@ class IdChecksTest extends TestCase
 
         $this->actingAs(User::firstWhere('email', 'resident@demo.com'))
             ->postJson("/api/admin/providers/{$provider->id}/id-check")->assertForbidden();
+    }
+
+    public function test_the_admin_button_asks_the_ai_when_it_is_set_up(): void
+    {
+        $this->fakeAi([new Response(200, ['Content-Type' => 'application/json'], json_encode($this->aiMessage($this->genuineAnswer())))]);
+        $id = $this->idWith($this->photo(1), $this->photo(2), consent: true);
+        $this->artisan('ids:check')->assertSuccessful();
+        $this->assertSame([], $this->sent);
+
+        $this->actingAs(User::firstWhere('email', 'admin@demo.com'))
+            ->postJson("/api/admin/providers/{$id->provider_id}/id-check")
+            ->assertOk()
+            ->assertJsonPath('meta.aiCheckEnabled', true)
+            ->assertJsonPath('data.governmentIds.0.check.ai.used', true)
+            ->assertJsonPath('data.governmentIds.0.check.ai.verdict', 'looks_genuine')
+            ->assertJsonPath('data.governmentIds.0.check.risk', 'clear');
+        $this->assertCount(1, $this->sent);
     }
 
     // ---------------------------------------------------------------- helpers
@@ -268,10 +305,18 @@ class IdChecksTest extends TestCase
         $this->app->instance(IdCheckAi::class, new IdCheckAi($client));
     }
 
+    private function genuineAnswer(): array
+    {
+        return [
+            'verdict' => 'looks_genuine', 'summary' => 'Nothing looks edited.', 'id_type_seen' => 'Philippine National ID (PhilSys)',
+            'matches_selected_type' => 'yes', 'name_matches' => 'yes', 'expired' => 'no', 'capture' => 'photo_of_card', 'findings' => [],
+        ];
+    }
+
     private function aiMessage(array $answer): array
     {
         return [
-            'id' => 'msg_test', 'type' => 'message', 'role' => 'assistant', 'model' => 'claude-opus-5-5',
+            'id' => 'msg_test', 'type' => 'message', 'role' => 'assistant', 'model' => 'claude-haiku-5-5',
             'content' => [['type' => 'text', 'text' => json_encode($answer)]],
             'stop_reason' => 'end_turn', 'stop_sequence' => null,
             'usage' => ['input_tokens' => 1000, 'output_tokens' => 200],

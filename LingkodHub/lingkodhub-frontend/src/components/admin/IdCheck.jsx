@@ -47,6 +47,7 @@ function AiLine({ ai, aiEnabled }) {
   else if (ai?.skipped === 'no-consent') text = 'AI check skipped: this applicant never agreed to it (they applied before it was part of sign-up). The checks on our own server still ran.';
   else if (!aiEnabled) text = "AI check is off. To turn it on, add an ANTHROPIC_API_KEY to the server's .env file (see the README).";
   else if (ai?.skipped === 'off') text = 'The AI check was off when this ran. Check again to include it.';
+  else if (ai?.skipped === 'not-requested') text = "The AI hasn't looked at this ID yet. It only runs when you ask, because each check costs a little. Press Check with AI to ask it.";
   if (!text) return null;
   return (
     <p className="idc-ai idc-ai-off">
@@ -54,6 +55,12 @@ function AiLine({ ai, aiEnabled }) {
       <span>{text}</span>
     </p>
   );
+}
+
+function buttonLabel(check, aiEnabled, busy) {
+  if (busy) return 'Checking…';
+  if (aiEnabled) return check?.ai?.used ? 'Check again' : 'Check with AI';
+  return check ? 'Check again' : 'Run check';
 }
 
 export default function IdCheckPanel({ check, aiEnabled, onRecheck, busy }) {
@@ -71,13 +78,17 @@ export default function IdCheckPanel({ check, aiEnabled, onRecheck, busy }) {
           <div>
             <strong>Automatic ID check: {risk.label}</strong>
             <span className="idc-muted">
-              {check ? check.summary : 'New applications are checked within a minute. You can also run it now.'}
+              {check
+                ? check.summary
+                : aiEnabled
+                  ? 'New applications get the file checks within a minute. The AI looks only when you press Check with AI.'
+                  : 'New applications are checked within a minute. You can also run it now.'}
             </span>
           </div>
         </div>
         <button type="button" className="idc-button" onClick={onRecheck} disabled={busy}>
-          <i className={`bi ${busy ? 'bi-arrow-repeat idc-spin' : 'bi-arrow-clockwise'}`} aria-hidden="true"></i>
-          {busy ? 'Checking…' : check ? 'Check again' : 'Run check'}
+          <i className={`bi ${busy ? 'bi-arrow-repeat idc-spin' : aiEnabled && !check?.ai?.used ? 'bi-stars' : 'bi-arrow-clockwise'}`} aria-hidden="true"></i>
+          {buttonLabel(check, aiEnabled, busy)}
         </button>
       </div>
 

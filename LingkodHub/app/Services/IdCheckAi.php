@@ -30,6 +30,12 @@ class IdCheckAi
 
     public const VERDICTS = ['looks_genuine', 'needs_attention', 'likely_edited_or_fake', 'unreadable'];
 
+    /**
+     * Models whose declined requests the API can retry on another model in the same call (server-side fallbacks).
+     * Claude Haiku 5.5 has none, so the request it gets must not ask for them.
+     */
+    private const FALLBACK_MODELS = ['claude-opus-5-5', 'claude-opus-5', 'claude-sonnet-5-5', 'claude-fable-5-2', 'claude-fable-5-1'];
+
     private const SYSTEM = <<<'TXT'
 You help the admins of LingkodHub, a home-services marketplace in Davao City, Philippines, review the government ID that a service provider uploaded when applying. Look at the photos for signs that the ID was digitally edited or is not a genuine physical card, for example:
 - text whose font, size, alignment, spacing or sharpness differs from the rest of the card
@@ -63,7 +69,7 @@ TXT;
 
     public function model(): string
     {
-        return (string) config('services.anthropic.id_check_model', 'claude-opus-5-5');
+        return (string) config('services.anthropic.id_check_model', 'claude-haiku-5-5');
     }
 
     /**
@@ -95,6 +101,7 @@ TXT;
             $idTypeLabel, $applicantName, now(Booking::TIMEZONE)->format('F j, Y'),
         )];
 
+        $fallbacks = in_array($this->model(), self::FALLBACK_MODELS, true);
         try {
             $message = $this->client->beta->messages->create(
                 maxTokens: 16000,
@@ -103,9 +110,9 @@ TXT;
                 system: self::SYSTEM,
                 thinking: ['type' => 'adaptive'],
                 outputConfig: ['effort' => 'high', 'format' => ['type' => 'json_schema', 'schema' => self::schema()]],
-                // If the model declines, the API retries on another model in the same call.
-                fallbacks: 'default',
-                betas: ['server-side-fallback-2026-07-01'],
+                // On models that have them: if the model declines, the API retries on another model in the same call.
+                fallbacks: $fallbacks ? 'default' : null,
+                betas: $fallbacks ? ['server-side-fallback-2026-07-01'] : null,
             );
         } catch (AuthenticationException) {
             return ['error' => 'bad-key', 'model' => $this->model()];

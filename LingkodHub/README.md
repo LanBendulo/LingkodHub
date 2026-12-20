@@ -121,15 +121,18 @@ the admin still compares the ID with the selfie and decides.
 - **Always on, on this server:** it looks for the same ID picture in another provider's application (even resized or
   re-saved), photo-editing apps named in the file (for example Photoshop or Canva), pictures saved again after they were
   taken, the front and back being the same picture, and pictures too small to check.
-- **Optional AI check:** Claude (by Anthropic) looks at the photos for signs of editing. For example, it checks for
+- **Optional AI check, only when an admin asks:** Claude Haiku 5.5 (by Anthropic) looks at the photos for signs of editing. For example, it checks for
   pasted-in text or photos, a wrong layout, a photo of a screen, an expired ID, or a name that doesn't match. It runs
   only for applicants who ticked the consent box on the sign-up form. Only the ID photos, the ID type and the
-  applicant's name are sent.
+  applicant's name are sent. New applications get only the free checks above. The AI runs when an admin presses
+  **Check with AI** (or **Check again**) in the review window, so you pay only for the IDs you actually look at.
   - To turn it on, create an API key in the [Claude Console](https://platform.claude.com/) and add it to `.env`:
-    `ANTHROPIC_API_KEY=your-key`. Then restart the API and the scheduler. Each check costs roughly 5 to 10 US cents.
+    `ANTHROPIC_API_KEY=your-key`. Then restart the API. Each check costs well under one US cent (roughly 0.1 to 0.3
+    cents; the exact amount depends on the photos).
+  - For a sharper but about 40 times pricier check, add `ID_CHECK_MODEL=claude-opus-5-5` to `.env`.
   - Without a key, everything else still works and the admin sees "AI check is off".
-- The check needs the scheduler (`start-dev.bat` starts it). Admins can also press **Check again** in the review
-  window, for example after adding the key. Providers approved before this feature show **Run check**.
+- The free checks on new applications need the scheduler (`start-dev.bat` starts it). Admins can also press
+  **Check again** in the review window at any time. Providers approved before this feature show **Run check**.
 
 ## Tests
 

@@ -73,7 +73,7 @@ class ProviderReviewController extends Controller
     {
         abort_unless($provider->governmentIds()->exists(), 422, 'This provider has no ID to check.');
         foreach ($provider->governmentIds as $id) {
-            $checks->check($id);
+            $checks->check($id, withAi: true);
         }
         ActivityLog::record($request, 'provider.id_checked', "ID of provider #{$provider->id} ({$provider->business_name}) checked again.");
 
