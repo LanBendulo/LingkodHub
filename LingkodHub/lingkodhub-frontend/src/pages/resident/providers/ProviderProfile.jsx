@@ -82,7 +82,7 @@ const ProviderProfile = () => {
 
   if (!provider) {
     return (
-      <MarketplaceLayout showSearch={false}>
+      <MarketplaceLayout>
         <div className="provider-profile-page">
           <div className="marketplace-container">
             <div className="section-card" style={{ textAlign: 'center', padding: '3rem 1.5rem' }}>
@@ -119,17 +119,19 @@ const ProviderProfile = () => {
   ];
 
   return (
-    <MarketplaceLayout showSearch={false}>
+    <MarketplaceLayout>
       <div className="provider-profile-page">
         <div className="marketplace-container">
           {/* Breadcrumb */}
-          <div className="breadcrumb-nav">
-            <i className="bi bi-house-door"></i>
-            <i className="bi bi-chevron-right"></i>
-            <span className="breadcrumb-link" onClick={() => navigate('/resident/providers')}>Providers</span>
-            <i className="bi bi-chevron-right"></i>
-            <span>{provider.businessName}</span>
-          </div>
+          <nav aria-label="Breadcrumb">
+            <ol className="rx-crumbs">
+              <li><Link to="/resident/dashboard">Home</Link></li>
+              <li aria-hidden="true"><i className="bi bi-chevron-right"></i></li>
+              <li><Link to="/resident/find-services">Find Services</Link></li>
+              <li aria-hidden="true"><i className="bi bi-chevron-right"></i></li>
+              <li aria-current="page">{provider.businessName}</li>
+            </ol>
+          </nav>
 
           {/* Header Card */}
           <div className="provider-header-card">

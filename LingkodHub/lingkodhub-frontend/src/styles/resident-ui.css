@@ -1,0 +1,421 @@
+/* Resident pages: shared building blocks (rx- prefix). Used inside MarketplaceLayout.
+   Same palette as the rest of LingkodHub: navy #0f172a, blue #2563eb, amber #f59e0b, slate greys,
+   white cards with a 1px #e2e8f0 border and 12px corners (like the provider and admin pages). */
+
+.rx-page {
+  padding: 1.75rem 0 3rem;
+}
+
+/* Page title row: optional breadcrumb, title and one line of help, actions on the right. */
+.rx-crumbs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  color: #64748b;
+}
+
+.rx-crumbs a {
+  color: #64748b;
+  text-decoration: none;
+}
+
+.rx-crumbs a:hover {
+  color: #2563eb;
+}
+
+.rx-crumbs i {
+  font-size: 0.6875rem;
+  color: #94a3b8;
+}
+
+.rx-crumbs [aria-current] {
+  color: #0f172a;
+  font-weight: 600;
+}
+
+.rx-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.rx-head h1 {
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: #0f172a;
+  margin: 0 0 0.25rem;
+}
+
+.rx-head p {
+  font-size: 0.9375rem;
+  color: #64748b;
+  margin: 0;
+}
+
+.rx-head-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* Cards */
+.rx-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  min-width: 0;
+}
+
+.rx-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.rx-card-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.rx-card-head h2 i {
+  color: #2563eb;
+}
+
+.rx-card-body {
+  padding: 1.25rem;
+}
+
+/* Sections on a page */
+.rx-section {
+  margin-top: 2.25rem;
+}
+
+.rx-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.rx-section-head h2 {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: #0f172a;
+  margin: 0;
+}
+
+.rx-section-head p {
+  font-size: 0.875rem;
+  color: #64748b;
+  margin: 0.25rem 0 0;
+}
+
+.rx-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #2563eb;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.rx-link:hover {
+  color: #1d4ed8;
+  text-decoration: underline;
+}
+
+/* Buttons */
+.rx-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 40px;
+  padding: 0 1rem;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.rx-btn:focus-visible,
+.rx-link:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.rx-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.rx-btn-primary {
+  background: #2563eb;
+  color: #fff;
+}
+
+.rx-btn-primary:hover:not(:disabled) {
+  background: #1d4ed8;
+  color: #fff;
+}
+
+.rx-btn-secondary {
+  background: #fff;
+  border-color: #cbd5e1;
+  color: #334155;
+}
+
+.rx-btn-secondary:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.rx-btn-danger {
+  background: #fff;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+.rx-btn-danger:hover:not(:disabled) {
+  background: #fef2f2;
+  border-color: #f87171;
+}
+
+.rx-btn-sm {
+  height: 34px;
+  padding: 0 0.75rem;
+  font-size: 0.8125rem;
+  border-radius: 8px;
+}
+
+/* Status pill */
+.rx-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+/* Count badge (nav links, tabs) */
+.rx-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.375rem;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Search box and selects */
+.rx-search {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.rx-search > i {
+  position: absolute;
+  left: 0.875rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.rx-search input,
+.rx-select {
+  width: 100%;
+  height: 44px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 0.9375rem;
+  color: #0f172a;
+}
+
+.rx-search input {
+  padding: 0 0.875rem 0 2.5rem;
+}
+
+.rx-select {
+  padding: 0 2rem 0 0.875rem;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%2364748b' stroke-width='2' d='M2 5l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  cursor: pointer;
+}
+
+.rx-search input:focus,
+.rx-select:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+/* Tabs: one row, scrolls sideways on phones */
+.rx-tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid #e2e8f0;
+  margin-bottom: 1rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.rx-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.rx-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0.875rem;
+  margin-bottom: -1px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #64748b;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.rx-tab:hover {
+  color: #0f172a;
+}
+
+.rx-tab.is-active {
+  color: #2563eb;
+  border-bottom-color: #2563eb;
+}
+
+.rx-tab.is-active .rx-count {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.rx-tab:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+
+/* Empty and error states: short, no giant dashed boxes */
+.rx-empty {
+  text-align: center;
+  padding: 2.5rem 1.25rem;
+  color: #64748b;
+}
+
+.rx-empty-icon {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 0.875rem;
+  border-radius: 50%;
+  background: #eff6ff;
+  color: #2563eb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.375rem;
+}
+
+.rx-empty h3 {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 0.25rem;
+}
+
+.rx-empty p {
+  font-size: 0.875rem;
+  margin: 0 0 1rem;
+}
+
+.rx-empty p:last-child {
+  margin-bottom: 0;
+}
+
+/* Previous / next */
+.rx-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  font-size: 0.875rem;
+  color: #64748b;
+}
+
+/* Lists that read better narrow (messages, notifications), kept on the same left edge as other pages */
+.rx-narrow {
+  max-width: 860px;
+}
+
+.rx-muted {
+  color: #64748b;
+}
+
+@media (max-width: 768px) {
+  .rx-page {
+    padding: 1.25rem 0 2rem;
+  }
+
+  .rx-head {
+    margin-bottom: 1.125rem;
+  }
+
+  .rx-head h1 {
+    font-size: 1.5rem;
+  }
+
+  .rx-section {
+    margin-top: 1.75rem;
+  }
+
+  .rx-section-head h2 {
+    font-size: 1.125rem;
+  }
+}

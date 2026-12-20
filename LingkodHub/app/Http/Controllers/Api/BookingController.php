@@ -10,6 +10,7 @@ use App\Http\Resources\BookingResource;
 use App\Models\Barangay;
 use App\Models\Booking;
 use App\Models\BookingDispute;
+use App\Models\Message;
 use App\Models\Payment;
 use App\Models\PriceAdjustment;
 use App\Models\ProviderService;
@@ -48,6 +49,8 @@ class BookingController extends Controller
     /**
      * For the home page and the My Bookings badge: the bookings waiting on the resident (confirm a finished job,
      * answer a price change or a new time, send a payment) and the next booking to show on the home page.
+     * Also for the top bar and the home page: up to three active bookings (the one under way first), unread
+     * chat messages, and up to four providers the resident had a finished job with ("book again").
      */
     public function overview(Request $request): JsonResponse
     {
@@ -87,10 +90,51 @@ class BookingController extends Controller
             ?? $soonest(Booking::UPCOMING_STATUSES)
             ?? $soonest([Booking::STATUS_PENDING]);
 
+        $upcoming = $mine()->whereIn('status', Booking::ACTIVE_STATUSES)
+            ->orderByRaw('case when status = ? then 0 when status = ? then 1 else 2 end', [Booking::STATUS_IN_PROGRESS, Booking::STATUS_FOR_CONFIRMATION])
+            ->orderBy('booking_date')->orderBy('booking_time')
+            ->limit(3)->get();
+
+        $unreadMessages = Message::query()
+            ->whereIn('booking_id', Booking::query()->where('resident_id', $resident->id)->select('id'))
+            ->where('sender_id', '!=', $request->user()->id)
+            ->whereNull('read_at')
+            ->count();
+
+        // Newest finished job per provider, only providers residents can still book.
+        $bookAgain = Booking::query()
+            ->where('resident_id', $resident->id)
+            ->where('status', Booking::STATUS_COMPLETED)
+            ->whereHas('providerService.provider', fn ($q) => $q->listed())
+            ->with('providerService.service', 'providerService.provider.user')
+            ->orderByDesc('booking_date')->orderByDesc('id')
+            ->limit(30)->get()
+            ->unique(fn (Booking $booking) => $booking->providerService->provider_id)
+            ->take(4)
+            ->map(function (Booking $booking) {
+                $provider = $booking->providerService->provider;
+                $photo = $provider->logo ?: $provider->user?->profile_photo;
+
+                return [
+                    'id' => $provider->id,
+                    'businessName' => $provider->business_name,
+                    'photo' => $photo ? '/storage/'.$photo : null,
+                    'isVerified' => true,
+                    'averageRating' => (float) $provider->average_rating,
+                    'totalReviews' => $provider->total_reviews,
+                    'lastService' => $booking->providerService->service?->name,
+                    'lastDate' => $booking->booking_date->toDateString(),
+                ];
+            })
+            ->values();
+
         return response()->json([
             'needsAction' => $needsAction,
             'next' => $next ? new BookingResource($next) : null,
+            'upcoming' => BookingResource::collection($upcoming),
             'activeCount' => Booking::where('resident_id', $resident->id)->whereIn('status', Booking::ACTIVE_STATUSES)->count(),
+            'unreadMessages' => $unreadMessages,
+            'bookAgain' => $bookAgain,
         ]);
     }
 

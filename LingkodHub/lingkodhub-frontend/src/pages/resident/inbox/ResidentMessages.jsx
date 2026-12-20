@@ -3,14 +3,14 @@ import ConversationList from '../../../components/messages/ConversationList';
 import '../ResidentLists.css';
 
 const ResidentMessages = () => (
-  <MarketplaceLayout showSearch={false}>
+  <MarketplaceLayout>
     <div className="rr-page">
-      <div className="marketplace-container" style={{ maxWidth: '860px' }}>
-        <div className="rr-header">
+      <div className="marketplace-container">
+        <div className="rr-header rx-narrow">
           <h1>Messages</h1>
           <p>Your conversations with providers, one for each booking.</p>
         </div>
-        <ConversationList side="resident" bookingPath={(id) => `/resident/bookings/${id}`} />
+        <div className="rx-narrow"><ConversationList side="resident" bookingPath={(id) => `/resident/bookings/${id}`} /></div>
       </div>
     </div>
   </MarketplaceLayout>

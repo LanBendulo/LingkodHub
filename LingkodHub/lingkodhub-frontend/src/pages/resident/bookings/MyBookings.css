@@ -1,649 +1,305 @@
-/* ========================================
-   MY BOOKINGS - MODERN MARKETPLACE DESIGN
-   ======================================== */
+/* My Bookings (rb- prefix). Shared pieces come from styles/resident-ui.css. */
 
-.my-bookings-page {
-  min-height: 100vh;
-  background: #fafbfc;
-  padding: 2rem 0 4rem;
+.rb-page .ra-todo {
+  margin-bottom: 1.25rem;
 }
 
-/* ========================================
-   COMPACT PAGE HEADER
-   ======================================== */
-
-.page-header-compact {
-  margin-bottom: 2rem;
+.rb-filters {
+  display: flex;
+  gap: 0.625rem;
+  margin-bottom: 1rem;
 }
 
-.page-header-compact h1 {
-  font-size: 2.25rem;
+.rb-sort {
+  width: 240px;
+  flex-shrink: 0;
+}
+
+.rb-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  transition: opacity 0.15s ease;
+}
+
+/* One booking */
+.rb-card {
+  overflow: hidden;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.rb-card:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.05);
+}
+
+.rb-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.125rem 1.25rem;
+}
+
+.rb-date {
+  flex-shrink: 0;
+  width: 60px;
+  padding: 0.4375rem 0;
+  border-radius: 10px;
+  background: #eff6ff;
+  border: 1px solid #dbeafe;
+  text-align: center;
+  line-height: 1.1;
+}
+
+.rb-card.is-closed .rb-date {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+.rb-date-month {
+  display: block;
+  font-size: 0.625rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #2563eb;
+}
+
+.rb-card.is-closed .rb-date-month {
+  color: #64748b;
+}
+
+.rb-date-day {
+  display: block;
+  font-size: 1.375rem;
   font-weight: 800;
   color: #0f172a;
-  margin: 0 0 0.5rem 0;
-  letter-spacing: -0.03em;
 }
 
-.page-header-compact p {
-  font-size: 1rem;
+.rb-date-year {
+  display: block;
+  font-size: 0.6875rem;
   color: #64748b;
-  margin: 0;
-  font-weight: 500;
 }
 
-/* ========================================
-   SUMMARY CHIPS
-   ======================================== */
+.rb-main {
+  flex: 1;
+  min-width: 0;
+}
 
-.summary-chips {
+.rb-service {
+  margin: 0 0 0.3125rem;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.rb-service a {
+  color: #0f172a;
+  text-decoration: none;
+}
+
+.rb-service a:hover {
+  color: #2563eb;
+}
+
+.rb-service a:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.rb-provider {
   display: flex;
-  gap: 0.875rem;
-  margin-bottom: 2rem;
+  align-items: center;
   flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  color: #334155;
 }
 
-.summary-chip {
+.rb-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.rb-provider-name {
+  font-weight: 600;
+}
+
+.rb-verified {
+  color: #2563eb;
+  font-size: 0.875rem;
+}
+
+.rb-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: 0.25rem;
+  color: #64748b;
+  font-size: 0.8125rem;
+}
+
+.rb-rating i {
+  color: #f59e0b;
+}
+
+.rb-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.125rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  color: #64748b;
+}
+
+.rb-facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.rb-facts i {
+  color: #94a3b8;
+}
+
+.rb-ref {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+  color: #94a3b8;
+}
+
+.rb-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.625rem;
+  flex-shrink: 0;
+}
+
+.rb-price {
+  font-size: 1.125rem;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.01em;
+}
+
+.rb-todo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 1.25rem 0.875rem;
+  padding: 0.5625rem 0.875rem;
+  border-radius: 10px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  font-size: 0.875rem;
+  color: #92400e;
+  text-decoration: none;
+}
+
+.rb-todo:hover {
+  border-color: #f59e0b;
+  color: #78350f;
+}
+
+.rb-todo span {
+  flex: 1;
+}
+
+.rb-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0 1.25rem 0.875rem;
+  padding: 0.5625rem 0.875rem;
+  border-radius: 10px;
+  background: #f8fafc;
+  font-size: 0.8125rem;
+  color: #475569;
+}
+
+.rb-foot {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   padding: 0.75rem 1.25rem;
-  background: white;
-  border: 2px solid #e2e8f0;
-  border-radius: 2rem;
-  cursor: pointer;
-  transition: all 0.2s ease;
+  border-top: 1px solid #f1f5f9;
+  background: #fcfdfe;
 }
 
-.summary-chip:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-  border-color: #cbd5e1;
-}
-
-.chip-label {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: #64748b;
-}
-
-.chip-value {
-  font-size: 1.125rem;
-  font-weight: 800;
-  color: #0f172a;
-  letter-spacing: -0.02em;
-}
-
-.summary-chip.confirmed {
-  border-color: #dbeafe;
-  background: linear-gradient(135deg, #eff6ff 0%, #ffffff 100%);
-}
-
-.summary-chip.confirmed .chip-value {
-  color: #2563eb;
-}
-
-.summary-chip.completed {
-  border-color: #d1fae5;
-  background: linear-gradient(135deg, #ecfdf5 0%, #ffffff 100%);
-}
-
-.summary-chip.completed .chip-value {
-  color: #10b981;
-}
-
-.summary-chip.pending {
-  border-color: #fef3c7;
-  background: linear-gradient(135deg, #fefce8 0%, #ffffff 100%);
-}
-
-.summary-chip.pending .chip-value {
-  color: #fbbf24;
-}
-
-.summary-chip.cancelled {
-  border-color: #fee2e2;
-  background: linear-gradient(135deg, #fef2f2 0%, #ffffff 100%);
-}
-
-.summary-chip.cancelled .chip-value {
-  color: #dc2626;
-}
-
-/* ========================================
-   STATUS TABS
-   ======================================== */
-
-.status-tabs {
-  display: flex;
-  gap: 0.5rem;
-  margin-bottom: 1.5rem;
-  overflow-x: auto;
-  padding-bottom: 0.5rem;
-  scrollbar-width: thin;
-}
-
-.status-tabs::-webkit-scrollbar {
-  height: 4px;
-}
-
-.status-tabs::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 2px;
-}
-
-.status-tab {
-  padding: 0.75rem 1.5rem;
-  background: white;
-  border: 2px solid #e2e8f0;
-  border-radius: 0.75rem;
-  font-size: 0.9375rem;
-  font-weight: 700;
-  color: #64748b;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  white-space: nowrap;
-}
-
-.status-tab:hover {
-  background: #f8fafc;
-  border-color: #cbd5e1;
-  color: #0f172a;
-}
-
-.status-tab.active {
-  background: #2563eb;
-  border-color: #2563eb;
-  color: white;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
-}
-
-/* ========================================
-   SEARCH AND FILTER ROW
-   ======================================== */
-
-.search-filter-row {
-  display: flex;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-}
-
-.search-box-bookings {
-  flex: 1;
-  position: relative;
-}
-
-.search-box-bookings i {
-  position: absolute;
-  left: 1.125rem;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #64748b;
-  font-size: 1.125rem;
-}
-
-.search-box-bookings input {
-  width: 100%;
-  padding: 0.875rem 1.125rem 0.875rem 3.25rem;
-  border: 2px solid #e2e8f0;
-  border-radius: 0.75rem;
-  font-size: 0.9375rem;
-  font-weight: 500;
-  transition: all 0.2s ease;
-  background: white;
-}
-
-.search-box-bookings input:focus {
-  outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
-}
-
-.search-box-bookings input::placeholder {
-  color: #94a3b8;
-}
-
-.sort-dropdown {
-  padding: 0.875rem 1.125rem;
-  border: 2px solid #e2e8f0;
-  border-radius: 0.75rem;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: #1e293b;
-  background: white;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  min-width: 200px;
-}
-
-.sort-dropdown:focus {
-  outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
-}
-
-/* ========================================
-   BOOKINGS CONTAINER
-   ======================================== */
-
-.bookings-container {
-  max-width: 900px;
-  margin: 0 auto;
-}
-
-/* ========================================
-   BOOKING CARD - MODERN DESIGN
-   ======================================== */
-
-.booking-card-modern {
-  background: white;
-  border: 2px solid #e2e8f0;
-  border-radius: 1rem;
-  margin-bottom: 1.25rem;
-  transition: all 0.2s ease;
-  overflow: hidden;
-}
-
-.booking-card-modern:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.1);
-  border-color: #cbd5e1;
-}
-
-/* Card Header */
-.booking-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 1.25rem 1.5rem;
-  border-bottom: 2px solid #f1f5f9;
-}
-
-.provider-section {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.provider-avatar-modern {
-  width: 56px;
-  height: 56px;
-  border-radius: 1rem;
-  object-fit: cover;
-  border: 3px solid #e2e8f0;
-}
-
-.provider-details {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-}
-
-.provider-name-row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.provider-name-row h3 {
-  font-size: 1.125rem;
-  font-weight: 800;
-  color: #0f172a;
-  margin: 0;
-  letter-spacing: -0.02em;
-}
-
-.verified-icon {
-  color: #2563eb;
-  font-size: 1.25rem;
-}
-
-.provider-rating-row {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.provider-rating-row i {
-  color: #fbbf24;
-  font-size: 1rem;
-}
-
-/* Status Badge */
-.status-badge-modern {
+.rb-rated {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  border-radius: 0.625rem;
-  font-size: 0.875rem;
-  font-weight: 700;
-  letter-spacing: 0.025em;
-}
-
-.status-badge-modern i {
-  font-size: 1rem;
-}
-
-/* Card Body */
-.booking-body {
-  padding: 1.5rem;
-}
-
-.booking-info-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1.25rem;
-  margin-bottom: 1.25rem;
-}
-
-.info-item {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.info-label {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  gap: 0.375rem;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: #64748b;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  color: #92400e;
 }
 
-.info-label i {
-  font-size: 1rem;
-  color: #2563eb;
+.rb-rated i {
+  color: #f59e0b;
 }
 
-.info-value {
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: #0f172a;
-  line-height: 1.4;
-}
-
-.booking-price-row {
+.rb-actions {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 1rem;
-  background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%);
-  border: 2px solid #e2e8f0;
-  border-radius: 0.75rem;
-  margin-bottom: 1rem;
-}
-
-.price-label {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: #64748b;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.price-value {
-  font-size: 1.75rem;
-  font-weight: 900;
-  color: #2563eb;
-  letter-spacing: -0.03em;
-}
-
-.cancel-info {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  padding: 0.875rem 1rem;
-  background: #fef2f2;
-  border: 2px solid #fee2e2;
-  border-radius: 0.75rem;
-  font-size: 0.875rem;
-  color: #dc2626;
-  font-weight: 600;
-}
-
-.cancel-info i {
-  font-size: 1.125rem;
-  flex-shrink: 0;
-}
-
-/* Card Footer */
-.booking-footer {
-  display: flex;
-  gap: 0.75rem;
-  padding: 1.25rem 1.5rem;
-  background: #f8fafc;
-  border-top: 2px solid #f1f5f9;
-}
-
-.btn-action {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-wrap: wrap;
   gap: 0.5rem;
-  padding: 0.875rem 1.25rem;
-  border-radius: 0.75rem;
-  font-size: 0.9375rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  border: none;
-}
-
-.btn-action.primary {
-  background: #2563eb;
-  color: white;
-  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
-}
-
-.btn-action.primary:hover {
-  background: #1d4ed8;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
-}
-
-.btn-action.secondary {
-  background: white;
-  color: #475569;
-  border: 2px solid #e2e8f0;
-}
-
-.btn-action.secondary:hover {
-  background: #f8fafc;
-  border-color: #cbd5e1;
-  transform: translateY(-1px);
-}
-
-.btn-action.danger {
-  background: white;
-  color: #dc2626;
-  border: 2px solid #fee2e2;
-}
-
-.btn-action.danger:hover {
-  background: #fef2f2;
-  border-color: #fecaca;
-  transform: translateY(-1px);
-}
-
-/* ========================================
-   EMPTY STATE - MODERN
-   ======================================== */
-
-.empty-state-modern {
-  text-align: center;
-  padding: 5rem 2rem;
-  background: white;
-  border: 2px dashed #cbd5e1;
-  border-radius: 1.25rem;
-}
-
-.empty-illustration {
-  width: 120px;
-  height: 120px;
-  margin: 0 auto 1.5rem;
-  background: linear-gradient(135deg, #dbeafe 0%, #eff6ff 100%);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 4rem;
-  color: #2563eb;
-}
-
-.empty-state-modern h3 {
-  font-size: 1.5rem;
-  font-weight: 800;
-  color: #0f172a;
-  margin: 0 0 0.5rem 0;
-  letter-spacing: -0.02em;
-}
-
-.empty-state-modern p {
-  font-size: 1rem;
-  color: #64748b;
-  margin: 0 0 2rem 0;
-  font-weight: 500;
-}
-
-.btn-explore {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.625rem;
-  padding: 1rem 2rem;
-  background: #2563eb;
-  color: white;
-  border: none;
-  border-radius: 0.75rem;
-  font-size: 1rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
-}
-
-.btn-explore:hover {
-  background: #1d4ed8;
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.4);
-}
-
-.btn-explore i {
-  font-size: 1.125rem;
-}
-
-/* ========================================
-   RESPONSIVE DESIGN
-   ======================================== */
-
-@media (max-width: 1024px) {
-  .bookings-container {
-    max-width: 100%;
-  }
-}
-
-@media (max-width: 768px) {
-  .my-bookings-page {
-    padding: 1.5rem 0 3rem;
-  }
-
-  .page-header-compact h1 {
-    font-size: 1.875rem;
-  }
-
-  .summary-chips {
-    gap: 0.625rem;
-  }
-
-  .summary-chip {
-    flex: 1;
-    min-width: calc(50% - 0.3125rem);
-    justify-content: center;
-  }
-
-  .search-filter-row {
-    flex-direction: column;
-  }
-
-  .sort-dropdown {
-    width: 100%;
-  }
-
-  .booking-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1rem;
-  }
-
-  .booking-info-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .booking-footer {
-    flex-direction: column;
-  }
-
-  .btn-action {
-    width: 100%;
-  }
+  margin-left: auto;
 }
 
 @media (max-width: 640px) {
-  .status-tabs {
-    gap: 0.375rem;
+  .rb-filters {
+    flex-direction: column;
   }
 
-  .status-tab {
-    padding: 0.625rem 1rem;
-    font-size: 0.875rem;
+  .rb-sort {
+    width: 100%;
   }
 
-  /* Two per row: four stacked pills pushed the bookings far down */
-  .summary-chips {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .rb-top {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 1rem;
   }
 
-  .summary-chip {
-    min-width: 0;
+  .rb-date {
+    width: 52px;
   }
 
-  .empty-state-modern {
-    padding: 4rem 1.5rem;
+  .rb-main {
+    flex-basis: calc(100% - 52px - 0.75rem);
   }
 
-  .empty-illustration {
-    width: 100px;
-    height: 100px;
-    font-size: 3rem;
+  .rb-side {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding-left: calc(52px + 0.75rem);
   }
-}
 
-.btn-action.review {
-  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
-  color: white;
-  border: none;
-}
+  .rb-todo,
+  .rb-note {
+    margin: 0 1rem 0.75rem;
+  }
 
-.btn-action.review:hover {
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-}
+  .rb-foot {
+    flex-wrap: wrap;
+    padding: 0.75rem 1rem;
+  }
 
-.booking-reviewed {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: #b45309;
-}
+  .rb-actions {
+    width: 100%;
+    margin-left: 0;
+  }
 
-.booking-reviewed i {
-  color: #fbbf24;
+  .rb-actions .rx-btn {
+    flex: 1;
+  }
 }

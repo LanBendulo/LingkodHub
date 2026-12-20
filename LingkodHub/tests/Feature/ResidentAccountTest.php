@@ -166,6 +166,39 @@ class ResidentAccountTest extends TestCase
         $this->assertNotNull($request);
     }
 
+    public function test_overview_feeds_the_top_bar_and_home_page(): void
+    {
+        $this->as('resident@demo.com')->getJson('/api/resident/overview')->assertOk()
+            ->assertJsonPath('upcoming', [])->assertJsonPath('unreadMessages', 0)->assertJsonPath('bookAgain', []);
+
+        $later = $this->booking('2026-12-20', Booking::STATUS_PENDING);
+        $soon = $this->booking('2026-12-15', Booking::STATUS_CONFIRMED);
+        $now = $this->booking('2026-12-14', Booking::STATUS_IN_PROGRESS);
+        $this->booking('2026-12-21', Booking::STATUS_CONFIRMED);                      // a fourth: not shown
+        $this->booking('2026-12-01', Booking::STATUS_COMPLETED);
+        $last = $this->booking('2026-12-10', Booking::STATUS_COMPLETED);
+
+        // Two unread from the provider, one already read, and the resident's own message never counts.
+        $provider = User::firstWhere('email', 'provider@demo.com');
+        $resident = User::firstWhere('email', 'resident@demo.com');
+        $soon->messages()->create(['sender_id' => $provider->id, 'body' => 'See you']);
+        $now->messages()->create(['sender_id' => $provider->id, 'body' => 'On my way']);
+        $now->messages()->create(['sender_id' => $provider->id, 'body' => 'Read', 'read_at' => now()]);
+        $now->messages()->create(['sender_id' => $resident->id, 'body' => 'Thanks']);
+
+        $response = $this->as('resident@demo.com')->getJson('/api/resident/overview')->assertOk()
+            ->assertJsonPath('unreadMessages', 2)
+            ->assertJsonCount(1, 'bookAgain')                                          // one provider, newest job
+            ->assertJsonPath('bookAgain.0.businessName', 'Santos Home Services')
+            ->assertJsonPath('bookAgain.0.lastDate', '2026-12-10')
+            ->assertJsonPath('bookAgain.0.lastService', $last->providerService->service->name);
+        $this->assertSame([$now->id, $soon->id, $later->id], collect($response->json('upcoming'))->pluck('id')->all());
+
+        // A provider residents can no longer book drops out of "book again".
+        ProviderProfile::firstWhere('business_name', 'Santos Home Services')->user->update(['status' => 'suspended']);
+        $this->as('resident@demo.com')->getJson('/api/resident/overview')->assertJsonPath('bookAgain', []);
+    }
+
     public function test_registration_keeps_house_number_and_street(): void
     {
         $this->post('/api/register', [

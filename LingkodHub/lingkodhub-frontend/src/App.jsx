@@ -14,7 +14,6 @@ import ResetPassword from './pages/public/ResetPassword';
 // Resident Pages
 import ResidentHome from './pages/resident/ResidentHome';
 import FindServices from './pages/resident/providers/FindServices';
-import ProviderDirectory from './pages/resident/providers/ProviderDirectory';
 import ProviderProfile from './pages/resident/providers/ProviderProfile';
 import BookService from './pages/resident/bookings/BookService';
 import MyBookings from './pages/resident/bookings/MyBookings';
@@ -75,7 +74,7 @@ function App() {
         <Route element={<ProtectedRoute role="resident" />}>
           <Route path="/resident/dashboard" element={<ResidentHome />} />
           <Route path="/resident/find-services" element={<FindServices />} />
-          <Route path="/resident/providers" element={<ProviderDirectory />} />
+          <Route path="/resident/providers" element={<Navigate to="/resident/find-services" replace />} />
           <Route path="/resident/provider/:id" element={<ProviderProfile />} />
           <Route path="/resident/book-service" element={<BookService />} />
           <Route path="/resident/bookings" element={<MyBookings />} />

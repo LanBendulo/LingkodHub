@@ -2,305 +2,273 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import MarketplaceLayout from '../../layouts/MarketplaceLayout';
 import ProviderCard from '../../components/marketplace/ProviderCard';
-import { useServiceCategories } from '../../hooks/useServiceCategories';
-import { useProviderSearch } from '../../hooks/useProviderSearch';
 import ProviderAvatar from '../../components/marketplace/ProviderAvatar';
 import ResidentTodoList from '../../components/bookings/ResidentTodoList';
+import { useServiceCategories } from '../../hooks/useServiceCategories';
+import { useProviderSearch } from '../../hooks/useProviderSearch';
 import { useResidentOverview } from '../../hooks/useResidentOverview';
-import { formatBookingDate, formatBookingTime, statusMeta } from '../../utils/bookings';
+import { useNotifications } from '../../hooks/useNotifications';
+import { useSideSwitch } from '../../hooks/useSideSwitch';
 import { useAuth } from '../../hooks/useAuth';
+import { hasSide } from '../../utils/sides';
+import { formatBookingDate, formatTimeRange, statusMeta } from '../../utils/bookings';
+import { formatRating } from '../../utils/providers';
 import './ResidentHome.css';
 
+const greeting = () => {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 18) return 'Good afternoon';
+  return 'Good evening';
+};
+
+/** "2026-12-22" -> { month: 'DEC', day: '22', weekday: 'Tue' } for the date tile. */
+const dateTile = (date) => {
+  const [year, month, day] = date.split('-').map(Number);
+  const d = new Date(year, month - 1, day);
+  return {
+    month: d.toLocaleDateString('en-PH', { month: 'short' }).toUpperCase(),
+    day: String(day),
+    weekday: d.toLocaleDateString('en-PH', { weekday: 'short' }),
+  };
+};
+
+const UpcomingRow = ({ booking }) => {
+  const tile = dateTile(booking.date);
+  const badge = statusMeta(booking.status);
+  return (
+    <li>
+      <Link to={`/resident/bookings/${booking.id}`} className="rh-booking">
+        <span className="rh-date" aria-hidden="true">
+          <span className="rh-date-month">{tile.month}</span>
+          <span className="rh-date-day">{tile.day}</span>
+          <span className="rh-date-weekday">{tile.weekday}</span>
+        </span>
+        <span className="rh-booking-main">
+          <span className="rh-booking-service">
+            {booking.service.name}{booking.quantityLabel && ` (${booking.quantityLabel})`}
+          </span>
+          <span className="rh-booking-meta">
+            {booking.provider.businessName}
+            <span aria-hidden="true"> · </span>
+            <span className="visually-hidden">{formatBookingDate(booking.date)}, </span>
+            {formatTimeRange(booking)}
+          </span>
+        </span>
+        <span className="rx-pill" style={{ color: badge.color, background: badge.bg }}>
+          <i className={`bi ${badge.icon}`} aria-hidden="true"></i>{badge.label}
+        </span>
+        <i className="bi bi-chevron-right rh-chevron" aria-hidden="true"></i>
+      </Link>
+    </li>
+  );
+};
+
+const Shortcut = ({ to, icon, label, detail, count, tone }) => (
+  <li>
+    <Link to={to} className="rh-shortcut">
+      <span className={`rh-shortcut-icon ${tone ? `is-${tone}` : ''}`}><i className={`bi ${icon}`} aria-hidden="true"></i></span>
+      <span className="rh-shortcut-text">
+        <span className="rh-shortcut-label">{label}</span>
+        <span className="rh-shortcut-detail">{detail}</span>
+      </span>
+      {count > 0 && <span className="rx-count rh-shortcut-count">{count > 9 ? '9+' : count}</span>}
+      <i className="bi bi-chevron-right rh-chevron" aria-hidden="true"></i>
+    </Link>
+  </li>
+);
+
+/**
+ * The resident's home: their own things first (what needs them, active bookings, shortcuts, providers
+ * they used before), then ways to find a new provider.
+ */
 const ResidentHome = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [searchQuery, setSearchQuery] = useState('');
-  const { categories, loading: categoriesLoading, error: categoriesError } = useServiceCategories();
-  
+  const [query, setQuery] = useState('');
+  const { categories } = useServiceCategories();
   const overview = useResidentOverview();
-  const next = overview?.next ?? null;
-  const nextBadge = statusMeta(next?.status);
-  
-  const getGreeting = () => {
-    const hour = new Date().getHours();
-    if (hour < 12) return 'Good morning';
-    if (hour < 18) return 'Good afternoon';
-    return 'Good evening';
-  };
+  const { unreadCount } = useNotifications();
+  const sideSwitch = useSideSwitch('resident');
+  const { providers: topProviders, loading: providersLoading } = useProviderSearch({ sort: 'rating', per_page: 4 });
 
-  const { providers: recommendedProviders, loading: recommendedLoading } = useProviderSearch({ sort: 'rating', per_page: 4 });
-  const { providers: popularProviders } = useProviderSearch({ sort: 'reviews', per_page: 4 });
+  const upcoming = overview?.upcoming ?? [];
+  const activeCount = overview?.activeCount ?? 0;
+  const unreadMessages = overview?.unreadMessages ?? 0;
+  const bookAgain = overview?.bookAgain ?? [];
+  const firstName = user?.firstName || user?.name?.split(' ')[0];
 
-  const popularSearches = ['Plumbing', 'Electrical', 'House Cleaning', 'Air Conditioner Cleaning'];
-
-  const handleSearch = (e) => {
+  const search = (e) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      navigate(`/resident/find-services?q=${encodeURIComponent(searchQuery)}`);
-    }
+    const q = query.trim();
+    navigate(q ? `/resident/find-services?q=${encodeURIComponent(q)}` : '/resident/find-services');
   };
 
   return (
-    <MarketplaceLayout showSearch={false}>
-      <div className="resident-home">
-        {/* Modern Hero Section */}
-        <section className="modern-hero">
+    <MarketplaceLayout>
+      <div className="rh-home">
+        <section className="rh-welcome" aria-labelledby="rh-title">
           <div className="marketplace-container">
-            <div className="hero-grid">
-              {/* Left Side - Content */}
-              <div className="hero-content">
-                <div className="hero-greeting">
-                  {getGreeting()}, {user?.firstName || user?.name?.split(' ')[0]} 👋
-                </div>
-                <h1 className="hero-title">Need help around your home?</h1>
-                <p className="hero-subtitle">Find trusted service providers in Davao City.</p>
-
-                {/* Large Search Bar */}
-                <form onSubmit={handleSearch} className="hero-search-bar">
-                  <div className="search-input-wrapper">
-                    <i className="bi bi-search"></i>
-                    <input
-                      type="text"
-                      placeholder="Search plumbers, electricians, cleaners..."
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                    />
-                  </div>
-                  <button type="submit" className="search-btn-primary">
-                    Explore Services
-                  </button>
-                </form>
-
-                {/* Popular Searches */}
-                <div className="popular-searches">
-                  <span className="popular-label">Popular:</span>
-                  {popularSearches.map((search, index) => (
-                    <button
-                      key={index}
-                      onClick={() => {
-                        setSearchQuery(search);
-                        navigate(`/resident/find-services?q=${encodeURIComponent(search)}`);
-                      }}
-                      className="popular-search-tag"
-                    >
-                      {search}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Right Side - Illustration */}
-              <div className="hero-illustration">
-                <div className="illustration-wrapper">
-                  <div className="service-worker worker-1">
-                    <div className="worker-avatar blue">
-                      <i className="bi bi-wrench"></i>
-                    </div>
-                  </div>
-                  <div className="service-worker worker-2">
-                    <div className="worker-avatar green">
-                      <i className="bi bi-droplet-fill"></i>
-                    </div>
-                  </div>
-                  <div className="service-worker worker-3">
-                    <div className="worker-avatar yellow">
-                      <i className="bi bi-lightning-charge-fill"></i>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <p className="rh-hello">{greeting()}, {firstName}</p>
+            <h1 id="rh-title">What do you need help with today?</h1>
+            <form className="rh-search" onSubmit={search} role="search">
+              <i className="bi bi-search" aria-hidden="true"></i>
+              <input
+                type="search"
+                aria-label="Search services or providers"
+                placeholder="Try “leak repair” or “aircon cleaning”"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+              <button type="submit">Search</button>
+            </form>
+            {categories.length > 0 && (
+              <ul className="rh-quick" aria-label="Popular categories">
+                {categories.map((cat) => (
+                  <li key={cat.id}>
+                    <Link to={`/resident/find-services?category=${cat.slug}`}>
+                      <i className={`bi ${cat.icon}`} aria-hidden="true"></i>{cat.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </section>
 
-        <div className="marketplace-container">
-          {/* Service Categories - Premium Cards */}
-          <section className="home-section">
-            <div className="section-header-centered">
-              <h2 className="section-title-main">What service do you need?</h2>
-              <Link to="/resident/find-services" className="section-link-main">
-                View all services <i className="bi bi-arrow-right"></i>
-              </Link>
-            </div>
-            {categoriesLoading && (
-              <div className="text-center text-muted py-4">
-                <span className="spinner-border spinner-border-sm me-2"></span>
-                Loading services...
-              </div>
-            )}
-            {categoriesError && (
-              <div className="alert alert-warning" role="alert">
-                <i className="bi bi-exclamation-triangle me-2"></i>
-                {categoriesError}
-              </div>
-            )}
-            <div className="service-cards-grid">
-              {categories.map((category) => (
-                <Link
-                  key={category.id}
-                  to={`/resident/find-services?category=${category.slug}`}
-                  className="premium-service-card"
-                >
-                  <div className="service-card-icon" style={{ background: `${category.color}15` }}>
-                    <i className={category.icon} style={{ color: category.color }}></i>
-                  </div>
-                  <div className="service-card-content">
-                    <h3 className="service-card-title">{category.name}</h3>
-                    <p className="service-card-description">{category.description}</p>
-                  </div>
-                  <div className="service-card-arrow">
-                    <i className="bi bi-arrow-right"></i>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </section>
+        <div className="marketplace-container rh-body">
+          <ResidentTodoList items={overview?.needsAction} />
 
-          {/* Recommended Providers */}
-          <section className="home-section">
-            <div className="section-header-split">
-              <div>
-                <h2 className="section-title-main">Recommended for you</h2>
-                <p className="section-subtitle-gray">Top-rated providers approved by LingkodHub</p>
+          <div className="rh-grid">
+            <section className="rx-card" aria-labelledby="rh-bookings-title">
+              <div className="rx-card-head">
+                <h2 id="rh-bookings-title"><i className="bi bi-calendar-check" aria-hidden="true"></i>Your bookings</h2>
+                {activeCount > 0 && <Link to="/resident/bookings" className="rx-link">All bookings <i className="bi bi-arrow-right" aria-hidden="true"></i></Link>}
               </div>
-              <Link to="/resident/providers" className="section-link-main">
-                View all providers <i className="bi bi-arrow-right"></i>
-              </Link>
-            </div>
-            {!recommendedLoading && recommendedProviders.length === 0 ? (
-              <p className="section-subtitle-gray">No providers are available yet. Check back soon.</p>
-            ) : (
-              <div className="providers-grid-4">
-                {recommendedProviders.map((provider) => (
-                  <ProviderCard key={provider.id} provider={provider} />
-                ))}
-              </div>
-            )}
-          </section>
-
-          {/* Bookings waiting on the resident, then the next booking */}
-          <section className="home-section">
-            <h2 className="section-title-main">{next?.status === 'in-progress' ? 'Happening now' : next?.status === 'pending' ? 'Your next request' : 'Upcoming booking'}</h2>
-            <ResidentTodoList items={overview?.needsAction} />
-            {next ? (
-              <div className="featured-booking-card">
-                <div className="booking-card-main">
-                  <div className="booking-card-header">
-                    <ProviderAvatar provider={next.provider} className="booking-provider-avatar" />
-                    <div className="booking-provider-info">
-                      <div className="provider-name-verified">
-                        <h3>{next.provider.businessName}</h3>
-                        {next.provider.isVerified && (
-                          <span className="verified-badge-small" title="Verified by LingkodHub">
-                            <i className="bi bi-patch-check-fill"></i>
-                          </span>
-                        )}
-                      </div>
-                      <p className="booking-service-name">
-                        <i className="bi bi-briefcase"></i>
-                        {next.service.name}
-                      </p>
-                      <div className="booking-datetime">
-                        <span className="datetime-item">
-                          <i className="bi bi-calendar"></i>
-                          {formatBookingDate(next.date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
-                        </span>
-                        <span className="datetime-divider">•</span>
-                        <span className="datetime-item">
-                          <i className="bi bi-clock"></i>
-                          {formatBookingTime(next.time)}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="booking-status-badge">
-                      <span className="status-tag" style={{ color: nextBadge.color, background: nextBadge.bg }}>{nextBadge.label}</span>
-                    </div>
-                  </div>
-                  <div className="booking-card-actions">
-                    <Link to={`/resident/bookings/${next.id}`} className="booking-btn primary">
-                      View Booking
-                    </Link>
-                    <Link to={`/resident/bookings/${next.id}?chat=1`} className="booking-btn secondary">
-                      <i className="bi bi-chat-dots"></i>
-                      Message Provider
-                    </Link>
-                  </div>
-                  {overview.activeCount > 1 && (
-                    <Link to="/resident/bookings" className="section-link-main" style={{ marginTop: '0.75rem', display: 'inline-flex' }}>
-                      {overview.activeCount - 1} more active booking{overview.activeCount - 1 === 1 ? '' : 's'} <i className="bi bi-arrow-right"></i>
+              {!overview ? (
+                <p className="rx-empty">Loading your bookings…</p>
+              ) : upcoming.length > 0 ? (
+                <>
+                  <ul className="rh-bookings">
+                    {upcoming.map((booking) => <UpcomingRow key={booking.id} booking={booking} />)}
+                  </ul>
+                  {activeCount > upcoming.length && (
+                    <Link to="/resident/bookings" className="rh-more">
+                      {activeCount - upcoming.length} more active booking{activeCount - upcoming.length === 1 ? '' : 's'}
+                      <i className="bi bi-arrow-right" aria-hidden="true"></i>
                     </Link>
                   )}
+                </>
+              ) : (
+                <div className="rx-empty">
+                  <div className="rx-empty-icon"><i className="bi bi-calendar-plus" aria-hidden="true"></i></div>
+                  <h3>No active bookings</h3>
+                  <p>When you book a service, it shows up here with its date and status.</p>
+                  <Link to="/resident/find-services" className="rx-btn rx-btn-primary"><i className="bi bi-search" aria-hidden="true"></i>Find a service</Link>
                 </div>
-                <div className="booking-illustration">
-                  <i className="bi bi-calendar-check"></i>
+              )}
+            </section>
+
+            <aside className="rx-card" aria-labelledby="rh-shortcuts-title">
+              <div className="rx-card-head">
+                <h2 id="rh-shortcuts-title"><i className="bi bi-grid" aria-hidden="true"></i>Shortcuts</h2>
+              </div>
+              <ul className="rh-shortcuts">
+                <Shortcut to="/resident/find-services" icon="bi-search" label="Find a service" detail="Providers near you, by price and rating" />
+                <Shortcut
+                  to="/resident/messages" icon="bi-chat-dots" label="Messages" count={unreadMessages}
+                  detail={unreadMessages ? `${unreadMessages} unread from your providers` : 'Chat with your providers'}
+                />
+                <Shortcut
+                  to="/resident/notifications" icon="bi-bell" label="Notifications" count={unreadCount}
+                  detail={unreadCount ? `${unreadCount} unread` : 'Updates on your bookings'}
+                />
+                <Shortcut to="/resident/reviews" icon="bi-star" label="My reviews" detail="Rate finished jobs, edit your reviews" />
+                {sideSwitch ? (
+                  <Shortcut to={sideSwitch.to} icon={sideSwitch.icon} label={sideSwitch.label} detail="Requests, schedule and earnings" tone="amber" />
+                ) : !hasSide(user, 'provider') && (
+                  <Shortcut to="/resident/become-provider" icon="bi-shop" label="Offer your services" detail="Get booked by residents near you" tone="amber" />
+                )}
+              </ul>
+            </aside>
+          </div>
+
+          {bookAgain.length > 0 && (
+            <section className="rx-section" aria-labelledby="rh-again-title">
+              <div className="rx-section-head">
+                <div>
+                  <h2 id="rh-again-title">Book again</h2>
+                  <p>Providers you had a finished job with</p>
                 </div>
               </div>
-            ) : overview && (
-              <div className="no-booking-state">
-                <div className="no-booking-icon">
-                  <i className="bi bi-calendar-x"></i>
-                </div>
-                <h3>No upcoming bookings</h3>
-                <p>Book a service provider to get started</p>
-                <Link to="/resident/find-services" className="btn-explore-services">
-                  <i className="bi bi-search"></i>
-                  Explore Services
-                </Link>
+              <ul className="rh-again">
+                {bookAgain.map((provider) => (
+                  <li key={provider.id}>
+                    <Link to={`/resident/provider/${provider.id}`} className="rx-card rh-again-card">
+                      <ProviderAvatar provider={provider} className="rh-again-avatar" style={{ fontSize: '1rem' }} />
+                      <span className="rh-again-text">
+                        <span className="rh-again-name">{provider.businessName}</span>
+                        <span className="rh-again-meta">
+                          <i className="bi bi-star-fill" aria-hidden="true"></i>{formatRating(provider.averageRating)}
+                          <span aria-hidden="true"> · </span>
+                          {provider.lastService}, {formatBookingDate(provider.lastDate, { month: 'short', day: 'numeric' })}
+                        </span>
+                      </span>
+                      <span className="rh-again-cta">Book again</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {categories.length > 0 && (
+            <section className="rx-section" aria-labelledby="rh-cat-title">
+              <div className="rx-section-head">
+                <h2 id="rh-cat-title">Browse by category</h2>
+                <Link to="/resident/find-services" className="rx-link">All services <i className="bi bi-arrow-right" aria-hidden="true"></i></Link>
+              </div>
+              <ul className="rh-categories">
+                {categories.map((cat) => (
+                  <li key={cat.id}>
+                    <Link to={`/resident/find-services?category=${cat.slug}`} className="rx-card rh-category">
+                      <span className="rh-category-icon" style={{ color: cat.color, background: `${cat.color}14` }}>
+                        <i className={`bi ${cat.icon}`} aria-hidden="true"></i>
+                      </span>
+                      <span className="rh-category-text">
+                        <span className="rh-category-name">{cat.name}</span>
+                        <span className="rh-category-desc">{cat.description}</span>
+                      </span>
+                      <i className="bi bi-chevron-right rh-chevron" aria-hidden="true"></i>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <section className="rx-section" aria-labelledby="rh-top-title">
+            <div className="rx-section-head">
+              <div>
+                <h2 id="rh-top-title">Top-rated providers</h2>
+                <p>Approved by LingkodHub after an ID check</p>
+              </div>
+              <Link to="/resident/find-services" className="rx-link">See all <i className="bi bi-arrow-right" aria-hidden="true"></i></Link>
+            </div>
+            {!providersLoading && topProviders.length === 0 ? (
+              <div className="rx-card rx-empty"><p>No providers are available yet. Check back soon.</p></div>
+            ) : (
+              <div className="rh-providers">
+                {topProviders.map((provider) => <ProviderCard key={provider.id} provider={provider} />)}
               </div>
             )}
           </section>
 
-          {/* Popular Near You */}
-          <section className="home-section">
-            <div className="section-header-split">
-              <div>
-                <h2 className="section-title-main">Most reviewed</h2>
-              </div>
-              <Link to="/resident/providers" className="section-link-main">
-                View all providers <i className="bi bi-arrow-right"></i>
-              </Link>
-            </div>
-            <div className="popular-providers-scroll">
-              {popularProviders.map((provider) => (
-                <ProviderCard key={provider.id} provider={provider} />
-              ))}
-            </div>
-          </section>
-
-          {/* Trust Section */}
-          <section className="trust-section-premium">
-            <h2 className="trust-section-title">Why choose LingkodHub</h2>
-            <div className="trust-cards-grid">
-              <div className="trust-card">
-                <div className="trust-card-icon">
-                  <i className="bi bi-patch-check-fill"></i>
-                </div>
-                <h3>Approved by an admin</h3>
-                <p>Providers appear here only after a LingkodHub admin approves them</p>
-              </div>
-              <div className="trust-card">
-                <div className="trust-card-icon">
-                  <i className="bi bi-shield-check"></i>
-                </div>
-                <h3>ID checked by a person</h3>
-                <p>An admin reviews each provider's government ID before approval</p>
-              </div>
-              <div className="trust-card">
-                <div className="trust-card-icon">
-                  <i className="bi bi-person-vcard"></i>
-                </div>
-                <h3>Selfie matched to ID</h3>
-                <p>Providers send a selfie holding their ID, which the admin compares</p>
-              </div>
-              <div className="trust-card">
-                <div className="trust-card-icon">
-                  <i className="bi bi-star-fill"></i>
-                </div>
-                <h3>Reviews from real jobs</h3>
-                <p>Only residents with a completed booking can leave a review</p>
-              </div>
-            </div>
-          </section>
+          <ul className="rh-trust" aria-label="How LingkodHub checks providers">
+            <li><i className="bi bi-person-vcard" aria-hidden="true"></i>Every provider's government ID is checked by an admin</li>
+            <li><i className="bi bi-camera" aria-hidden="true"></i>Their selfie is matched to the ID before approval</li>
+            <li><i className="bi bi-star" aria-hidden="true"></i>Only residents with a finished job can leave a review</li>
+          </ul>
         </div>
       </div>
     </MarketplaceLayout>

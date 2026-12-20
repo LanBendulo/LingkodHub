@@ -28,7 +28,7 @@ const ResidentReviews = () => {
   const chooseRating = (value) => { setRating(value); setPage(1); };
 
   return (
-    <MarketplaceLayout showSearch={false}>
+    <MarketplaceLayout>
       <div className="rr-page">
         <div className="marketplace-container">
           <div className="rr-header">

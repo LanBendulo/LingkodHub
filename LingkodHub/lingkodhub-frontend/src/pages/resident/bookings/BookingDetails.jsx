@@ -71,7 +71,7 @@ const BookingDetails = () => {
 
   if (!booking) {
     return (
-      <MarketplaceLayout showSearch={false}>
+      <MarketplaceLayout>
         <div className="booking-details-page">
           <div className="marketplace-container">
             <div className="section-card" style={{ textAlign: 'center', padding: '3rem 1.5rem' }}>
@@ -96,7 +96,7 @@ const BookingDetails = () => {
   const isClosed = isClosedStatus(booking.status);
 
   return (
-    <MarketplaceLayout showSearch={false}>
+    <MarketplaceLayout>
       <div className="booking-details-page">
         <div className="marketplace-container">
           {/* Breadcrumb */}

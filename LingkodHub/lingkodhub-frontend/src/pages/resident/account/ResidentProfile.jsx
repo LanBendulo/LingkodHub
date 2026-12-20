@@ -253,7 +253,7 @@ const ResidentProfile = () => {
   );
 
   return (
-    <MarketplaceLayout showSearch={false}>
+    <MarketplaceLayout>
       <div className="ra-page">
         <div className="marketplace-container">
           <div className="ra-header">

@@ -3,14 +3,14 @@ import NotificationList from '../../../components/notifications/NotificationList
 import '../ResidentLists.css';
 
 const ResidentNotifications = () => (
-  <MarketplaceLayout showSearch={false}>
+  <MarketplaceLayout>
     <div className="rr-page">
-      <div className="marketplace-container" style={{ maxWidth: '860px' }}>
-        <div className="rr-header">
+      <div className="marketplace-container">
+        <div className="rr-header rx-narrow">
           <h1>Notifications</h1>
           <p>Updates on your bookings: when a provider accepts, starts or completes a job.</p>
         </div>
-        <NotificationList />
+        <div className="rx-narrow"><NotificationList /></div>
       </div>
     </div>
   </MarketplaceLayout>

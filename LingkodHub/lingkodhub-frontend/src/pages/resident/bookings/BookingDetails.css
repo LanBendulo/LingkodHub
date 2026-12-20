@@ -1173,3 +1173,18 @@
   cursor: not-allowed;
   transform: none;
 }
+
+/* Kept from the old My Bookings stylesheet, which used to style these names on every page
+   (scoped here when My Bookings got its own rb- styles). */
+.booking-details-page .provider-name-row h3 {
+  font-size: 1.125rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+
+.booking-details-page .info-label {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}

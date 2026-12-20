@@ -298,7 +298,7 @@ const BookService = () => {
 
   if (!providerId || loadError || (provider && provider.services.length === 0)) {
     return (
-      <MarketplaceLayout showSearch={false}>
+      <MarketplaceLayout>
         <div className="booking-success-container">
           <div className="booking-success-card">
             <div className="success-icon-large" style={{ color: '#94a3b8' }}>
@@ -322,7 +322,7 @@ const BookService = () => {
 
   if (!provider) {
     return (
-      <MarketplaceLayout showSearch={false}>
+      <MarketplaceLayout>
         <div className="booking-page">
           <div className="marketplace-container">
             <p style={{ padding: '3rem 0', textAlign: 'center', color: '#64748b' }}>Loading booking form…</p>
@@ -334,7 +334,7 @@ const BookService = () => {
 
   if (createdBooking) {
     return (
-      <MarketplaceLayout showSearch={false}>
+      <MarketplaceLayout>
         <div className="booking-success-container">
           <div className="booking-success-card">
             <div className="success-icon-large">
@@ -424,7 +424,7 @@ const BookService = () => {
   };
 
   return (
-    <MarketplaceLayout showSearch={false}>
+    <MarketplaceLayout>
       <div className="booking-page">
         <div className="marketplace-container">
           {/* Breadcrumb */}

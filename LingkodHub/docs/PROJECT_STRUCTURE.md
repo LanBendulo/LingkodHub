@@ -152,8 +152,8 @@ pages/               one file per screen, by role, then by topic (table below)
 
 | URL | File |
 |---|---|
-| `/resident/dashboard` | `ResidentHome.jsx` |
-| `/resident/find-services`, `/resident/providers` | `providers/FindServices.jsx`, `providers/ProviderDirectory.jsx` |
+| `/resident/dashboard` | `ResidentHome.jsx` (its bookings, shortcuts and "book again" come from `GET /resident/overview`, which also feeds the top bar's My Bookings and Messages counts) |
+| `/resident/find-services` | `providers/FindServices.jsx` (search, categories, filters; the old `/resident/providers` directory forwards here) |
 | `/resident/provider/:id` | `providers/ProviderProfile.jsx` (a provider's public page) |
 | `/resident/book-service` | `bookings/BookService.jsx` |
 | `/resident/bookings`, `/resident/bookings/:id` | `bookings/MyBookings.jsx`, `bookings/BookingDetails.jsx` |
@@ -192,7 +192,7 @@ pages/               one file per screen, by role, then by topic (table below)
 - **All CSS is global.** Every stylesheet ends up in one bundle, so a class defined anywhere applies everywhere.
   Newer styles use a short prefix to avoid clashes: `pv-` (cards and charts), `ra-` (resident account),
   `rr-` (resident lists), `pc-` (payments), `wp-` (work photos), `ts-` (time slots), `rs-` (reschedule), `pa-` (price change), `bk-` (quantity picker on the booking page),
-  `mp-` (the resident phone tab bar), `lkh-` (the logo), `shl-` (the admin/provider frame), `rg-` (the registration pages; their older form classes are restyled
+  `mp-` (the resident frame: top bar, account menu, phone tab bar, footer), `rx-` (shared resident page pieces in `styles/resident-ui.css`), `rh-` (resident home), `rf-` (Find Services), `rb-` (My Bookings), `lkh-` (the logo), `shl-` (the admin/provider frame), `rg-` (the registration pages; their older form classes are restyled
   under `.rg-main`), `sd-` (account sides: your own business seen from the booking side).
 - Older stylesheets share plain names such as `.user-name`, `.provider-name`, `.provider-rating`, `.price-value`
   and `.section-title`, and those rules leak between pages. A component that uses such names scopes its rules
@@ -207,6 +207,7 @@ pages/               one file per screen, by role, then by topic (table below)
   - `data-tables.css`: tables, filter bars, status badges, action buttons, settings cards
   - `cards-and-charts.css`: the `pv-` cards, stat tiles, tables, column charts, modals and alerts
   - `resident-account.css`: the resident account page and "needs your action" lists
+  - `resident-ui.css`: the `rx-` building blocks of the resident pages (page title, cards, buttons, tabs, search box, empty states), loaded by `MarketplaceLayout`
   - `job-times.css`: the `jt-` usual-time box on Services & Prices and the Job times table on admin Reports
   - `legacy-shared.css`: old classes that a few pages still rely on (see the note at the top of the file)
 

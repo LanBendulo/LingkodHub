@@ -1,28 +1,112 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import MarketplaceLayout from '../../../layouts/MarketplaceLayout';
 import ProviderAvatar from '../../../components/marketplace/ProviderAvatar';
+import ResidentTodoList from '../../../components/bookings/ResidentTodoList';
 import { useBookingList } from '../../../hooks/useBookingList';
+import { useResidentOverview } from '../../../hooks/useResidentOverview';
 import { peso, formatRating } from '../../../utils/providers';
 import { closedLabel, formatBookingDate, formatTimeRange, isClosedStatus, residentTodo, statusMeta } from '../../../utils/bookings';
-import ResidentTodoList from '../../../components/bookings/ResidentTodoList';
-import { useResidentOverview } from '../../../hooks/useResidentOverview';
 import './MyBookings.css';
 
 // Tab id -> status filter sent to the API
 const TABS = [
   { id: 'all', label: 'All', status: '' },
   { id: 'confirmed', label: 'Upcoming', status: 'confirmed,scheduled' },
-  { id: 'pending', label: 'Pending', status: 'pending' },
-  { id: 'in-progress', label: 'In Progress', status: 'in-progress,for-confirmation,disputed' },
+  { id: 'pending', label: 'Requested', status: 'pending' },
+  { id: 'in-progress', label: 'In progress', status: 'in-progress,for-confirmation,disputed' },
   { id: 'completed', label: 'Completed', status: 'completed' },
   { id: 'cancelled', label: 'Cancelled', status: 'cancelled,declined,expired,no-show' },
 ];
 
-const countFor = (counts, tabId) => {
-  const tab = TABS.find((t) => t.id === tabId);
+const countFor = (counts, tab) => {
   if (!tab.status) return counts.all ?? 0;
   return tab.status.split(',').reduce((sum, status) => sum + (counts[status] ?? 0), 0);
+};
+
+const dateParts = (date) => {
+  const [year, month, day] = date.split('-').map(Number);
+  const d = new Date(year, month - 1, day);
+  return { month: d.toLocaleDateString('en-PH', { month: 'short' }).toUpperCase(), day, year };
+};
+
+const BookingCard = ({ booking, onOpen }) => {
+  const badge = statusMeta(booking.status);
+  const todo = residentTodo(booking);
+  const date = dateParts(booking.date);
+  const closed = isClosedStatus(booking.status);
+
+  return (
+    <article className={`rx-card rb-card ${closed ? 'is-closed' : ''}`} aria-labelledby={`rb-title-${booking.id}`}>
+      <div className="rb-top">
+        <div className="rb-date" aria-hidden="true">
+          <span className="rb-date-month">{date.month}</span>
+          <span className="rb-date-day">{date.day}</span>
+          <span className="rb-date-year">{date.year}</span>
+        </div>
+
+        <div className="rb-main">
+          <h2 id={`rb-title-${booking.id}`} className="rb-service">
+            <Link to={`/resident/bookings/${booking.id}`}>
+              {booking.service.name}{booking.quantityLabel && ` (${booking.quantityLabel})`}
+            </Link>
+          </h2>
+          <div className="rb-provider">
+            <ProviderAvatar provider={booking.provider} className="rb-avatar" style={{ fontSize: '0.625rem' }} />
+            <span className="rb-provider-name">{booking.provider.businessName}</span>
+            {booking.provider.isVerified && <i className="bi bi-patch-check-fill rb-verified" title="Approved by LingkodHub" aria-label="Approved by LingkodHub"></i>}
+            <span className="rb-rating"><i className="bi bi-star-fill" aria-hidden="true"></i>{formatRating(booking.provider.averageRating)}</span>
+          </div>
+          <ul className="rb-facts">
+            <li><i className="bi bi-calendar3" aria-hidden="true"></i>{formatBookingDate(booking.date)}</li>
+            <li><i className="bi bi-clock" aria-hidden="true"></i>{formatTimeRange(booking)}</li>
+            <li><i className="bi bi-geo-alt" aria-hidden="true"></i>{booking.barangay}</li>
+            <li className="rb-ref">{booking.reference}</li>
+          </ul>
+        </div>
+
+        <div className="rb-side">
+          <span className="rx-pill" style={{ color: badge.color, background: badge.bg }}>
+            <i className={`bi ${badge.icon}`} aria-hidden="true"></i>{badge.label}
+          </span>
+          <span className="rb-price">{peso(booking.totalAmount)}</span>
+        </div>
+      </div>
+
+      {todo && (
+        <Link to={`/resident/bookings/${booking.id}`} className="rb-todo">
+          <i className={`bi ${todo.icon}`} aria-hidden="true"></i>
+          <span><strong>Needs your action:</strong> {todo.label.toLowerCase()}</span>
+          <i className="bi bi-chevron-right" aria-hidden="true"></i>
+        </Link>
+      )}
+
+      {closed && booking.cancelReason && (
+        <p className="rb-note"><i className="bi bi-info-circle" aria-hidden="true"></i>{closedLabel(booking.status)}: {booking.cancelReason}</p>
+      )}
+
+      <div className="rb-foot">
+        {booking.review && (
+          <span className="rb-rated"><i className="bi bi-star-fill" aria-hidden="true"></i>You rated {booking.review.rating}/5</span>
+        )}
+        <div className="rb-actions">
+          {booking.can?.cancel && (
+            <button type="button" className="rx-btn rx-btn-danger rx-btn-sm" onClick={() => onOpen(booking, 'cancel')}>
+              {booking.status === 'pending' ? 'Cancel request' : 'Cancel booking'}
+            </button>
+          )}
+          {booking.can?.review && (
+            <button type="button" className="rx-btn rx-btn-secondary rx-btn-sm" onClick={() => onOpen(booking, 'review')}>
+              <i className="bi bi-star" aria-hidden="true"></i>Leave a review
+            </button>
+          )}
+          <button type="button" className="rx-btn rx-btn-primary rx-btn-sm" onClick={() => onOpen(booking)}>
+            View details
+          </button>
+        </div>
+      </div>
+    </article>
+  );
 };
 
 const MyBookings = () => {
@@ -53,184 +137,88 @@ const MyBookings = () => {
     navigate(`/resident/bookings/${booking.id}${action ? `?${action}=1` : ''}`);
 
   return (
-    <MarketplaceLayout showSearch={false}>
-      <div className="my-bookings-page">
+    <MarketplaceLayout>
+      <div className="rx-page rb-page">
         <div className="marketplace-container">
-          <div className="page-header-compact">
+          <div className="rx-head">
             <div>
               <h1>My Bookings</h1>
-              <p>Manage your scheduled and completed home services.</p>
+              <p>Every service you've booked, with its status and what to do next.</p>
+            </div>
+            <div className="rx-head-actions">
+              <Link to="/resident/find-services" className="rx-btn rx-btn-primary"><i className="bi bi-plus-lg" aria-hidden="true"></i>Book a service</Link>
             </div>
           </div>
 
           <ResidentTodoList items={overview?.needsAction} />
 
-          {/* Summary Chips */}
-          <div className="summary-chips">
-            {[['confirmed', 'Upcoming'], ['completed', 'Completed'], ['pending', 'Pending'], ['cancelled', 'Cancelled']].map(([id, label]) => (
-              <div key={id} className={`summary-chip ${id}`} onClick={() => selectTab(id)}>
-                <span className="chip-label">{label}</span>
-                <span className="chip-value">{countFor(counts, id)}</span>
-              </div>
-            ))}
-          </div>
-
-          {/* Status Tabs */}
-          <div className="status-tabs">
+          <div className="rx-tabs" role="tablist" aria-label="Booking status">
             {TABS.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
-                className={`status-tab ${activeTab === tab.id ? 'active' : ''}`}
+                role="tab"
+                aria-selected={activeTab === tab.id}
+                className={`rx-tab ${activeTab === tab.id ? 'is-active' : ''}`}
                 onClick={() => selectTab(tab.id)}
               >
                 {tab.label}
+                <span className="rx-count">{countFor(counts, tab)}</span>
               </button>
             ))}
           </div>
 
-          {/* Search and Sort */}
-          <div className="search-filter-row">
-            <div className="search-box-bookings">
-              <i className="bi bi-search"></i>
+          <div className="rb-filters" role="search">
+            <div className="rx-search">
+              <i className="bi bi-search" aria-hidden="true"></i>
               <input
-                type="text"
-                placeholder="Search by service, provider or booking number..."
+                type="search"
+                aria-label="Search bookings"
+                placeholder="Search by service, provider or booking number"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
-            <select className="sort-dropdown" value={sortBy} onChange={(e) => { setSortBy(e.target.value); setPage(1); }}>
-              <option value="newest">Newest</option>
-              <option value="oldest">Oldest</option>
-              <option value="date">Service Date</option>
-              <option value="price-high">Price: High to Low</option>
-              <option value="price-low">Price: Low to High</option>
+            <select className="rx-select rb-sort" aria-label="Sort by" value={sortBy} onChange={(e) => { setSortBy(e.target.value); setPage(1); }}>
+              <option value="newest">Sort: Newest booked</option>
+              <option value="oldest">Sort: Oldest booked</option>
+              <option value="date">Sort: Service date</option>
+              <option value="price-high">Sort: Price, high to low</option>
+              <option value="price-low">Sort: Price, low to high</option>
             </select>
           </div>
 
-          {/* Bookings List */}
-          <div className="bookings-container" style={{ opacity: loading && bookings.length ? 0.6 : 1 }}>
+          <div className="rb-list" style={{ opacity: loading && bookings.length ? 0.6 : 1 }} aria-busy={loading}>
             {error ? (
-              <div className="empty-state-modern">
-                <div className="empty-illustration"><i className="bi bi-exclamation-triangle"></i></div>
-                <h3>Could not load your bookings</h3>
+              <div className="rx-card rx-empty">
+                <div className="rx-empty-icon"><i className="bi bi-exclamation-triangle" aria-hidden="true"></i></div>
+                <h3>Couldn't load your bookings</h3>
                 <p>{error}</p>
               </div>
             ) : loading && bookings.length === 0 ? (
-              <p style={{ textAlign: 'center', color: '#64748b', padding: '2rem 0' }}>Loading bookings…</p>
+              <div className="rx-card rx-empty"><p>Loading your bookings…</p></div>
             ) : bookings.length === 0 ? (
-              <div className="empty-state-modern">
-                <div className="empty-illustration"><i className="bi bi-calendar-x"></i></div>
-                <h3>{counts.all ? 'No bookings match' : 'No bookings yet'}</h3>
-                <p>{counts.all ? 'Try another tab or search.' : 'Book your first service to get started.'}</p>
-                <button type="button" className="btn-explore" onClick={() => navigate('/resident/find-services')}>
-                  <i className="bi bi-search"></i>
-                  Explore Services
-                </button>
+              <div className="rx-card rx-empty">
+                <div className="rx-empty-icon"><i className="bi bi-calendar-x" aria-hidden="true"></i></div>
+                <h3>{counts.all ? 'No bookings here' : 'No bookings yet'}</h3>
+                <p>{counts.all ? 'Try another tab or a different search.' : 'Find a provider and book your first service.'}</p>
+                {!counts.all && <Link to="/resident/find-services" className="rx-btn rx-btn-primary"><i className="bi bi-search" aria-hidden="true"></i>Find a service</Link>}
               </div>
             ) : (
-              bookings.map((booking) => {
-                const badge = statusMeta(booking.status);
-                const todo = residentTodo(booking);
-                return (
-                  <div key={booking.id} className="booking-card-modern">
-                    <div className="booking-header">
-                      <div className="provider-section">
-                        <ProviderAvatar provider={booking.provider} className="provider-avatar-modern" style={{ fontSize: '0.9375rem' }} />
-                        <div className="provider-details">
-                          <div className="provider-name-row">
-                            <h3>{booking.provider.businessName}</h3>
-                            {booking.provider.isVerified && <i className="bi bi-patch-check-fill verified-icon"></i>}
-                          </div>
-                          <div className="provider-rating-row">
-                            <i className="bi bi-star-fill"></i>
-                            <span>{formatRating(booking.provider.averageRating)}</span>
-                            <span style={{ color: '#94a3b8', marginLeft: '0.5rem' }}>{booking.reference}</span>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="status-badge-modern" style={{ color: badge.color, background: badge.bg }}>
-                        <i className={`bi ${badge.icon}`}></i>
-                        {badge.label}
-                      </div>
-                    </div>
-
-                    <div className="booking-body">
-                      <div className="booking-info-grid">
-                        <div className="info-item">
-                          <div className="info-label"><i className="bi bi-briefcase"></i> Service</div>
-                          <div className="info-value">
-                            {booking.service.name}{booking.quantityLabel && ` (${booking.quantityLabel})`}
-                          </div>
-                        </div>
-                        <div className="info-item">
-                          <div className="info-label"><i className="bi bi-calendar3"></i> Date</div>
-                          <div className="info-value">{formatBookingDate(booking.date)}</div>
-                        </div>
-                        <div className="info-item">
-                          <div className="info-label"><i className="bi bi-clock"></i> Time</div>
-                          <div className="info-value">{formatTimeRange(booking)}</div>
-                        </div>
-                        <div className="info-item">
-                          <div className="info-label"><i className="bi bi-geo-alt"></i> Location</div>
-                          <div className="info-value">{booking.barangay}</div>
-                        </div>
-                      </div>
-
-                      <div className="booking-price-row">
-                        <span className="price-label">Price</span>
-                        <span className="price-value">{peso(booking.totalAmount)}</span>
-                      </div>
-
-                      {todo && (
-                        <div className="ra-todo-tag"><i className={`bi ${todo.icon}`}></i>Needs your action: {todo.label.toLowerCase()}</div>
-                      )}
-
-                      {isClosedStatus(booking.status) && booking.cancelReason && (
-                        <div className="cancel-info">
-                          <i className="bi bi-info-circle"></i>
-                          <span>{closedLabel(booking.status)}: {booking.cancelReason}</span>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="booking-footer">
-                      <button type="button" className="btn-action primary" onClick={() => openBooking(booking)}>
-                        View Details
-                      </button>
-                      {booking.can?.cancel && (
-                        <button type="button" className="btn-action danger" onClick={() => openBooking(booking, 'cancel')}>
-                          {booking.status === 'pending' ? 'Cancel Request' : 'Cancel Booking'}
-                        </button>
-                      )}
-                      {booking.can?.review && (
-                        <button type="button" className="btn-action review" onClick={() => openBooking(booking, 'review')}>
-                          <i className="bi bi-star"></i> Leave Review
-                        </button>
-                      )}
-                      {booking.review && (
-                        <span className="booking-reviewed" title="Your rating">
-                          <i className="bi bi-star-fill"></i> You rated {booking.review.rating}/5
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                );
-              })
+              bookings.map((booking) => <BookingCard key={booking.id} booking={booking} onOpen={openBooking} />)
             )}
           </div>
 
           {lastPage > 1 && (
-            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '1rem', margin: '1.5rem 0' }}>
-              <button type="button" className="btn-action secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-                <i className="bi bi-chevron-left"></i> Previous
+            <nav className="rx-pager" aria-label="Pages">
+              <button type="button" className="rx-btn rx-btn-secondary rx-btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+                <i className="bi bi-chevron-left" aria-hidden="true"></i>Previous
               </button>
-              <span style={{ color: '#64748b' }}>Page {page} of {lastPage}</span>
-              <button type="button" className="btn-action secondary" disabled={page >= lastPage} onClick={() => setPage(page + 1)}>
-                Next <i className="bi bi-chevron-right"></i>
+              <span>Page {page} of {lastPage}</span>
+              <button type="button" className="rx-btn rx-btn-secondary rx-btn-sm" disabled={page >= lastPage} onClick={() => setPage(page + 1)}>
+                Next<i className="bi bi-chevron-right" aria-hidden="true"></i>
               </button>
-            </div>
+            </nav>
           )}
         </div>
       </div>
