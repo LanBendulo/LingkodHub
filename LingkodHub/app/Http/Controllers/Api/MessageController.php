@@ -187,7 +187,7 @@ class MessageController extends Controller
         ];
     }
 
-    /** The other person, named the way the booking pages name them (full name once the provider accepts). */
+    /** The other person, named the way the booking pages name them. */
     private function otherParty(Booking $booking, User $user): array
     {
         if ($booking->participantRole($user) === 'resident') {
@@ -197,7 +197,7 @@ class MessageController extends Controller
         }
 
         $resident = $booking->resident->user;
-        $name = $booking->contactVisible()
+        $name = $booking->residentDetailsVisible()
             ? trim("{$resident->first_name} {$resident->last_name}")
             : trim($resident->first_name.' '.mb_substr($resident->last_name, 0, 1).'.');
 

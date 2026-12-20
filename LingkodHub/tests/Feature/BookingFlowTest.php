@@ -120,15 +120,17 @@ class BookingFlowTest extends TestCase
         $this->get(strtok($url, '?'))->assertForbidden();
     }
 
-    public function test_provider_sees_limited_details_until_they_accept(): void
+    public function test_provider_sees_the_address_before_accepting_and_the_phone_after(): void
     {
         $booking = $this->book();
 
+        // A pending request: full name and street address (to judge the distance), but no phone yet.
         $this->as('provider@demo.com')->getJson("/api/provider/bookings/{$booking->id}")->assertOk()
-            ->assertJsonPath('data.resident.name', 'Juan D.')
+            ->assertJsonPath('data.resident.name', 'Juan Dela Cruz')
             ->assertJsonPath('data.resident.phone', null)
             ->assertJsonPath('data.resident.email', null)
-            ->assertJsonPath('data.address', null)
+            ->assertJsonPath('data.address', '12 Rizal St')
+            ->assertJsonPath('data.contactVisible', false)
             ->assertJsonPath('data.barangay', 'Buhangin Proper')
             ->assertJsonPath('data.notes', 'Kitchen sink is leaking under the basin.')
             ->assertJsonPath('data.can', ['accept' => true, 'decline' => true, 'start' => false, 'complete' => false, 'sendQuote' => false, 'proposePrice' => false, 'withdrawPrice' => false, 'addPhotos' => false, 'cancel' => false, 'reschedule' => false, 'respondToReschedule' => false, 'withdrawReschedule' => false, 'confirmCash' => false, 'receipt' => false, 'answerReport' => false]);
@@ -193,6 +195,11 @@ class BookingFlowTest extends TestCase
         $this->provider('decline', $booking)->assertStatus(422)->assertJsonValidationErrors('reason');
         $this->provider('decline', $booking, ['reason' => 'Fully booked that day, sorry.'])->assertOk()
             ->assertJsonPath('data.status', 'declined');
+
+        // Once declined, the provider no longer sees who it was or where.
+        $this->as('provider@demo.com')->getJson("/api/provider/bookings/{$booking->id}")
+            ->assertJsonPath('data.resident.name', 'Juan D.')
+            ->assertJsonPath('data.address', null);
 
         $this->as('resident@demo.com')->getJson("/api/bookings/{$booking->id}")
             ->assertJsonPath('data.cancelReason', 'Fully booked that day, sorry.')

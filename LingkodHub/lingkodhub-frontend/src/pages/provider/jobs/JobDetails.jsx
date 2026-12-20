@@ -23,7 +23,7 @@ import './ProviderWorkflow.css';
 const ACTIONS = {
   accept: {
     title: 'Accept Booking Request', button: 'Accept Booking', icon: 'bi-check-circle', style: 'btn-modal-primary',
-    note: "The resident will see your phone number, and you'll see their full address and phone number.",
+    note: "You'll see each other's phone numbers.",
   },
   decline: {
     title: 'Decline Booking Request', button: 'Decline Booking', icon: 'bi-x-circle', style: 'btn-modal-danger',
@@ -204,6 +204,12 @@ const JobDetails = () => {
               )}
               <div className="resident-info-booking">
                 <h4 className="resident-name-booking">{booking.resident.name}</h4>
+                {booking.address && (
+                  <div style={{ fontSize: '0.875rem', color: '#334155', marginBottom: '0.375rem' }}>
+                    <i className="bi bi-geo-alt me-1" style={{ color: '#2563eb' }}></i>
+                    {booking.address}, {booking.barangay}, Davao City
+                  </div>
+                )}
                 {booking.resident.lateCancellations > 0 && (
                   <div style={{ fontSize: '0.8125rem', color: '#b45309', marginBottom: '0.375rem' }}>
                     <i className="bi bi-clock-history me-1"></i>
@@ -219,7 +225,7 @@ const JobDetails = () => {
                   ) : (
                     <div className="contact-info-item" style={{ color: '#94a3b8' }}>
                       <i className="bi bi-shield-lock"></i>
-                      Full name, phone number and address are shown after you accept
+                      Phone number is shown after you accept. Until then, use the messages below.
                     </div>
                   )}
                 </div>
@@ -287,7 +293,6 @@ const JobDetails = () => {
               </div>
               <div style={{ fontSize: '0.875rem', color: '#64748b' }}>
                 Davao City
-                {!booking.address && ' · The street address is shown after you accept.'}
               </div>
               {mapsQuery && (
                 <button

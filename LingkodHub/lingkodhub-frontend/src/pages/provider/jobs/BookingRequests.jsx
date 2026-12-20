@@ -148,7 +148,7 @@ const BookingRequests = () => {
                         ) : (
                           <div className="contact-info-item" style={{ color: '#94a3b8' }}>
                             <i className="bi bi-shield-lock"></i>
-                            Contact details shown after you accept
+                            Phone number shown after you accept
                           </div>
                         )}
                       </div>
@@ -182,7 +182,9 @@ const BookingRequests = () => {
                       </div>
                       <div className="detail-content">
                         <div className="detail-label">Location</div>
-                        <div className="detail-value">{booking.barangay}</div>
+                        <div className="detail-value">
+                          {booking.address ? `${booking.address}, ${booking.barangay}` : booking.barangay}
+                        </div>
                       </div>
                     </div>
                     <div className="booking-detail-item">

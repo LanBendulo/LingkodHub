@@ -81,7 +81,7 @@ const AddResidentSide = () => {
           <h2><i className="bi bi-house-heart"></i> Your home address</h2>
         </div>
         <p className="pv-hint" style={{ marginTop: 0 }}>
-          Providers you book see this address once they accept. Your name and phone stay the same as on this account.
+          Providers you send a request to see this address, so they can check the distance. Your name and phone stay the same as on this account.
           Your business is not affected, and you can switch between the two from the account menu.
         </p>
         <form className="pv-form" onSubmit={submit} noValidate>

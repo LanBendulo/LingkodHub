@@ -25,7 +25,7 @@ class MessageNotification extends AppNotification
         $senderName = match (true) {
             // Residents know the provider by their business name.
             $recipientRole === 'resident' => $booking->providerService->provider->business_name,
-            $booking->contactVisible() => trim("{$sender->first_name} {$sender->last_name}"),
+            $booking->residentDetailsVisible() => trim("{$sender->first_name} {$sender->last_name}"),
             default => self::shortName($sender),
         };
 

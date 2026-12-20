@@ -18,9 +18,10 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * A booking, shaped for whoever is looking at it (resident, provider or admin).
  *
- * Until the provider accepts, each side sees only the other's first name and last
- * initial and the barangay; full names, phone numbers and the street address are
- * shown once the booking is confirmed. Photos are private and get short-lived links.
+ * The provider sees the resident's full name and street address while the request
+ * waits for an answer and once accepted. Phone numbers (both sides) and the provider
+ * owner's full name are shown once the booking is confirmed. Photos are private and
+ * get short-lived links.
  *
  * @mixin \App\Models\Booking
  */
@@ -34,6 +35,7 @@ class BookingResource extends JsonResource
         $viewer = $user?->role === 'admin' ? 'admin' : ($user ? ($this->participantRole($user) ?? $user->role) : null);
         $isAdmin = $viewer === 'admin';
         $showContact = $isAdmin || $this->contactVisible();
+        $showResident = $isAdmin || $this->residentDetailsVisible();
 
         $providerService = $this->providerService;
         $service = $providerService->service;
@@ -56,8 +58,8 @@ class BookingResource extends JsonResource
             // For the provider, on a request's page: an accepted job it overlaps (it can't be accepted then).
             'clash' => $this->clashData($viewer),
             'barangay' => $this->barangay?->name,
-            // Residents always see their own address; providers once they have accepted.
-            'address' => ($showContact || $viewer === 'resident') ? $this->address : null,
+            // Residents always see their own address; providers while the request is pending and once accepted.
+            'address' => ($showResident || $viewer === 'resident') ? $this->address : null,
             'contactVisible' => $showContact,
             'notes' => $this->notes,
             'cancelReason' => $this->cancel_reason,
@@ -124,7 +126,7 @@ class BookingResource extends JsonResource
                 'lateCancellations' => $isAdmin && $this->relationLoaded('history') ? $provider->lateCancellationCount() : null,
             ],
             'resident' => [
-                'name' => $this->personName($residentUser, $showContact),
+                'name' => $this->personName($residentUser, $showResident),
                 'photo' => $residentUser->profile_photo ? '/storage/'.$residentUser->profile_photo : null,
                 'phone' => $showContact ? $residentUser->phone : null,
                 'email' => $isAdmin ? $residentUser->email : null,

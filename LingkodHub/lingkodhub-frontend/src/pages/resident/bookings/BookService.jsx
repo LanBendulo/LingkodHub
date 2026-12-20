@@ -884,6 +884,11 @@ const BookService = () => {
                         {bookingData.houseNo} {bookingData.street}, {bookingData.barangay}<br />
                         {[district, bookingData.city].filter(Boolean).join(', ')}
                       </div>
+                      <p style={{ fontSize: '0.8125rem', color: '#64748b', margin: '0.5rem 0 0' }}>
+                        <i className="bi bi-shield-check me-1"></i>
+                        The provider sees this address and your full name when you send the request, so they can check the distance.
+                        Your phone number is shared only after they accept.
+                      </p>
                     </div>
 
                     <div className="review-section">

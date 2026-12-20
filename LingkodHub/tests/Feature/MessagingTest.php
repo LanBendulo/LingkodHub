@@ -75,12 +75,12 @@ class MessagingTest extends TestCase
             ->assertJsonPath('data.mine', true)
             ->assertJsonPath('data.read', false);
 
-        // Before accepting, the provider sees the resident's short name.
+        // A pending request already shows the provider the resident's full name.
         $this->as('provider@demo.com')->getJson("/api/bookings/{$id}/messages")->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.mine', false)
             ->assertJsonPath('meta.canSend', true)
-            ->assertJsonPath('meta.otherParty', ['role' => 'resident', 'name' => 'Juan D.'])
+            ->assertJsonPath('meta.otherParty', ['role' => 'resident', 'name' => 'Juan Dela Cruz'])
             ->assertJsonPath('meta.markedRead', 1);
 
         $reply = $this->send($id, 'Yes, see you at 10.', 'provider@demo.com')->assertCreated()->json('data.id');
@@ -111,7 +111,7 @@ class MessagingTest extends TestCase
 
         $notifications = $this->messageNotifications('provider@demo.com')->get();
         $this->assertCount(1, $notifications); // the newer one replaced the older
-        $this->assertSame('New message from Juan D.', $notifications[0]->data['title']);
+        $this->assertSame('New message from Juan Dela Cruz', $notifications[0]->data['title']);
         $this->assertSame('Second question', $notifications[0]->data['message']);
         $this->assertSame("/provider/booking/{$id}?chat=1", $notifications[0]->data['link']);
         $this->assertNull($notifications[0]->read_at);
@@ -145,7 +145,7 @@ class MessagingTest extends TestCase
         $this->as('provider@demo.com')->getJson('/api/conversations')->assertOk()
             ->assertJsonCount(2, 'data')
             ->assertJsonPath('data.0.bookingId', $second) // latest message first
-            ->assertJsonPath('data.0.otherParty.name', 'Ana R.')
+            ->assertJsonPath('data.0.otherParty.name', 'Ana Reyes')
             ->assertJsonPath('data.0.unreadCount', 2)
             ->assertJsonPath('data.0.lastMessage.body', 'Are you there?')
             ->assertJsonPath('data.0.lastMessage.mine', false)

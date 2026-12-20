@@ -358,6 +358,16 @@ class Booking extends Model
         return in_array($this->status, self::CONTACT_STATUSES, true);
     }
 
+    /**
+     * The provider sees the resident's full name and street address: while the request
+     * waits for an answer (to judge the distance before accepting) and once accepted.
+     * The resident's phone number still waits for contactVisible().
+     */
+    public function residentDetailsVisible(): bool
+    {
+        return $this->status === self::STATUS_PENDING || $this->contactVisible();
+    }
+
     /** Changes the status and records who did it (and why) in the booking's history. $by is null when LingkodHub did it. */
     public function changeStatus(string $status, ?User $by, ?string $remarks = null): void
     {
