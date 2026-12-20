@@ -1,6 +1,5 @@
 /* Data tables, filter bars, status badges, action buttons and settings cards. Used by the admin pages, and by
    provider and resident pages through ProviderPages.css and ResidentPages.css. Builds on page-base.css. */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 /* Premium Data Grid / Table */
 .admin-table-card {

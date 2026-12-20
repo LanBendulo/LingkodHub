@@ -1,6 +1,5 @@
 /* Admin and provider portal frame (shl- prefix): sidebar, top bar and the search palette.
    Used by layouts/PortalLayout.jsx through AdminLayout and ProviderLayout. */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 .shl {
   --shl-sidebar: 264px;

@@ -15,9 +15,12 @@ const EMPTY = { recent: [], unreadCount: 0, unreadBySide: null, loaded: false };
  *
  * An account with both a resident and a provider side sees only the notifications of the side it is on
  * (taken from the page's path); unreadBySide counts what is new on each side, for the side switch.
+ *
+ * While a provider application is waiting for an admin, each check also reloads the user, so the
+ * "under review" banner and the business pages update by themselves once it is approved or rejected.
  */
 export const NotificationsProvider = ({ children }) => {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const location = useLocation();
   const userId = user?.id ?? null;
   const pathSide = sideOfPath(location.pathname);
@@ -51,6 +54,12 @@ export const NotificationsProvider = ({ children }) => {
       });
     return () => { cancelled = true; };
   }, [userId, side, tick]);
+
+  // tick 0 is the first load, right after the user itself was loaded.
+  const applicationPending = user?.providerStatus === 'pending';
+  useEffect(() => {
+    if (applicationPending && tick > 0) refreshUser();
+  }, [applicationPending, tick, refreshUser]);
 
   useEffect(() => {
     if (!userId) return undefined;

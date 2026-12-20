@@ -203,7 +203,9 @@ pages/               one file per screen, by role, then by topic (table below)
 - A stylesheet at the root of a role folder is shared by that role's pages: `pages/provider/ProviderPages.css`,
   `pages/resident/ResidentLists.css`.
 - `src/styles/` holds the stylesheets shared across roles:
-  - `page-base.css`: Inter font, page header and breadcrumbs, KPI cards
+  - `page-base.css`: page header and breadcrumbs, KPI cards
+- The Inter font ships with the app (`@fontsource/inter`, weights 400-800, imported in `main.jsx`), so no page asks
+  Google Fonts for it and pages look the same offline.
   - `data-tables.css`: tables, filter bars, status badges, action buttons, settings cards
   - `cards-and-charts.css`: the `pv-` cards, stat tiles, tables, column charts, modals and alerts
   - `resident-account.css`: the resident account page and "needs your action" lists

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import api, { tokenStorage } from '../api/client';
 import { AuthContext } from './authContextObject';
 import { initialsAvatar } from '../utils/avatar';
@@ -71,12 +71,26 @@ export const AuthProvider = ({ children }) => {
   /** Replaces the signed-in user with the one the API returned after a profile, photo or email change. */
   const updateUser = (apiUser) => setUser(toAppUser(apiUser));
 
+  /**
+   * Loads the signed-in user again, for changes made by someone else (an admin approving the business).
+   * Never throws: on failure the current user stays (an ended session is handled by the API client).
+   */
+  const refreshUser = useCallback(async () => {
+    try {
+      const { data } = await api.get('/me');
+      setUser(toAppUser(data.data));
+    } catch {
+      // Offline or session ended: keep what we have.
+    }
+  }, []);
+
   const value = {
     user,
     login,
     registerResident,
     logout,
     updateUser,
+    refreshUser,
     loading,
     isAuthenticated: !!user,
   };
