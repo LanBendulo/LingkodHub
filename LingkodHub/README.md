@@ -45,6 +45,54 @@ cd lingkodhub-frontend && npm install
   up before they existed. It is safe to run again: nothing is added twice.
 - If photos and logos show as broken images, also run `php artisan storage:link`.
 
+## Demo data and starting over
+
+**Fill the app for a demo.** This adds 4 more providers, 3 more residents and 17 bookings at every step, with
+payments, chats, reviews and notifications. It also adds a provider application and a name-change request for an
+admin to review:
+
+```
+php artisan db:seed --class=DemoDataSeeder
+```
+
+- Every account's password is `demo123`. The three usual demo accounts get the most to look at. `resident@demo.com`
+  has a job to confirm, a job under way, a payment to send and a review to write.
+- The new accounts:
+  - residents: `ana.reyes@demo.com`, `carlo.mendoza@demo.com`, `liza.bautista@demo.com`
+  - providers: `ramon.reyes@demo.com`, `paolo.garcia@demo.com`, `grace.villanueva@demo.com`, `jun.navarro@demo.com`
+  - waiting for approval: `lito.ramos@demo.com`
+- Booking dates are set around the day you run it, so add it shortly before a demo. Running it again does nothing.
+- Every name, phone number, address and photo is made up. The work photos are stamped "SAMPLE WORK PHOTO – DEMO DATA".
+
+**Start over with only the demo accounts** (this removes the demo data and anything else in the database):
+
+```
+php artisan migrate:fresh --seed
+```
+
+**Start for real, with no demo accounts.** This keeps the barangays and the service catalog and creates one admin
+account: yours. Residents and providers then sign up through the app.
+
+```
+php artisan migrate:fresh --seeder=CleanStartSeeder
+```
+
+It asks for your name, email, mobile number and password. To run it without questions (for example on a server),
+set `ADMIN_FIRST_NAME`, `ADMIN_LAST_NAME`, `ADMIN_EMAIL`, `ADMIN_PHONE` and `ADMIN_PASSWORD` for that one command.
+Don't leave the password in `.env` afterwards.
+
+> **`migrate:fresh` deletes everything:** every table and every uploaded file (IDs, selfies, photos, logos). It
+> cannot be undone. If the database holds anything you want to keep, back it up first. Keep the backup **outside** the
+> project folder, because it contains people's details and must never be committed:
+>
+> ```
+> & "C:\Program Files\PostgreSQL\17\bin\pg_dump.exe" -h 127.0.0.1 -U postgres -F c -f C:\Backups\lingkodhub.dump lingkodhub
+> ```
+>
+> - It asks for the database password. Don't type the password into the command.
+> - The backup doesn't include uploaded files, so also copy the `storage\app` folder.
+> - To restore later: `pg_restore -h 127.0.0.1 -U postgres --clean --if-exists -d lingkodhub C:\Backups\lingkodhub.dump`
+
 ## Email (password reset)
 
 "Forgot password?" emails a link to the website's `/reset-password` page. The link expires after 60 minutes and

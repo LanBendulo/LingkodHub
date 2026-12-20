@@ -49,7 +49,7 @@ There are three kinds of users, and both parts are organized around them:
 | How long a job blocks the provider, and the travel gap between jobs | `duration_minutes` in `service_catalog.json` (the longer end of `estimated_duration`, per unit for per-unit services); `bookings.duration_minutes` is the saved length; `BookingSchedule::GAP_MINUTES` |
 | One account with two sides (resident and provider) | A side is a profile: `User::hasSide()`, `sides()`, `hasBothSides()`; `role` stays the sign-up role. `role:` middleware checks sides (`EnsureUserHasRole`). Adding a side: `POST /account/provider-side` (`BecomeProviderRequest`, same checks as a provider sign-up through `App\Services\ProviderApplications`) and `POST /account/resident-side` (`AccountSidesController`). Each side's chats and notifications: `GET /conversations?as=`, `GET /notifications?side=` (by the link's `/resident` or `/provider` prefix) with `meta.unreadBySide`; bookings by side: `Booking::scopeOnSide()`. You can't book your own service (`BookingController::store`), your own business is left out of your search and marked `isMine`. Frontend: `utils/sides.js` (last side used, remembered per account on the device), `hooks/useSideSwitch.js` (the switch button and its dot), pages `resident/account/BecomeProvider.jsx` (reuses `RegisterProvider.jsx` with `upgrade`) and `provider/account/AddResidentSide.jsx` |
 | Which services are booked as an inspection, then quoted on site (and the inspection fee range) | `inspection_min_price` / `inspection_max_price` in `service_catalog.json` (null = a normal price); `Service::isQuoteBased()`, `bookings.quote_based`; quotes are `price_adjustments` with `kind` = `quote` (see `PriceChanges`); frontend helpers `isQuote`, `priceRange`, `QUOTE_NOTE` in `utils/providers.js` |
-| Demo accounts, barangays, service catalogue | `database/seeders/` |
+| Demo accounts, barangays, service catalogue, demo data, clean start | `database/seeders/` |
 | Tests | `tests/Feature/` (one file per feature, e.g. `PaymentTest.php`) |
 
 ---
@@ -86,7 +86,9 @@ routes/
   console.php               the bookings:sweep command and its schedule (every 5 minutes)
 database/
   migrations/               the tables, in date order
-  seeders/                  demo users, barangays (the official 182, seeders/data/davao_city_barangays.json), service catalogue
+  seeders/                  demo users, barangays (the official 182, seeders/data/davao_city_barangays.json), service catalogue;
+                            DemoDataSeeder (optional full demo), CleanStartSeeder (catalogue + your admin only),
+                            Concerns/ClearsUploads.php (empties the upload folders when the database starts over)
 tests/Feature/              API tests (run: php artisan test)
 docs/                       this guide and the database diagram (docs/erd)
 ```
@@ -226,6 +228,8 @@ pages/               one file per screen, by role, then by topic (table below)
 
 1. Double-click `start-dev.bat`, or run `start-dev.bat 8001 5174` if ports 8000/5173 are in use. It opens three
    windows: the API, the scheduler and the website.
-2. Demo logins (password `demo123`): `resident@demo.com`, `provider@demo.com`, `admin@demo.com`.
+2. Demo logins (password `demo123`): `resident@demo.com`, `provider@demo.com`, `admin@demo.com`. For a fuller demo,
+   `php artisan db:seed --class=DemoDataSeeder`; to start over, `php artisan migrate:fresh --seed`; for a real start
+   with only your admin account, `php artisan migrate:fresh --seeder=CleanStartSeeder` (see the README).
 3. After pulling new code: `composer install`, `php artisan migrate`, and `npm install` in `lingkodhub-frontend/`.
 4. Tests: `php artisan test` (API) and `npm run lint` / `npm run build` in `lingkodhub-frontend/` (website).

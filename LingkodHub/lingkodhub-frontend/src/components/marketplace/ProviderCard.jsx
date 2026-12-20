@@ -46,7 +46,7 @@ const ProviderCard = ({ provider }) => {
           <div className="provider-stats-compact">
             <div className="stat-item">
               <i className="bi bi-check-circle"></i>
-              <span>{provider.completedJobs} jobs</span>
+              <span>{provider.completedJobs} {provider.completedJobs === 1 ? 'job' : 'jobs'}</span>
             </div>
             {provider.barangay && (
               <div className="stat-item">
