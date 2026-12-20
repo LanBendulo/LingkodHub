@@ -171,6 +171,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/providers/{provider}', [ProviderReviewController::class, 'show']);
         Route::post('/providers/{provider}/approve', [ProviderReviewController::class, 'approve']);
         Route::post('/providers/{provider}/reject', [ProviderReviewController::class, 'reject']);
+        // Runs the automatic ID check again (it can take up to a minute when the AI check is on).
+        Route::post('/providers/{provider}/id-check', [ProviderReviewController::class, 'checkIds'])->middleware('throttle:10,1');
 
         Route::get('/requests', [AdminProviderRequestController::class, 'index']);
         Route::post('/requests/{providerRequest}/approve', [AdminProviderRequestController::class, 'approve'])->whereNumber('providerRequest');

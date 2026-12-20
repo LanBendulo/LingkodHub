@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import AdminLayout from '../../../layouts/AdminLayout';
 import api, { getErrorMessage } from '../../../api/client';
 import ProviderReviewModal from '../../../components/admin/ProviderReviewModal';
+import { IdCheckChip } from '../../../components/admin/IdCheck';
 import { STATUS_LABELS } from '../../../components/admin/providerStatus';
 import { formatRating } from '../../../utils/providers';
 import '../../../styles/data-tables.css';
@@ -164,6 +165,7 @@ const ProviderManagement = () => {
                     {provider.verificationStatus === 'approved' && <i className="bi bi-patch-check-fill" style={{ marginRight: '0.25rem' }}></i>}
                     {STATUS_LABELS[provider.verificationStatus] ?? provider.verificationStatus}
                   </span>
+                  {provider.verificationStatus === 'pending' && <IdCheckChip check={provider.idCheck} />}
                 </div>
               </div>
 

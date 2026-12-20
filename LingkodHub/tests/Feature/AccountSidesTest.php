@@ -57,7 +57,7 @@ class AccountSidesTest extends TestCase
             'id_back' => UploadedFile::fake()->image('back.jpg'),
             'selfie' => UploadedFile::fake()->image('selfie.png'),
             'introduction' => 'Hi, I am Juan.',
-            'terms_accepted' => '1',
+            'terms_accepted' => '1', 'id_check_consent' => '1',
         ], $overrides);
     }
 

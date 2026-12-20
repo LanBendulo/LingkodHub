@@ -8,6 +8,7 @@ use App\Models\ActivityLog;
 use App\Models\ProviderApplication;
 use App\Models\ProviderProfile;
 use App\Notifications\ProviderApplicationNotification;
+use App\Services\IdChecks;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ class ProviderReviewController extends Controller
     private const STATUSES = ['pending', 'approved', 'rejected'];
 
     private const SUMMARY_RELATIONS = [
-        'user', 'barangay', 'latestApplication.reviewer', 'providerServices.service.category',
+        'user', 'barangay', 'latestApplication.reviewer', 'providerServices.service.category', 'latestGovernmentId',
     ];
 
     /**
@@ -62,11 +63,28 @@ class ProviderReviewController extends Controller
     }
 
     /** One provider's full application, with short-lived links to their ID images and selfie. */
-    public function show(ProviderProfile $provider): AdminProviderResource
+    public function show(ProviderProfile $provider, IdChecks $checks): AdminProviderResource
     {
-        return new AdminProviderResource(
+        return $this->detail($provider, $checks);
+    }
+
+    /** Runs the automatic check on the provider's IDs again, e.g. after the AI check was turned on. */
+    public function checkIds(Request $request, ProviderProfile $provider, IdChecks $checks): JsonResponse
+    {
+        abort_unless($provider->governmentIds()->exists(), 422, 'This provider has no ID to check.');
+        foreach ($provider->governmentIds as $id) {
+            $checks->check($id);
+        }
+        ActivityLog::record($request, 'provider.id_checked', "ID of provider #{$provider->id} ({$provider->business_name}) checked again.");
+
+        return $this->detail($provider->refresh(), $checks, ['message' => 'ID checked again.'])->response();
+    }
+
+    private function detail(ProviderProfile $provider, IdChecks $checks, array $additional = []): AdminProviderResource
+    {
+        return (new AdminProviderResource(
             $provider->load([...self::SUMMARY_RELATIONS, 'serviceAreas', 'governmentIds', 'faceVerifications'])
-        );
+        ))->additional([...$additional, 'meta' => ['aiCheckEnabled' => $checks->aiEnabled()]]);
     }
 
     public function approve(Request $request, ProviderProfile $provider): JsonResponse

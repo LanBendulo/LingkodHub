@@ -48,7 +48,7 @@ class AdminProviderReviewTest extends TestCase
             'id_front' => UploadedFile::fake()->image('front.jpg'),
             'id_back' => UploadedFile::fake()->image('back.jpg'),
             'selfie' => UploadedFile::fake()->image('selfie.jpg'),
-            'introduction' => 'Hi.', 'terms_accepted' => '1',
+            'introduction' => 'Hi.', 'terms_accepted' => '1', 'id_check_consent' => '1',
         ], ['Accept' => 'application/json'])->assertCreated();
 
         return ProviderProfile::whereHas('user', fn ($q) => $q->where('email', $email))->firstOrFail();

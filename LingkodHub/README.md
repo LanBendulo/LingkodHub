@@ -112,6 +112,25 @@ works once.
   MAIL_FROM_ADDRESS=your.address@gmail.com
   ```
 
+## Automatic ID check
+
+When someone applies as a provider, LingkodHub checks their ID photos within a minute and shows the result to the
+admin in the application's review window. A badge on the Provider Management list shows it too. It only advises:
+the admin still compares the ID with the selfie and decides.
+
+- **Always on, on this server:** it looks for the same ID picture in another provider's application (even resized or
+  re-saved), photo-editing apps named in the file (for example Photoshop or Canva), pictures saved again after they were
+  taken, the front and back being the same picture, and pictures too small to check.
+- **Optional AI check:** Claude (by Anthropic) looks at the photos for signs of editing. For example, it checks for
+  pasted-in text or photos, a wrong layout, a photo of a screen, an expired ID, or a name that doesn't match. It runs
+  only for applicants who ticked the consent box on the sign-up form. Only the ID photos, the ID type and the
+  applicant's name are sent.
+  - To turn it on, create an API key in the [Claude Console](https://platform.claude.com/) and add it to `.env`:
+    `ANTHROPIC_API_KEY=your-key`. Then restart the API and the scheduler. Each check costs roughly 5 to 10 US cents.
+  - Without a key, everything else still works and the admin sees "AI check is off".
+- The check needs the scheduler (`start-dev.bat` starts it). Admins can also press **Check again** in the review
+  window, for example after adding the key. Providers approved before this feature show **Run check**.
+
 ## Tests
 
 - API: `php artisan test`

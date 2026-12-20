@@ -39,6 +39,7 @@ const SERVER_FIELDS = {
   profile_photo: ['submit', 6],
   introduction: ['shortIntroduction', 6],
   terms_accepted: ['termsAccepted', 6],
+  id_check_consent: ['idCheckConsent', 6],
 };
 
 // The steps listed in the side panel.
@@ -142,6 +143,7 @@ const RegisterProvider = ({ upgrade = false }) => {
     profilePhotoPreview: null,
     shortIntroduction: '',
     termsAccepted: false,
+    idCheckConsent: false,
   });
 
   const handleChange = (e) => {
@@ -362,6 +364,9 @@ const RegisterProvider = ({ upgrade = false }) => {
     if (!formData.termsAccepted) {
       newErrors.termsAccepted = 'Please confirm that these details are true and yours';
     }
+    if (!formData.idCheckConsent) {
+      newErrors.idCheckConsent = 'Please agree to the ID check. An admin still makes the decision.';
+    }
     
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -442,6 +447,7 @@ const RegisterProvider = ({ upgrade = false }) => {
       id_type: formData.idType,
       introduction: formData.shortIntroduction.trim(),
       terms_accepted: formData.termsAccepted ? '1' : '0',
+      id_check_consent: formData.idCheckConsent ? '1' : '0',
     };
     if (upgrade) {
       // The account already exists: only the business is sent.
@@ -1379,6 +1385,29 @@ const RegisterProvider = ({ upgrade = false }) => {
                 </div>
                 {errors.termsAccepted && (
                   <div className="invalid-feedback d-block">{errors.termsAccepted}</div>
+                )}
+
+                <div className="terms-checkbox terms-checkbox-next">
+                  <input
+                    type="checkbox"
+                    id="idCheckConsent"
+                    name="idCheckConsent"
+                    checked={formData.idCheckConsent}
+                    onChange={handleChange}
+                    className="terms-input"
+                    aria-describedby="idCheckConsentHint"
+                  />
+                  <label htmlFor="idCheckConsent" className="terms-label">
+                    I agree that LingkodHub may check my ID photos for signs of editing, including by sending them to
+                    an AI service (Claude, by Anthropic).
+                    <small id="idCheckConsentHint" className="terms-hint">
+                      This helps catch fake or borrowed IDs. Only the ID photos, the ID type and your name are sent, and
+                      an admin always makes the final decision.
+                    </small>
+                  </label>
+                </div>
+                {errors.idCheckConsent && (
+                  <div className="invalid-feedback d-block">{errors.idCheckConsent}</div>
                 )}
 
                 {errors.submit && (

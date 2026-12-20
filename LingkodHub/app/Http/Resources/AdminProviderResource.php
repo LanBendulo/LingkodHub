@@ -58,6 +58,11 @@ class AdminProviderResource extends JsonResource
                     : null,
                 'remarks' => $application->remarks,
             ] : null,
+            // The automatic check of the newest ID (null until it has run).
+            'idCheck' => $this->whenLoaded('latestGovernmentId', fn () => $this->latestGovernmentId?->checked_at ? [
+                'risk' => $this->latestGovernmentId->check_risk,
+                'checkedAt' => $this->latestGovernmentId->checked_at->toIso8601String(),
+            ] : null),
 
             // Detail view only
             $this->mergeWhen($this->relationLoaded('governmentIds'), fn () => [
@@ -75,7 +80,15 @@ class AdminProviderResource extends JsonResource
                     'reviewStatus' => $id->review_status,
                     'frontUrl' => $this->privateFileUrl($id->front_image),
                     'backUrl' => $this->privateFileUrl($id->back_image),
+                    'check' => $id->checked_at ? [
+                        'risk' => $id->check_risk,
+                        'summary' => $id->check_result['summary'] ?? null,
+                        'findings' => $id->check_result['findings'] ?? [],
+                        'ai' => $id->check_result['ai'] ?? null,
+                        'checkedAt' => $id->checked_at->toIso8601String(),
+                    ] : null,
                 ])->values(),
+                'idCheckConsentAt' => $this->id_check_consent_at?->toIso8601String(),
                 'selfies' => $this->faceVerifications->map(fn ($face) => [
                     'id' => $face->id,
                     'result' => $face->verification_result,

@@ -24,6 +24,12 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Optional AI check of uploaded government IDs (App\Services\IdCheckAi). Off while the key is empty.
+    'anthropic' => [
+        'key' => env('ANTHROPIC_API_KEY'),
+        'id_check_model' => env('ID_CHECK_MODEL', 'claude-opus-5-5'),
+    ],
+
     'resend' => [
         'key' => env('RESEND_KEY'),
     ],

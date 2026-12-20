@@ -237,6 +237,7 @@ class DemoDataSeeder extends Seeder
                 'experience_years' => 4,
                 'is_verified' => false,
                 'verification_status' => 'pending',
+                'id_check_consent_at' => now(), // agreed to the automatic ID check, as the sign-up form requires
             ]);
             foreach (['Outlet Repair' => 300, 'Faucet Repair' => 420, 'Switch Replacement' => 280] as $name => $price) {
                 $provider->providerServices()->create(['service_id' => $this->service($name), 'price' => $price, 'is_available' => true]);

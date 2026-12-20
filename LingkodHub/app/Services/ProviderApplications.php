@@ -67,6 +67,7 @@ class ProviderApplications
                     'experience_years' => $data['experience_years'],
                     'is_verified' => false,
                     'verification_status' => 'pending',
+                    'id_check_consent_at' => now(), // the form requires the agreement (id_check_consent)
                 ]);
 
                 foreach ($data['services'] as $service) {

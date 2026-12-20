@@ -15,7 +15,7 @@ class ProviderProfile extends Model
     protected $fillable = [
         'user_id', 'business_name', 'business_phone', 'barangay_id', 'address', 'postal_code',
         'bio', 'introduction', 'logo', 'experience_years', 'is_verified', 'verification_status',
-        'previous_business_name', 'business_name_changed_at',
+        'previous_business_name', 'business_name_changed_at', 'id_check_consent_at',
     ];
 
     protected function casts(): array
@@ -24,6 +24,7 @@ class ProviderProfile extends Model
             'average_rating' => 'decimal:2',
             'is_verified' => 'boolean',
             'business_name_changed_at' => 'datetime',
+            'id_check_consent_at' => 'datetime',
         ];
     }
 
@@ -130,6 +131,12 @@ class ProviderProfile extends Model
     public function governmentIds(): HasMany
     {
         return $this->hasMany(GovernmentId::class, 'provider_id');
+    }
+
+    /** The newest ID, for the result of its automatic check in admin lists. */
+    public function latestGovernmentId(): HasOne
+    {
+        return $this->hasOne(GovernmentId::class, 'provider_id')->latestOfMany();
     }
 
     public function faceVerifications(): HasMany

@@ -3,6 +3,7 @@ import api, { getErrorMessage } from '../../api/client';
 import './ProviderReviewModal.css';
 import { STATUS_LABELS } from './providerStatus';
 import { peso, priceRange, priceSuffix } from '../../utils/providers';
+import IdCheckPanel from './IdCheck';
 
 const ID_TYPE_LABELS = {
   'national-id': 'National ID (PhilSys)',
@@ -49,13 +50,21 @@ const ProviderReviewModal = ({ providerId, onClose, onDecided }) => {
   const [actionError, setActionError] = useState('');
   const [submitting, setSubmitting] = useState(null); // 'approve' | 'reject' | null
   const [reloadKey, setReloadKey] = useState(0);
+  const [aiCheckEnabled, setAiCheckEnabled] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [checkError, setCheckError] = useState('');
 
   const load = useCallback(() => setReloadKey((key) => key + 1), []);
 
   useEffect(() => {
     let cancelled = false;
     api.get(`/admin/providers/${providerId}`)
-      .then(({ data }) => { if (!cancelled) { setProvider(data.data); setLoadError(''); } })
+      .then(({ data }) => {
+        if (cancelled) return;
+        setProvider(data.data);
+        setAiCheckEnabled(!!data.meta?.aiCheckEnabled);
+        setLoadError('');
+      })
       .catch((error) => { if (!cancelled) setLoadError(getErrorMessage(error, 'Could not load this provider.')); });
     return () => { cancelled = true; };
   }, [providerId, reloadKey]);
@@ -82,6 +91,22 @@ const ProviderReviewModal = ({ providerId, onClose, onDecided }) => {
       if (error.response?.status === 409) load(); // someone else already decided; show the current state
     } finally {
       setSubmitting(null);
+    }
+  };
+
+  // Runs the automatic ID check again; with the AI check on it can take up to a minute.
+  const recheck = async () => {
+    setChecking(true);
+    setCheckError('');
+    try {
+      const { data } = await api.post(`/admin/providers/${providerId}/id-check`);
+      setProvider(data.data);
+      setAiCheckEnabled(!!data.meta?.aiCheckEnabled);
+      setReloadKey((key) => key + 1); // new links to the pictures came with it
+    } catch (error) {
+      setCheckError(getErrorMessage(error, 'Could not check the ID. Please try again.'));
+    } finally {
+      setChecking(false);
     }
   };
 
@@ -178,8 +203,10 @@ const ProviderReviewModal = ({ providerId, onClose, onDecided }) => {
                         <DocumentImage key={`s${reloadKey}`} label="Selfie" url={selfie.url} onExpired={load} />
                       ))}
                     </div>
+                    <IdCheckPanel check={id.check} aiEnabled={aiCheckEnabled} onRecheck={recheck} busy={checking} />
                   </div>
                 ))}
+                {checkError && <div className="prm-alert prm-alert-error" style={{ marginTop: '0.75rem' }}>{checkError}</div>}
                 {provider.selfies.length === 0 && <p className="prm-muted">No selfie was taken.</p>}
               </section>
 

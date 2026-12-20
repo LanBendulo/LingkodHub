@@ -76,6 +76,8 @@ class RegisterProviderRequest extends FormRequest
             'profile_photo' => ['nullable', ...self::IMAGE],
             'introduction' => ['required', 'string', 'max:1000'],
             'terms_accepted' => ['accepted'],
+            // Agreement that the ID photos may be checked automatically, including by an AI service (App\Services\IdChecks)
+            'id_check_consent' => ['accepted'],
         ];
     }
 
@@ -119,6 +121,7 @@ class RegisterProviderRequest extends FormRequest
             'selfie.required' => 'Please take a selfie holding your ID.',
             '*.max' => 'File size must be less than 5MB.',
             'terms_accepted.accepted' => 'Please confirm that these details are true and yours.',
+            'id_check_consent.accepted' => 'Please agree to the ID check. An admin still makes the decision.',
         ];
     }
 }

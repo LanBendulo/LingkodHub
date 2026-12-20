@@ -52,7 +52,7 @@ class RegisterProviderApiTest extends TestCase
             'selfie' => UploadedFile::fake()->image('selfie.png'),
             'logo' => UploadedFile::fake()->image('logo.png'),
             'introduction' => 'Hi, I am Pedro.',
-            'terms_accepted' => '1',
+            'terms_accepted' => '1', 'id_check_consent' => '1',
         ], $overrides);
     }
 
@@ -77,6 +77,7 @@ class RegisterProviderApiTest extends TestCase
 
         $this->assertSame('Garcia Plumbing', $provider->business_name);
         $this->assertSame('pending', $provider->verification_status);
+        $this->assertNotNull($provider->id_check_consent_at); // agreed to the automatic ID check
         $this->assertFalse($provider->is_verified);
         $this->assertSame('Buhangin Proper', $provider->barangay->name);
         $this->assertSame('7 Mabini St', $provider->address);
@@ -145,12 +146,12 @@ class RegisterProviderApiTest extends TestCase
 
     public function test_missing_ids_services_and_terms_are_rejected(): void
     {
-        $data = $this->validData(['services' => [], 'terms_accepted' => '0', 'id_type' => 'library-card']);
+        $data = $this->validData(['services' => [], 'terms_accepted' => '0', 'id_check_consent' => '0', 'id_type' => 'library-card']);
         unset($data['id_front'], $data['id_back']);
 
         $this->register($data)
             ->assertStatus(422)
-            ->assertJsonValidationErrors(['services', 'terms_accepted', 'id_type', 'id_front', 'id_back']);
+            ->assertJsonValidationErrors(['services', 'terms_accepted', 'id_check_consent', 'id_type', 'id_front', 'id_back']);
 
         $this->assertDatabaseCount('users', 0);
     }

@@ -108,6 +108,8 @@ class PriceAndPhotosTest extends TestCase
     public function test_provider_adds_and_removes_work_photos_while_working(): void
     {
         $booking = $this->jobInProgress();
+        // The private disk is the real one, which may already hold photos (e.g. from DemoDataSeeder): count only new ones.
+        $already = count(Storage::disk('local')->files('booking-images'));
 
         $this->photos($booking, [])->assertJsonValidationErrors(['stage', 'images']);
         $this->photos($booking, ['stage' => 'before', 'images' => [UploadedFile::fake()->image('a.jpg')]])->assertJsonValidationErrors('stage');
@@ -125,7 +127,7 @@ class PriceAndPhotosTest extends TestCase
             ->assertJsonPath('data.images.0.caption', 'Old pipe was cracked')
             ->assertJsonPath('data.images.0.by', 'provider')
             ->assertJsonPath('data.images.0.canDelete', true);
-        $this->assertCount(2, Storage::disk('local')->files('booking-images'));
+        $this->assertCount($already + 2, Storage::disk('local')->files('booking-images'));
 
         // Residents see them (and can't add or remove any); other providers can't touch the booking.
         $this->as('resident@demo.com')->getJson("/api/bookings/{$booking->id}")
@@ -135,7 +137,7 @@ class PriceAndPhotosTest extends TestCase
         $imageId = $booking->images()->first()->id;
         $this->as('provider@demo.com')->deleteJson("/api/provider/bookings/{$booking->id}/photos/{$imageId}")->assertOk()
             ->assertJsonCount(1, 'data.images');
-        $this->assertCount(1, Storage::disk('local')->files('booking-images'));
+        $this->assertCount($already + 1, Storage::disk('local')->files('booking-images'));
         $this->as('provider@demo.com')->deleteJson("/api/provider/bookings/{$booking->id}/photos/{$imageId}")->assertNotFound();
 
         // At most 20 work photos per job.
